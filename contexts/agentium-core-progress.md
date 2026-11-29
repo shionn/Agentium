@@ -35,3 +35,12 @@ Restant en attente / à faire plus tard :
 - **Aucune dépendance externe**, aucun Maven/pom.xml — build pur Eclipse PDE (`.project`, `.classpath`, `MANIFEST.MF`). Le `jakarta.inject` préexistant vient du bundle OSGi Eclipse, pas d'une dépendance ajoutée.
 - Code core dans package `agentium.core.*` sous `src/main/agentium/core/` (Eclipse PDE, sources dans `src/main`, packages `agentium.*`).
 - `LlmClient` : HTTP via JDK (`java.net.http.HttpClient`) — note spéciale sur ce JDK Debian 25 : pas de `.publisher(BodyPublisher)`, utiliser `.POST(...)`. Parser JSON minimal embarqué (pas de Jackson/Gson hors OSGi).
+
+## Mise à jour — 2026-11-29 (grill-me)
+
+### Progression
+Corrections OpenSpec `agentium-core` suite au grill : **pas de Maven** (abandonné à cause des difficultés de compilation Tycho). Tâche 1.2 corrigée en "build clean Eclipse PDE + package `agentium.core.*`, pas de pom.xml". Style tests (CamelCase public AssertJ) marqué stand-by dans la tâche 1.3.
+
+### Décisions
+- **Build pur Eclipse PDE confirmé partout** : `proposal.md`/`design.md`/`tasks.md` corrigés — aucune référence Maven/Tycho/com.agentium active restante (seuls les négations "pas de Maven" subsistent). Package réel = `agentium.core.*`.
+

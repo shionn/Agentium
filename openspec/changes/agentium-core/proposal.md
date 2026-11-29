@@ -27,7 +27,7 @@ _(Aucun — projet greenfield : pas de spec existante modifiée.)_
 
 ## Impact
 
-- **Code** : nouveau plugin Eclipse (sidebar SWT/E4), package `com.agentium`, Maven dans `~/projects/AI/Agentium` (Java 25).
+- **Code** : nouveau plugin Eclipse PDE (sidebar SWT/E4), package `agentium.core.*`, Java 25, build pur PDE (`build.properties` → `bin/`) — pas de Maven/Tycho.
 - **Dépendances** : runtime local `llama.cpp` (`llama-serve`) exposé sur un endpoint spec OpenAI configurable ; clé API fournie par l'utilisateur.
 - **APIs** : point de terminaison `/v1/models` et `/v1/chat/completions` (Bearer auth) — l'agent assemble lui-même les messages système + historique.
 - **Systèmes** : fichiers `.agents/plan/<nom>/PLAN.md` produits en mode Plan ; aucun changement d'Eclipse core, extension standalone.

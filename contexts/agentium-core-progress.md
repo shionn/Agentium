@@ -1,0 +1,37 @@
+---
+title: "Contexte — Agentium (core backend)"
+date: 2026-11-29
+tags: [context]
+status: in-progress
+---
+
+# Contexte — Agentium (implémentation core backend)
+
+## Mise à jour — 2026-11-29
+
+### Progression
+Changement OpenSpec `agentium-core` (schema spec-driven, root `/home/shionn/projects/AI/Agentium`). **6/22 tâches complètes.**
+
+Tâches terminées (`[x]`) :
+- L5 · 1.1 — Endpoint local reachable + forme OpenAI vérifiée (curl `http://llama:8080/v1/models` → `{error:...}` avec Bearer). Bloquait tout le reste.
+- L7 · 1.3 — Conventions ShionnAgent/AGENTS.md respectées : SRP, tabs-only, KISS, JDK-only (aucune dépendance externe), setters explicites (pas de Lombok @Data ni chaînage).
+- L11 · 2.1 — `LLMClient` implémenté : POST `/v1/chat/completions`, Bearer auth, DTOs OpenAI (`ChatCompletionRequest/Response`) + parser JSON minimal embarqué, endpoint configurable via `Settings`. Compile clean JDK 21 (aucune lib externe).
+- L18 · 3.1 — Buffer d'historique partagé par tous les modes : `HistoryBuffer` (+ `ChatMessage`).
+- L19 · 3.2 — Prompt système + whitelist d'outils : NONE pour Ask/Plan, `{create_file, insert_edit_into_file}` pour Agent (via enum `Mode`).
+- L30 · 5.1 — État de travail commun Ask→Plan→Agent (historique non perdu).
+
+### TODOs
+Restant en attente / à faire plus tard :
+- L6 · 1.2 — Maven/Tycho + `mvn compile` → NON applicable ici (build pur PDE, règle absolue : pas de Maven).
+- L12 · 2.2 — Exposer la liste des modèles dans un combo box UI (exclu : interface non touchée).
+- L4.x/5.2 — Modes Ask/Plan/Agent, plan non réinjecté dans le buffer.
+- Compression contexte (~200k tokens) + work-tracker de reprise.
+- Découverte skills `.agents/skills/<name>/SKILL.md` (projets Eclipse ouverts + ShionnAgent partagé) + injection `AGENTS.md`.
+- Interface 6b/7 SWT/E4 — **ChatView.java laissée intacte** par shionn (réécrite à la main, satisfaisante).
+- Tests 8.1 AssertJ → non écrits ici (décision shionn), vérif uniquement `mvn`/compile via Eclipse PDE.
+
+### Décisions
+- **Périmètre restreint** : backend/logique seulement ; pas l'interface, pas de tests unitaires.
+- **Aucune dépendance externe**, aucun Maven/pom.xml — build pur Eclipse PDE (`.project`, `.classpath`, `MANIFEST.MF`). Le `jakarta.inject` préexistant vient du bundle OSGi Eclipse, pas d'une dépendance ajoutée.
+- Code core dans package `agentium.core.*` sous `src/main/agentium/core/` (Eclipse PDE, sources dans `src/main`, packages `agentium.*`).
+- `LlmClient` : HTTP via JDK (`java.net.http.HttpClient`) — note spéciale sur ce JDK Debian 25 : pas de `.publisher(BodyPublisher)`, utiliser `.POST(...)`. Parser JSON minimal embarqué (pas de Jackson/Gson hors OSGi).

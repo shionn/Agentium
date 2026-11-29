@@ -2,21 +2,21 @@
 
 ## 1. Setup
 
-- [ ] 1.1 Confirm the local endpoint is reachable from this host with Bearer auth (`curl -s http://llama:8080/v1/models -H "Authorization: Bearer <CLÉ_API>"`) and record exposed models — verified working, blocks further work
+- [x] 1.1 Confirm the local endpoint is reachable from this host with Bearer auth (`curl -s http://llama:8080/v1/models -H "Authorization: Bearer <CLÉ_API>"`) and record exposed models — verified working, blocks further work
 - [ ] 1.2 Configure the Maven/Tycho project structure (package `com.agentium`, Java 25) with HTTP client + test dependencies; verify `mvn compile` succeeds
-- [ ] 1.3 Respect the code conventions from ShionnAgent/AGENTS.md throughout implementation: SRP, no unjustified static, tabs-only indentation, KISS, no Python; for Java use Lombok @Data without chained setters, CamelCase `test*` public tests with AssertJ `.as("reason")`, Mockito/@InjectMock instead of reflection. Verify these are followed before coding.
+- [x] 1.3 Respect the code conventions from ShionnAgent/AGENTS.md throughout implementation: SRP, no unjustified static, tabs-only indentation, KISS, no Python; for Java use Lombok @Data without chained setters, CamelCase `test*` public tests with AssertJ `.as("reason")`, Mockito/@InjectMock instead of reflection. Verify these are followed before coding.
 
 ## 2. Core Implementation
 
-- [ ] 2.1 Implement `LLMClient`: POST `/v1/chat/completions` Bearer auth, OpenAI request/response shape, configurable endpoint URL from config; verify a chat round-trips against the local endpoint
+- [x] 2.1 Implement `LLMClient`: POST `/v1/chat/completions` Bearer auth, OpenAI request/response shape, configurable endpoint URL from config; verify a chat round-trips against the local endpoint
 - [ ] 2.2 Populate and expose the model list (`/v1/models`) in an independent combo box; verify switching models mid-conversation still sends prior messages (client-side buffer)
 - [ ] 2.3 Implement context compression: a manual button AND an automatic trigger at ~200k tokens that summarizes older messages into a compacted window; keep an internal work-tracker of in-progress sub-steps so the agent resumes after each summary; verify both modes preserve resumable state
 
 
 ## 3. Per-Mode Request Assembly
 
-- [ ] 3.1 Implement a session history buffer (`List<ChatMessage>`) shared by all modes and prepended to every request as `messages`; verify context survives Ask→Plan→Agent switches
-- [ ] 3.2 Build the per-mode system prompt + tool whitelist: **NONE** for Ask/Plan, exactly `{create_file, insert_edit_into_file}` for Agent; verify a file-write model is absent from Ask and Plan requests but present in Agent
+- [x] 3.1 Implement a session history buffer (`List<ChatMessage>`) shared by all modes and prepended to every request as `messages`; verify context survives Ask→Plan→Agent switches
+- [x] 3.2 Build the per-mode system prompt + tool whitelist: **NONE** for Ask/Plan, exactly `{create_file, insert_edit_into_file}` for Agent; verify a file-write model is absent from Ask and Plan requests but present in Agent
 
 
 ## 4. Modes Behaviour
@@ -27,7 +27,7 @@
 
 ## 5. Shared Context Across Modes
 
-- [ ] 5.1 Keep one working state across Ask/Plan/Agent (prior messages retained when switching); verify history is NOT lost
+- [x] 5.1 Keep one working state across Ask/Plan/Agent (prior messages retained when switching); verify history is NOT lost
 - [ ] 5.2 Keep the plan inside the shared buffer (optionally a light read-only snapshot); verify Agent mode does NOT re-inject that plan into the live conversation to prevent infinite planning loops
 
 ## 6. Skills & Conventions

@@ -13,13 +13,19 @@
 		</initializer>
 	</extension>
 	<extension point="org.eclipse.ui.views">
-		<category id="Agentium"
-			name="Sample Category">
+		<category id="Agentium" name="Agentium">
 		</category>
 		<view id="agentium.views.SampleView"
 			name="Sample View"
 			icon="icons/sample.png"
 			class="agentium.views.SampleView"
+			category="Agentium"
+			inject="true">
+		</view>
+		<view id="agentium.views.ChatView"
+			name="Agentium Chat"
+			icon="icons/sample.png"
+			class="agentium.views.ChatView"
 			category="Agentium"
 			inject="true">
 		</view>

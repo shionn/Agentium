@@ -16,21 +16,11 @@ The action after `/context` (`load` or `save`) selects the behavior.
 
 ## Règle obligatoire : emplacement du fichier de contexte
 
-Le fichier de contexte **doit impérativement** résider dans le dossier `contexts/` du projet `ShionnAgent` (chemin absolu : `<projet>/contexts/<slug>.md`, sans préfixe de date).
+Le fichier de contexte **doit impérativement** résider dans le dossier `contexts/` du projet.
 
 - **Jamais** ailleurs (racine, `reference/`, `context/`, `~/.peon/`, etc.).
 - Au `load` : si le fichier sélectionné n'est **pas** dans `contexts/`, ne pas le charger comme état de contexte — rappeler la règle et demander à l'utilisateur s'il veut quand même procéder ou créer un état de contexte dans `contexts/`.
 - Au `save` : créer le fichier **dans `contexts/`**, jamais ailleurs.
-
-## État de contexte persistant (shared state)
-
-`~/.peon/context-state.json`:
-```json
-{ "createdAt": "...", "activeFile": "/abs/path", "lastSavedAt": "..." }
-```
-- `activeFile` = the file loaded via `/context load` **in the current conversation** (empty string if no `/context load` has happened in this conversation). A persisted value from a previous conversation is stale and must be ignored unless the current conversation loaded the same file.
-- Read it: `cat ~/.peon/context-state.json 2>/dev/null || echo '{}'`.
-- Write it: use the python helper below.
 
 ## /context load
 

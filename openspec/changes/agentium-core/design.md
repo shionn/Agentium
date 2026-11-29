@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md - Why. Greenfield Eclipse extension (package `com.agentium`, Maven in `~/projects/AI/Agentium`, Java 25). The AI backend is local `llama.cpp` (`llama-serve`) on a configurable OpenAI-compatible endpoint — not cloud Copilot and not the Azure-linked BYOK of microsoft/copilot-for-eclipse.
+See proposal.md - Why. Greenfield Eclipse extension (package `agentium.core.*`, pure Eclipse PDE build in `/home/shionn/projects/AI/Agentium`, Java 25 — no Maven/Tycho). The AI backend is local `llama.cpp` (`llama-serve`) on a configurable OpenAI-compatible endpoint — not cloud Copilot and not the Azure-linked BYOK of microsoft/copilot-for-eclipse.
 
 ## Goals / Non-Goals
 
@@ -20,7 +20,7 @@ See proposal.md - Why. Greenfield Eclipse extension (package `com.agentium`, Mav
 ## Decisions
 
 ### D1 — Build custom vs fork copilot-for-eclipse
-**Decision:** Build Agentium from scratch as an Eclipse RCP/tycho plugin (package `com.agentium`).
+**Decision:** Build Agentium from scratch as a pure Eclipse PDE plugin (package `agentium.core.*`, no Maven/Tycho).
 **Why:** microsoft/copilot-for-eclipse delegates to a *language server* and its auth is locked to GitHub Copilot / Microsoft; the BYOK LSP package is Azure-linked, so it cannot be repointed at a free OpenAI-compatible endpoint. Forking would fight a closed architecture (last release needs Eclipse 4.38 + Java 21).
 
 ### D2 — AI client
@@ -48,7 +48,7 @@ See proposal.md - Why. Greenfield Eclipse extension (package `com.agentium`, Mav
 
 ## Migration Plan
 
-_(Greenfield — no rollback needed.)_ Steps: skeleton Tycho/Maven build → LLM client + model selector + buffer → per-mode system prompt/tool whitelist → shared context across modes → multi-project skills discovery → AGENTS.md injection → SWT/E4 sidebar UI → tests/polish. Artifacts persist as versioned specs under `openspec/specs/`.
+_(Greenfield — no rollback needed.)_ Steps: confirm existing PDE structure (`.project` PluginNature + `build.properties`) compiles clean → LLM client + model selector + buffer → per-mode system prompt/tool whitelist → shared context across modes → multi-project skills discovery → AGENTS.md injection → SWT/E4 sidebar UI → tests/polish. Artifacts persist as versioned specs under `openspec/specs/`.
 
 ## Open Questions
 

@@ -3,8 +3,8 @@
 ## 1. Setup
 
 - [x] 1.1 Confirm the local endpoint is reachable from this host with Bearer auth (`curl -s http://llama:8080/v1/models -H "Authorization: Bearer <CLÉ_API>"`) and record exposed models — verified working, blocks further work
-- [ ] 1.2 Configure the Maven/Tycho project structure (package `com.agentium`, Java 25) with HTTP client + test dependencies; verify `mvn compile` succeeds
-- [x] 1.3 Respect the code conventions from ShionnAgent/AGENTS.md throughout implementation: SRP, no unjustified static, tabs-only indentation, KISS, no Python; for Java use Lombok @Data without chained setters, CamelCase `test*` public tests with AssertJ `.as("reason")`, Mockito/@InjectMock instead of reflection. Verify these are followed before coding.
+- [ ] 1.2 Confirm the project builds clean under Eclipse PDE (build.properties → bin/, no Maven/pom.xml) in package `agentium.core.*` with HTTP client (`java.net.http.HttpClient`) + minimal JSON parser; verify a chat round-trips against the local endpoint and that compilation succeeds without any external build tool
+- [x] 1.3 Respect the code conventions from ShionnAgent/AGENTS.md throughout implementation: SRP, no unjustified static, tabs-only indentation, KISS, no Python; for Java use explicit setters (no Lombok @Data ni chaînage). NOTE : la partie style de tests (CamelCase public `test*` + AssertJ `.as("reason")`, Mockito/@InjectMock) est en stand-by (§8.1/§8.2 à activer plus tard — aucun test unitaire écrit pour l'instant). Verify the active conventions are followed before coding.
 
 ## 2. Core Implementation
 

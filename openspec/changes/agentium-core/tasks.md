@@ -3,8 +3,8 @@
 ## 1. Setup
 
 - [ ] 1.1 Confirm the local endpoint is reachable from this host with Bearer auth (`curl -s http://llama:8080/v1/models -H "Authorization: Bearer <CLÉ_API>"`) and record exposed models — verified working, blocks further work
-- [x] 1.2 Configure the Maven/Tycho project structure (package `com.agentium`, Java 25) with HTTP client + test dependencies; verify `mvn compile` succeeds
-- [x] 1.3 Respect the code conventions from ShionnAgent/AGENTS.md throughout implementation: SRP, no unjustified static, tabs-only indentation, KISS, no Python; for Java use Lombok @Data without chained setters, CamelCase `test*` public tests with AssertJ `.as("reason")`, Mockito/@InjectMock instead of reflection. Verify these are followed before coding.
+- [ ] 1.2 Configure the Maven/Tycho project structure (package `com.agentium`, Java 25) with HTTP client + test dependencies; verify `mvn compile` succeeds
+- [ ] 1.3 Respect the code conventions from ShionnAgent/AGENTS.md throughout implementation: SRP, no unjustified static, tabs-only indentation, KISS, no Python; for Java use Lombok @Data without chained setters, CamelCase `test*` public tests with AssertJ `.as("reason")`, Mockito/@InjectMock instead of reflection. Verify these are followed before coding.
 
 ## 2. Core Implementation
 
@@ -15,8 +15,8 @@
 
 ## 3. Per-Mode Request Assembly
 
-- [x] 3.1 Implement a session history buffer (`List<ChatMessage>`) shared by all modes and prepended to every request as `messages`; verify context survives Ask→Plan→Agent switches
-- [x] 3.2 Build the per-mode system prompt + tool whitelist: **NONE** for Ask/Plan, exactly `{create_file, insert_edit_into_file}` for Agent; verify a file-write model is absent from Ask and Plan requests but present in Agent
+- [ ] 3.1 Implement a session history buffer (`List<ChatMessage>`) shared by all modes and prepended to every request as `messages`; verify context survives Ask→Plan→Agent switches
+- [ ] 3.2 Build the per-mode system prompt + tool whitelist: **NONE** for Ask/Plan, exactly `{create_file, insert_edit_into_file}` for Agent; verify a file-write model is absent from Ask and Plan requests but present in Agent
 
 
 ## 4. Modes Behaviour
@@ -37,16 +37,16 @@
 
 ## 6b. Chat Interface Layout
 
-- [x] 6b.1 Build the single vertical panel with conversation thread on top, input box below it (SWT composite)
-- [x] 6b.2 Add the toolbar row of always-visible buttons: new conversation, mode selector, model selector, context-compression button, configuration, history; verify controls stay visible across Ask/Plan/Agent switches
-- [x] 6b.3 Render messages as HTML bubbles with a 4px left color bar (blue=user, gray=reasoning, green=Ai response) and Markdown syntax highlighting including tables
+- [ ] 6b.1 Build the single vertical panel with conversation thread on top, input box below it (SWT composite)
+- [ ] 6b.2 Add the toolbar row of always-visible buttons: new conversation, mode selector, model selector, context-compression button, configuration, history; verify controls stay visible across Ask/Plan/Agent switches
+- [ ] 6b.3 Render messages as HTML bubbles with a 4px left color bar (blue=user, gray=reasoning, green=Ai response) and Markdown syntax highlighting including tables
 
 ## 7. UI Sidebar SWT/E4
 
-- [x] 7.1 Build the sidebar panel with Ask/Plan/Agent mode switches, model combo box, skill/convention context view using SWT/E4
-- [x] 7.2 Wire each mode to its backend (Ask read-only; Plan artifacts only; Agent edit/code) and verify end-to-end for all three modes
+- [ ] 7.1 Build the sidebar panel with Ask/Plan/Agent mode switches, model combo box, skill/convention context view using SWT/E4
+- [ ] 7.2 Wire each mode to its backend (Ask read-only; Plan artifacts only; Agent edit/code) and verify end-to-end for all three modes
 
 ## 8. Integration & Polish
 
-- [x] 8.1 Add AssertJ tests with `.as(...)` messages, public test classes/methods in CamelCase covering Ask/Plan/Agent flows + model switching
+- [ ] 8.1 Add AssertJ tests with `.as(...)` messages, public test classes/methods in CamelCase covering Ask/Plan/Agent flows + model switching
 - [ ] 8.2 Run the full build + test suite; verify all green before archiving this change

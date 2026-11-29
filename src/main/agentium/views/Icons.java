@@ -1,0 +1,6 @@
+package agentium.views;
+
+public class Icons {
+	public static final String PLAY = "▶";
+	public static final String STOP = "⏹";
+}

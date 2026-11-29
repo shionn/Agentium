@@ -37,25 +37,6 @@ Le fichier de contexte **doit impérativement** résider dans le dossier `contex
 4. **Register it as activeFile** in the state file (keep `createdAt` if present; set `lastLoadedAt` = now).
 5. **Confirm:** `Context loaded → <absolute path>`.
 
-State helper (run via shellRunCommand):
-```
-python3 - <<'PY'
-import json, os
-from datetime import datetime
-p = os.path.expanduser('~/.peon/context-state.json')
-state = {}
-if os.path.exists(p):
-    try:
-        state = json.load(open(p))
-    except Exception:
-        state = {}
-state.setdefault('createdAt', datetime.now().isoformat())
-state['activeFile'] = '<ABS_PATH>'
-state['lastLoadedAt'] = datetime.now().isoformat()
-json.dump(state, open(p, 'w'), indent=2)
-PY
-```
-Replace `<ABS_PATH>` with the file's absolute path.
 
 ## /context save
 
@@ -92,21 +73,4 @@ Replace `<ABS_PATH>` with the file's absolute path.
 
 ## Live update (after any load/save)
 
-Once a context target is known (a file loaded via `/context load` in this conversation, or a new file created by `/context save`), on each subsequent instruction, update that file **only when something notable changes** in the conversation (new decision, new TODO, status change, new lesson). Append a short `## Mise à jour — date` block reflecting the current Progression / TODOs / Décisions. This keeps the file in sync with the conversation without adding empty lines. If no context has been loaded or saved in this conversation, do not write to any file until one is.
-
-State helper (write only):
-```
-python3 - <<'PY'
-import json, os
-from datetime import datetime
-p = os.path.expanduser('~/.peon/context-state.json')
-state = {}
-if os.path.exists(p):
-    try:
-        state = json.load(open(p))
-    except Exception:
-        state = {}
-state['lastSavedAt'] = datetime.now().isoformat()
-json.dump(state, open(p, 'w'), indent=2)
-PY
-```
+Once a context target is known (a file loaded via `/context load` in this conversation, or a new file created by `/context save`), on each subsequent instruction, update that file in the conversation (new decision, new TODO, status change, new lesson). Append a short `## Mise à jour — date` block reflecting the current Progression / TODOs / Décisions. This keeps the file in sync with the conversation without adding empty lines. If no context has been loaded or saved in this conversation, do not write to any file until one is.

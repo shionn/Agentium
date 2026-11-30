@@ -5,10 +5,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.util.function.Consumer;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -50,8 +50,8 @@ public class LlmClient {
 		}
 	}
 
-	/** Rendu incrémental : émet un événement par delta de token reçu (SSE), jusqu'à `[DONE]` ou interruption. */
-	public java.util.stream.Stream<StreamingEvent> stream(ChatCompletionRequest request) throws IOException, InterruptedException {
+	/** Rendu incrémental : émet chaque chunk reçu (SSE) au caller via onEvent, jusqu'à `[DONE]` ou interruption. */
+	public void stream(ChatCompletionRequest request, Consumer<StreamingEvent> onEvent) throws IOException, InterruptedException {
 		String url = settings.getEndpoint().replaceAll("/+$", "") + "/v1/chat/completions";
 		HttpURLConnection conn = openConnection(url);
 		conn.setRequestMethod("POST");
@@ -72,7 +72,6 @@ public class LlmClient {
 			if (code != 200) throw new IOException("HTTP " + code + ": " + readErrorBody(conn));
 
 			// Connexion en cours : stopCurrentRequest() peut la couper ici (avant même la lecture).
-			List<StreamingEvent> events = new ArrayList<>();
 			currentConnection = conn;
 			BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8));
 			try {
@@ -81,12 +80,11 @@ public class LlmClient {
 					if (!line.startsWith("data:")) continue;
 					String data = line.substring(5).trim();
 					if (data.isEmpty() || "[DONE]".equals(data)) break; // fin du stream
-					events.add(parseSseEvent(data));
+					onEvent.accept(parseSseEvent(data)); // émission live : l'UI reçoit chaque token dès réception, sans tampon
 				}
 			} finally {
 				currentConnection = null;
 			}
-		return events.stream(); // deltas accumulés ; le stream est vide si arrêt immédiat ou erreur HTTP
 		} finally {
 			conn.disconnect();
 		}

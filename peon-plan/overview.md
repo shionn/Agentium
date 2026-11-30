@@ -29,6 +29,11 @@
 - Lombok `@Data` sans chaînage de setters ; tests CamelCase public + AssertJ `.as(...)` (mais PAS d'écriture de test ici).
 - Mockito/@InjectMock au lieu de la réflexion pour l'injection de champs privés — mais comme je ne veux PAS écrire de test, cette règle n'applique pas à du code de test.
 
+## Fix streaming token-par-token (correction shionn : affichage d'un coup à la fin)
+
+**Racine du bug** — `LlmClient.stream()` accumulait TOUT le flux SSE dans une `List` avant de retourner `events.stream()`. Le `.forEach(onDelta)` ne démarrait donc qu'après réception totale → tout s'affichait d'un coup.
+- Correction : `stream()` émet DIRECTEMENT chaque chunk via un callback (pas de List tampon). Suppression du `java.util.ArrayList` / `List<StreamingEvent>` import inutilisé à venir.
+
 ## Vérification
 - `mvn compile` doit réussir (core JDK-only ; UI reste dans le plugin Tycho existant).
 - Tâche 1.1 : endpoint reachable confirmé (401 attendu avec clé placeholder) — round-trip réel nécessite une clé valide fournie par shionn à l'exécution.

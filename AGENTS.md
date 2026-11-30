@@ -33,3 +33,11 @@ Lire, écrire et modifier les fichiers du projet avec UNIQUEMENT les outils Ecli
 - **Visibilité des tests** — la classe de test et ses méthodes sont `public` (pas la visibilité par défaut de JUnit 5, peu intuitive).
 - **Injection des valeurs de test** — ne pas utiliser la réflexion pour définir des champs `private` (désuet, fragile). On peu utiliser Mockito et `@InjectMock` pour inejecté des champs privé.
 - **Réflexion** — ne pas utiliser la réflexion pour accéder à des membres `private` (ni champs, ni méthodes) : on ne casse pas la blackbox d'une classe.
+
+## Leçons & conventions opérationnelles Agentium
+
+- **Timeout intermittent `connect timed out` (racine + fix)** — ChatView est pré-insérée (`inject="true"` dans plugin.xml) → chargée au démarrage IDE → le `HttpClient` était instancié IMMÉDIATEMENT en constructeur de LlmClient, capturant un connectTimeout figé/stale (souvent 0). Fix : l'instanciation du HttpClient a été décalée à la requête. Dans `/Agentium/src/main/agentium/core/client/LlmClient.java`, `httpClient` est volatile + cache mutable reconstruit par `httpClient()` qui lit les getters CURRENTS des settings (`getConnectTimeoutMs()`) au moment de chaque appel (listModels/chat/stream). Garde-fou `Math.max(1, …)` requis car HttpClient rejette une durée ≤ 0 (`PT0S`).
+- **`Bundle.getBundleId()` retourne un `long`, pas `String`** — wrapper OBLIGATOIRE en `String.valueOf(...)` (sinon "incompatible types: long cannot be converted to String"). Utilisé dans ChatService pour qualifier le ScopedPreferenceStore par l'ID du bundle.
+- **Workflow de build : ignore les erreurs fantômes d'Eclipse** — `eclipseBuildProject` montre des erreurs incrémentales périmées (marqueurs corrompus après delete+rewrite). Autorité = `eclipseReadProjectProblems` ("No problems") + compilation javac directe.
+- **Désynchronisation Eclipse↔disque** — `eclipseWriteFile`/`eclipseEditFile` mettent à jour le cache Eclipse ; appeler `eclipseRefreshProject` pour flusher sur disque avant toute vérification shell, puis confirmer l'état réel via `shell cat`.
+- **ChatView** — interface réécrite et validée par shionn : ne PAS la modifier sauf demande explicite.

@@ -44,3 +44,17 @@ Corrections OpenSpec `agentium-core` suite au grill : **pas de Maven** (abandonn
 ### Décisions
 - **Build pur Eclipse PDE confirmé partout** : `proposal.md`/`design.md`/`tasks.md` corrigés — aucune référence Maven/Tycho/com.agentium active restante (seuls les négations "pas de Maven" subsistent). Package réel = `agentium.core.*`.
 
+
+
+## Mise à jour — 2026-11-29 (branchement ChatView → backend)
+
+### Progression
+Premier appel réel branché : `ChatView` (squelette UI) câblé au backend via un nouveau service. Build Agentium **clean** (aucun error/warning).
+- Créé `agentium.core.chat.ChatService` : encapsule `Settings` + `LlmClient`, méthode non-streaming `chat(userMessage, history)` → prompt minimal (`RequestAssembler.systemPrompt(Mode.Ask)`, aucun outil/skill), endpoint `http://llama:8080/v1/chat/completions`.
+- `ChatView.runChat()` : clic Send envoie la requête sur un thread dédié (non-bloquant UI), rendu des bulles `[MOI]`/`[IA]` via `Display.getDefault().syncExec()`.
+
+### Décisions / leçons
+- **CDI/@Inject fonctionne** pour un bean custom (`ChatService`) — confirmé empiriquement par shionn. On l'a utilisé tel quel (pas de conteneur externe à ajouter).
+- **SWT 3.x ici place `SelectionAdapter`/`SelectionListener` dans `org.eclipse.swt.events`** (et non `.widgets`) ; le paramètre de `widgetSelected()` est un `org.eclipse.swt.events.SelectionEvent`. À retenir pour toute écouteur SWT futur.
+- `getShell()` **n'existe pas sur `ViewPart`** → on récupère l'affiche via `Display.getDefault()`.
+

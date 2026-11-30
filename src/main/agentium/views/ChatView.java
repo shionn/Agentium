@@ -78,6 +78,7 @@ public class ChatView extends ViewPart {
 		conversationText.setLayoutData(new BorderData(SWT.CENTER));
 		conversationText.setText("--- Bienvenue dans Agentium ---\n");
 		conversationText.setScrollbarsMode(SWT.SCROLL_LINE);
+		conversationText.setEditable(false);
 	}
 
 	private void addControlPane(Composite parent) {
@@ -144,7 +145,6 @@ public class ChatView extends ViewPart {
 				Display.getDefault().syncExec(() -> appendMessage("IA", "Erreur : " + ex.getMessage()));
 			} finally { // finalise le message IA en cours dans l'historique puis réinitialise le tampon pour le prochain chat
 				Display.getDefault().syncExec(() -> finalizeIa());
-				sendButton.setEnabled(true);
 				working = false;
 			}
 		}).start();
@@ -174,6 +174,7 @@ public class ChatView extends ViewPart {
 		}
 		iaText.setLength(0);
 		refreshConversation();
+		sendButton.setEnabled(true);
 	}
 
 	private void refreshConversation() { // reconstruit l'affichage depuis l'historique + tampon IA en cours, puis renvoie vers le bas (autoscroll)

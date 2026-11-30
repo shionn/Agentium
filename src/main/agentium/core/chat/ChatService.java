@@ -59,7 +59,7 @@ public class ChatService {
 			.messages(messages)
 			.stream(true)
 			.build();
-		client.stream(request).forEach(onDelta);
+		client.stream(request, onDelta); // rendu live : chaque chunk est émis dès réception (rendu token-par-token)
 	}
 
 	/** Annule la requête de génération en cours (bouton Stop : coupe le socket, garde l'historique accumulé). */

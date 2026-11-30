@@ -5,8 +5,10 @@ Bundle-SymbolicName: Agentium;singleton:=true
 Bundle-Version: 1.0.0.qualifier
 Bundle-Activator: agentium.Activator
 Require-Bundle: org.eclipse.ui,
- org.eclipse.core.runtime
+ org.eclipse.core.runtime,
+ jakarta.annotation-api;bundle-version="[3.0.0,4.0.0)"
 Bundle-RequiredExecutionEnvironment: JavaSE-21
 Automatic-Module-Name: Agentium
-Import-Package: jakarta.inject;version="[2.0.0,3.0.0)"
+Import-Package: jakarta.inject;version="[2.0.0,3.0.0)",
+ org.eclipse.e4.core.contexts;version="[1.7.0,2.0.0)"
 Bundle-ActivationPolicy: lazy

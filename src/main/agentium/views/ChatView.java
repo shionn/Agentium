@@ -1,30 +1,47 @@
 package agentium.views;
 
+import org.eclipse.e4.core.contexts.ContextInjectionFactory;
+import org.eclipse.e4.core.contexts.IEclipseContext;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.events.SelectionAdapter;
+import org.eclipse.swt.events.SelectionEvent;
 import org.eclipse.swt.layout.BorderData;
 import org.eclipse.swt.layout.BorderLayout;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.IWorkbench;
 import org.eclipse.ui.part.ViewPart;
 
+import agentium.core.chat.ChatService;
+import jakarta.annotation.PostConstruct;
 import jakarta.inject.Inject;
 
 /**
- * ChatView - Interface de discussion type "Copilot-like". Focus : UI
- * uniquement, sans câblage backend pour le moment.
+ * ChatView - Interface de discussion type "Copilot-like". Zone conversation + barre d'outils.
+ * Câblage backend : un service {@link ChatService} injecté, appelé au clic Send (non-streaming).
  */
 public class ChatView extends ViewPart {
 
 	private Composite contentComposite;
 	private Text conversationText;
 	private Text inputField;
+	private Button sendButton;
+	private Button stopButton;
 
 	@Inject
 	IWorkbench workbench;
+
+	private ChatService chatService;
+
+	@Inject
+	@PostConstruct
+	public void init(IEclipseContext eclipseContext) {
+		chatService = ContextInjectionFactory.make(ChatService.class, eclipseContext);
+	}
 
 	@Override
 	public void createPartControl(Composite parent) {
@@ -34,8 +51,16 @@ public class ChatView extends ViewPart {
 		addConversation(contentComposite);
 		addControlPane(contentComposite);
 
-		// Rendu factice initial
-		populateMockConversation();
+		wireSendButton();
+	}
+
+	private void wireSendButton() {
+		sendButton.addSelectionListener(new SelectionAdapter() {
+			@Override public void widgetSelected(SelectionEvent e) { runChat(); }
+		});
+		stopButton.addSelectionListener(new SelectionAdapter() {
+			@Override public void widgetSelected(SelectionEvent e) { Thread.currentThread().interrupt(); }
+		});
 	}
 
 	private void addConversation(Composite parent) {
@@ -63,9 +88,9 @@ public class ChatView extends ViewPart {
 		inputButtonPane.setLayoutData(new BorderData(SWT.RIGHT));
 		inputButtonPane.setLayout(new GridLayout(1, false));
 
-		Button sendButton = new Button(inputButtonPane, SWT.PUSH);
+		sendButton = new Button(inputButtonPane, SWT.PUSH);
 		sendButton.setText(Icons.PLAY);
-		Button stopButton = new Button(inputButtonPane, SWT.PUSH);
+		stopButton = new Button(inputButtonPane, SWT.PUSH);
 		stopButton.setText(Icons.STOP);
 	}
 
@@ -90,16 +115,24 @@ public class ChatView extends ViewPart {
 		btnHistory.setText("Historique");
 	}
 
-	private void populateMockConversation() {
-		conversationText
-				.setText("[IA] Bonjour ! Comment puis-je vous aider sur le projet Agentium aujourd'hui ?\n\n"
-						+ "[MOI] Je voudrais créer une interface de chat qui ressemble à Copilot.\n\n"
-						+ "[IA] C'est un excellent point de départ. J'ai déjà structuré la vue principale avec "
-						+ "une zone de conversation, une barre d'outils fixe et le champ de saisie.\n\n"
-						+ "[MOI] Est-ce que tu peux gérer les bulles colorées ?\n\n"
-						+ "[IA] Oui, j'ai prévu des préfixes distincts pour chaque rôle (Utilisateur, Réflexion, IA) "
-						+ "qui permettront de différencier visuellement les messages dans le thread.\n\n"
-						+ "[MOI] Parfait. On va rester sur du Swing/SWT pur sans Maven comme convenu.");
+	private void runChat() {
+		String query = inputField.getText().trim();
+		if (query.isEmpty()) return;
+
+		Display.getDefault().syncExec(() -> appendMessage("Utilisateur", query));
+		inputField.setText("");
+		sendButton.setEnabled(false);
+
+		new Thread(() -> {
+			try {
+				String reply = chatService.chat(query, java.util.List.of());
+				Display.getDefault().syncExec(() -> appendMessage("IA", reply));
+			} catch (Exception ex) {
+				Display.getDefault().syncExec(() -> appendMessage("IA", "Erreur : " + ex.getMessage()));
+			} finally {
+				sendButton.setEnabled(true);
+			}
+		}).start();
 	}
 
 	private void appendMessage(String role, String text) {

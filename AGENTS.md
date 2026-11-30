@@ -1,10 +1,10 @@
 ---
-title: "AGENTS.md — ShionnAgents"
+title: "AGENTS.md"
 type: conventions
 status: done
 ---
 
-# AGENTS.md — ShionnAgents
+# AGENTS.md
 
 Conventions du projet — stockées dans le dépôt (versionnées), à respecter dans tous les projets.
 

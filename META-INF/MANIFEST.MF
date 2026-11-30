@@ -6,7 +6,8 @@ Bundle-Version: 1.0.0.qualifier
 Bundle-Activator: agentium.Activator
 Require-Bundle: org.eclipse.ui,
  org.eclipse.core.runtime,
- jakarta.annotation-api;bundle-version="[3.0.0,4.0.0)"
+ jakarta.annotation-api;bundle-version="[3.0.0,4.0.0)",
+ com.google.gson;bundle-version="2.14.0"
 Bundle-RequiredExecutionEnvironment: JavaSE-21
 Automatic-Module-Name: Agentium
 Import-Package: jakarta.inject;version="[2.0.0,3.0.0)",

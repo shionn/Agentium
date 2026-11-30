@@ -58,3 +58,15 @@ Premier appel réel branché : `ChatView` (squelette UI) câblé au backend via 
 - **SWT 3.x ici place `SelectionAdapter`/`SelectionListener` dans `org.eclipse.swt.events`** (et non `.widgets`) ; le paramètre de `widgetSelected()` est un `org.eclipse.swt.events.SelectionEvent`. À retenir pour toute écouteur SWT futur.
 - `getShell()` **n'existe pas sur `ViewPart`** → on récupère l'affiche via `Display.getDefault()`.
 
+
+
+## Mise à jour — 2026-11-30 (chat fonctionnel + Gson)
+
+### Progression
+**Le chat fonctionne maintenant.** `LlmClient` refactorisé : lecture des réponses via **Gson** (`com.google.gson`, déjà en bundle OSGi, v2.14.0) au lieu du parser JSON embarqué maison qui produisait l'erreur cryptique `"For input string: hoices"` (Double.parseDouble sur un texte non-numérique issu d'un maltraitement des escapes/emoji). Build Agentium **clean — no errors or warning**. Testé runtime via curl : extraction du `content` OK avec emoji + guillemets.
+
+### Décisions / leçons
+- **Gson pour l'écriture ET la lecture** JSON dans LlmClient (helper `parseJson()` typé via `TypeToken<Map<String,Object>>`, zéro conversion non vérifiée). Le parser embarqué maison supprimé — plus de maintenance, plus d'erreurs sur du JSON réel.
+- **Attention aux edits incrémentaux sur ce projet** : les `eclipseReplaceLines`/edits par ligne décalent les numéros et peuvent injecter du code au milieu des méthodes (corrosion observée plusieurs fois). En cas de chaos, **réécrire le fichier en entier via `eclipseWriteFile`** est plus fiable qu'une série d'edits ciblés.
+- AGENTS.md respecté : édition uniquement via outils Eclipse, chemins relatifs au workspace (`/Agentium/...`, jamais `/home/`). Shell autorisé pour curl (lecture seule), interdit pour l'édition de fichiers.
+

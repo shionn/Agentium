@@ -3,9 +3,9 @@
 <plugin>
 
 	<extension point="org.eclipse.ui.preferencePages">
-		<page id="agentium.preferences.SamplePreferencePage" 
-			name="Sample Preferences"
-			class="agentium.preferences.SamplePreferencePage">
+		<page id="AgentiumPreferencePage" 
+			name="Agentium"
+			class="agentium.preferences.AgentiumPreferencePage">
 		</page>
 	</extension>
 

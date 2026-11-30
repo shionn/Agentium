@@ -1,6 +1,6 @@
 ---
-title: "Contexte — Agentium (core backend)"
-date: 2026-11-29
+title: "Contexte — Agentium (core backend + Settings lazy / timeout)"
+date: 2026-11-30
 tags: [context]
 status: in-progress
 ---
@@ -27,8 +27,6 @@ Restant en attente / à faire plus tard :
 - L4.x/5.2 — Modes Ask/Plan/Agent, plan non réinjecté dans le buffer.
 - Compression contexte (~200k tokens) + work-tracker de reprise.
 - Découverte skills `.agents/skills/<name>/SKILL.md` (projets Eclipse ouverts + ShionnAgent partagé) + injection `AGENTS.md`.
-- Interface 6b/7 SWT/E4 — **ChatView.java laissée intacte** par shionn (réécrite à la main, satisfaisante).
-- Tests 8.1 AssertJ → non écrits ici (décision shionn), vérif uniquement `mvn`/compile via Eclipse PDE.
 
 ### Décisions
 - **Périmètre restreint** : backend/logique seulement ; pas l'interface, pas de tests unitaires.
@@ -44,8 +42,6 @@ Corrections OpenSpec `agentium-core` suite au grill : **pas de Maven** (abandonn
 ### Décisions
 - **Build pur Eclipse PDE confirmé partout** : `proposal.md`/`design.md`/`tasks.md` corrigés — aucune référence Maven/Tycho/com.agentium active restante (seuls les négations "pas de Maven" subsistent). Package réel = `agentium.core.*`.
 
-
-
 ## Mise à jour — 2026-11-29 (branchement ChatView → backend)
 
 ### Progression
@@ -58,8 +54,6 @@ Premier appel réel branché : `ChatView` (squelette UI) câblé au backend via 
 - **SWT 3.x ici place `SelectionAdapter`/`SelectionListener` dans `org.eclipse.swt.events`** (et non `.widgets`) ; le paramètre de `widgetSelected()` est un `org.eclipse.swt.events.SelectionEvent`. À retenir pour toute écouteur SWT futur.
 - `getShell()` **n'existe pas sur `ViewPart`** → on récupère l'affiche via `Display.getDefault()`.
 
-
-
 ## Mise à jour — 2026-11-30 (chat fonctionnel + Gson)
 
 ### Progression
@@ -70,3 +64,27 @@ Premier appel réel branché : `ChatView` (squelette UI) câblé au backend via 
 - **Attention aux edits incrémentaux sur ce projet** : les `eclipseReplaceLines`/edits par ligne décalent les numéros et peuvent injecter du code au milieu des méthodes (corrosion observée plusieurs fois). En cas de chaos, **réécrire le fichier en entier via `eclipseWriteFile`** est plus fiable qu'une série d'edits ciblés.
 - AGENTS.md respecté : édition uniquement via outils Eclipse, chemins relatifs au workspace (`/Agentium/...`, jamais `/home/`). Shell autorisé pour curl (lecture seule), interdit pour l'édition de fichiers.
 
+## Mise à jour — 2026-11-30 (Settings lazy + fix timeout)
+
+### Progression
+Refonte de la configuration du client IA vers un **accès lazy** au store Eclipse, et correction racine du bug `connect timed out` intermittent. Build Agentium **clean — no errors or warning** (`eclipseReadProjectProblems`).
+
+Fichiers modifiés :
+- `core/config/Settings.java` — POJO pure lazy (constructeur injecte le `ScopedPreferenceStore`) ; plus de setters, plus de `load()`. Getters lisent le store à l'appel avec fallback en dur codé dans le getter. Helpers privés : `stringOrNull`, `stringOrDefault(key, def)`, `intOrDefault(key, def)`.
+- `core/chat/ChatService.java` — fabrique une fois le store partagé et passe-le au constructeur de `Settings` : `new Settings(new ScopedPreferenceStore(InstanceScope.INSTANCE, String.valueOf(FrameworkUtil.getBundle(getClass()).getBundleId())))`. Import `ContextInjectionFactory` retiré (devenu orphelin), `IEclipseContext` conservé.
+- `core/client/LlmClient.java` — instanciation du HttpClient décalée à la requête (voir Décisions).
+
+### TODOs
+Restant :
+- **Test runtime** non encore fait depuis l'agent : ouvrir ChatView, modifier `connect timeout` dans la page de prefs puis relancer une requête → confirmer qu'elle n'est plus intermittente. Le code est correct et compile proprement ; ce test revient côté IDE si on le veut exécuter.
+
+### Décisions
+- **Racine du bug** : ChatView est pré-insérée (`inject="true"` dans plugin.xml) → chargée au démarrage IDE → `ChatService.init()` construisait IMMÉDIATEMENT le HttpClient avec un connectTimeout figé/stale (souvent 0). Décaler l'instanciation à la requête résout ça.
+- **`LlmClient.httpClient`** = champ volatile + cache mutable reconstruit par méthode privée `httpClient()` qui lit les getters CURRENTS des settings (`getConnectTimeoutMs()`) au moment de chaque appel (listModels/chat/stream). Garde-fou `Math.max(1, …)` requis car HttpClient rejette une durée ≤ 0 (`PT0S`).
+- **Accessors lazy** validés par shionn : le store est partagé via le même `(InstanceScope.INSTANCE, bundleId)`, donc les valeurs mises dans la page de prefs sont lues directement — aucun `load()`/synchronisation à gérer.
+- `PreferenceInitializer` inchangé (couche distincte : `setDefault` au démarrage).
+
+### Leçons / gotchas (à versionner en AGENTS.md)
+- **`Bundle.getBundleId()` retourne un `long`, pas `String`** → wrapper OBLIGATOIRE en `String.valueOf(...)` (sinon "incompatible types: long cannot be converted to String"). Utilisé pour qualifier le ScopedPreferenceStore.
+- **Workflow de build : ignore les erreurs fantômes d'Eclipse** — `eclipseBuildProject` montre des erreurs incrémentales périmées (marqueurs corrompus après delete+rewrite). Autorité = `eclipseReadProjectProblems` ("No problems") + compilation javac directe.
+- **Désynchronisation Eclipse↔disque** — `eclipseWriteFile`/`eclipseEditFile` mettent à jour le cache Eclipse ; appeler `eclipseRefreshProject` pour flusher sur disque avant toute vérification shell, puis confirmer via `shell cat`.

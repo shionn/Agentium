@@ -2,6 +2,7 @@ package agentium.core.chat;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import org.eclipse.e4.core.contexts.ContextInjectionFactory;
 import org.eclipse.e4.core.contexts.IEclipseContext;
@@ -46,9 +47,15 @@ public class ChatService {
 
 	public String chat(String userMessage, List<ChatMessage> history) throws Exception {
 		List<Object> messages = new ArrayList<>();
-		messages.add(assembler.systemPrompt(Mode.Ask)); // prompt minimal : aucun contexte/skill injecté
+		messages.add(Map.of("role", "system", "content", assembler.systemPrompt(Mode.Ask))); // prompt minimal : aucun contexte/skill injecté
 		for (ChatMessage m : history) {
-			messages.add(m.getContent());
+			if ("user".equals(m.getRole())) {
+				messages.add(Map.of("role", "user", "content", m.getContent()));
+			} else if ("assistant".equals(m.getRole())) {
+				messages.add(Map.of("role", "assistant", "content", m.getContent()));
+			} else {
+				messages.add(Map.of("role", "user", "content", m.getContent()));
+			}
 		}
 
 		ChatCompletionRequest request = new ChatCompletionRequest.Builder(settings.getModel())

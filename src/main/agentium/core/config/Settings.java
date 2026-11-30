@@ -9,7 +9,7 @@ public class Settings {
 
 	private String endpoint = "http://llama:8080";
 	private String apiKey = "key-for-#!-ai-dev";
-	private String model = "default";
+	private String model = "Ornith-1.5-9B-Q8_0";
 	private int connectTimeoutMs = 15000;
 	private int readTimeoutMs = 60000;
 	private int maxRetries = 2;

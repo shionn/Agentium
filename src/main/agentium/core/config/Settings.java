@@ -1,65 +1,62 @@
 package agentium.core.config;
 
+import agentium.preferences.PreferenceConstants;
+
+import org.eclipse.ui.preferences.ScopedPreferenceStore;
+
 /**
- * Configuration du client IA : endpoint OpenAI-compatible, clé Bearer et
- * paramètres de réseau (timeout/retry). UI-agnostic — à alimenter depuis les
- * préférences Eclipse.
+ * Configuration du client IA : endpoint OpenAI-compatible, clé Bearer et paramètres réseau (timeout/retry).
+ * UI-agnostic — chaque getter lit la valeur dans le store de préférences à l'instant T, avec une valeur par défaut
+ * en dur en cas d'absence. Aucun état à initialiser manuellement : pas de setters, pas de méthode de chargement.
  */
 public class Settings {
 
-	private String endpoint = "http://llama:8080";
-	private String apiKey = "key-for-#!-ai-dev";
-	private String model = "Ornith-1.5-9B-Q8_0";
-	private int connectTimeoutMs = 15000;
-	private int readTimeoutMs = 60000;
-	private int maxRetries = 2;
+	private final ScopedPreferenceStore store;
 
-	public void setEndpoint(String endpoint) {
-		this.endpoint = endpoint.trim();
+	public Settings(ScopedPreferenceStore store) {
+		this.store = store;
 	}
 
 	public String getEndpoint() {
-		return endpoint;
-	}
-
-	public void setApiKey(String apiKey) {
-		this.apiKey = apiKey;
+		return stringOrNull(store, PreferenceConstants.P_ENDPOINT);
 	}
 
 	public String getApiKey() {
-		return apiKey;
-	}
-
-	public void setModel(String model) {
-		this.model = model.trim();
+		return stringOrNull(store, PreferenceConstants.P_API_KEY);
 	}
 
 	public String getModel() {
-		return model;
-	}
-
-	public void setConnectTimeoutMs(int connectTimeoutMs) {
-		this.connectTimeoutMs = connectTimeoutMs;
+		return stringOrDefault(store, PreferenceConstants.P_MODEL, "Ornith-1.5-9B-Q8_0");
 	}
 
 	public int getConnectTimeoutMs() {
-		return connectTimeoutMs;
-	}
-
-	public void setReadTimeoutMs(int readTimeoutMs) {
-		this.readTimeoutMs = readTimeoutMs;
+		return intOrDefault(store, PreferenceConstants.P_CONNECT_TIMEOUT_MS, 15000);
 	}
 
 	public int getReadTimeoutMs() {
-		return readTimeoutMs;
-	}
-
-	public void setMaxRetries(int maxRetries) {
-		this.maxRetries = Math.max(0, maxRetries);
+		return intOrDefault(store, PreferenceConstants.P_READ_TIMEOUT_MS, 60000);
 	}
 
 	public int getMaxRetries() {
-		return maxRetries;
+		return intOrDefault(store, PreferenceConstants.P_MAX_RETRIES, 2);
+	}
+
+	private static String stringOrNull(ScopedPreferenceStore store, String key) {
+		String value = store.getString(key);
+		return value == null || value.isEmpty() ? null : value;
+	}
+
+	private static String stringOrDefault(ScopedPreferenceStore store, String key, String def) {
+		String value = store.getString(key);
+		return (value == null || value.isEmpty()) ? def : value;
+	}
+
+	private static int intOrDefault(ScopedPreferenceStore store, String key, int def) {
+		try {
+			return store.getInt(key);
+		} catch (IllegalArgumentException e) {
+			return def; // valeur corrompue → défaut en dur
+		}
 	}
 
 }

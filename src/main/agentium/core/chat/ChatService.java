@@ -4,8 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import org.eclipse.e4.core.contexts.ContextInjectionFactory;
+import org.eclipse.core.runtime.preferences.InstanceScope;
 import org.eclipse.e4.core.contexts.IEclipseContext;
+import org.eclipse.ui.preferences.ScopedPreferenceStore;
+import org.osgi.framework.FrameworkUtil;
 
 import agentium.core.client.ChatCompletionRequest;
 import agentium.core.client.LlmClient;
@@ -32,7 +34,7 @@ public class ChatService {
 	@Inject
 	@PostConstruct
 	public void init(IEclipseContext eclipseContext) {
-		settings = ContextInjectionFactory.make(Settings.class, eclipseContext);
+		settings = new Settings(new ScopedPreferenceStore(InstanceScope.INSTANCE, String.valueOf(FrameworkUtil.getBundle(getClass()).getBundleId())));
 		client = new LlmClient(settings);
 	}
 

@@ -22,14 +22,19 @@ import agentium.core.config.Settings;
 public class LlmClient {
 
 	private final Settings settings;
-	private final HttpClient httpClient;
+	private volatile HttpClient httpClient;
 	private final Gson gson = new Gson();
 
 	public LlmClient(Settings settings) {
 		this.settings = settings;
-		this.httpClient = HttpClient.newBuilder()
-			.connectTimeout(Duration.ofMillis(settings.getConnectTimeoutMs()))
-			.build();
+	}
+
+	/** Rebuild le client à la demande : les timeouts sont lus dans le store actuel (évite un timeout figé au premier appel). */
+	private HttpClient httpClient() {
+		int connectTimeoutMs = Math.max(1, settings.getConnectTimeoutMs()); // HttpClient rejette une durée <= 0 (PT0S)
+		return httpClient != null ? httpClient : (httpClient = HttpClient.newBuilder()
+			.connectTimeout(Duration.ofMillis(connectTimeoutMs))
+			.build());
 	}
 
 	/** Liste des modèles exposés par l'endpoint (`GET /v1/models`). */
@@ -44,7 +49,7 @@ public class LlmClient {
 		String body = null;
 		for (int attempt = 0; attempt <= settings.getMaxRetries(); attempt++) {
 			try {
-				body = httpClient.send(request, HttpResponse.BodyHandlers.ofString()).body();
+				body = httpClient().send(request, HttpResponse.BodyHandlers.ofString()).body();
 				break;
 			} catch (IOException e) {
 				if (attempt == settings.getMaxRetries()) throw new RuntimeException("Échec GET /v1/models après retries : " + e.getMessage(), e);
@@ -78,7 +83,7 @@ public class LlmClient {
 		for (int attempt = 0; attempt <= settings.getMaxRetries(); attempt++) {
 			try {
 				HttpRequest req = builder.POST(publisher).build();
-				HttpResponse<String> response = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+				HttpResponse<String> response = httpClient().send(req, HttpResponse.BodyHandlers.ofString());
 				if (response.statusCode() == 200) {
 					Map<?, ?> bodyMap = gson.fromJson(response.body(), Map.class);
 					List<?> choices = (List<?>) bodyMap.get("choices");
@@ -110,7 +115,7 @@ public class LlmClient {
 			.header("stream", "true");
 
 		try {
-			return httpClient.sendAsync(builder.POST(bodyPublisher(request)).build(),
+			return httpClient().sendAsync(builder.POST(bodyPublisher(request)).build(),
 					HttpResponse.BodyHandlers.ofString()).join().body().lines()
 				.filter(line -> line.startsWith("data:"))
 				.map(line -> line.substring(5).trim())

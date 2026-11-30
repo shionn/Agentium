@@ -18,18 +18,17 @@ import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.IWorkbench;
 import org.eclipse.ui.part.ViewPart;
-import agentium.core.model.ChatMessage;
-
 
 import agentium.core.chat.ChatService;
 import agentium.core.client.LlmClient.StreamingEvent;
+import agentium.core.model.ChatMessage;
 import jakarta.annotation.PostConstruct;
 import jakarta.inject.Inject;
 
 /**
  * ChatView - Interface de discussion type "Copilot-like". Zone conversation + barre d'outils.
  * Câblage backend : un service {@link ChatService} injecté, appelé au clic Send en streaming (rendu token-par-token),
- * interruptible via le bouton Stop.
+ * interruptible via le bouton Stop. Le texte IA est tamponné pendant la génération puis affiché en continu sans retours à la ligne vides entre chunks, avec renvoi automatique vers le bas.
  */
 public class ChatView extends ViewPart {
 
@@ -45,6 +44,8 @@ public class ChatView extends ViewPart {
 	private ChatService chatService;
 	private List<ChatMessage> history = new ArrayList<>();
 	private volatile boolean working = false;
+	/** Tampon du texte IA en cours (deltas SSE concaténés) ; permet un affichage continu sans retours à la ligne vides entre chunks et un seul renvoi vers le bas. */
+	private StringBuilder iaText = new StringBuilder();
 
 	@Inject
 	@PostConstruct
@@ -73,9 +74,10 @@ public class ChatView extends ViewPart {
 	}
 
 	private void addConversation(Composite parent) {
-		conversationText = new Text(parent, 2 | 3 | 1); // MULTI (2) | WRAP (3) | BORDER (1)
+		conversationText = new Text(parent, SWT.WRAP | SWT.MULTI | SWT.BORDER);
 		conversationText.setLayoutData(new BorderData(SWT.CENTER));
 		conversationText.setText("--- Bienvenue dans Agentium ---\n");
+		conversationText.setScrollbarsMode(SWT.SCROLL_LINE);
 	}
 
 	private void addControlPane(Composite parent) {
@@ -140,7 +142,8 @@ public class ChatView extends ViewPart {
 				chatService.chat(query, history, this::appendDelta);
 			} catch (Exception ex) {
 				Display.getDefault().syncExec(() -> appendMessage("IA", "Erreur : " + ex.getMessage()));
-			} finally {
+			} finally { // finalise le message IA en cours dans l'historique puis réinitialise le tampon pour le prochain chat
+				Display.getDefault().syncExec(() -> finalizeIa());
 				sendButton.setEnabled(true);
 				working = false;
 			}
@@ -155,9 +158,31 @@ public class ChatView extends ViewPart {
 
 	private void appendDelta(StreamingEvent event) {
 		String delta = event.contentDelta();
-		if (!delta.isEmpty()) {
-			Display.getDefault().syncExec(() -> appendMessage("IA", delta)); // boucle sur IA : conserve la bulle partiale (copilot-style)
+		if (!delta.isEmpty()) { // concatène les tokens sans séparation (un seul message IA continu, copilot-style) ; refreshConversation() renvoie ensuite vers le bas
+			Display.getDefault().syncExec(() -> {
+				iaText.append(delta);
+				refreshConversation();
+			});
 		}
+	}
+
+	private void finalizeIa() { // déplace le texte IA partiels dans l'historique (message continu) puis vide le tampon pour ne pas polluer les prochains tours
+		if (iaText.length() > 0) {
+			history.add(new ChatMessage());
+			history.get(history.size() - 1).setRole("assistant");
+			history.get(history.size() - 1).setContent(iaText.toString());
+		}
+		iaText.setLength(0);
+		refreshConversation();
+	}
+
+	private void refreshConversation() { // reconstruit l'affichage depuis l'historique + tampon IA en cours, puis renvoie vers le bas (autoscroll)
+		StringBuilder sb = new StringBuilder("--- Bienvenue dans Agentium ---\n");
+		for (ChatMessage m : history) {
+			String role = "Utilisateur".equals(m.getRole()) ? "[MOI] " : ("IA".equals(m.getRole()) ? "[IA] " : "");
+			sb.append(role).append(m.getContent()).append('\n');
+		}
+		conversationText.setText(sb.toString());
 	}
 
 	private void appendMessage(String role, String text) {

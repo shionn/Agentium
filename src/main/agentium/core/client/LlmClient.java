@@ -176,8 +176,9 @@ public class LlmClient {
 				StringBuilder sb = new StringBuilder();
 				Object reasoning = deltaMap != null ? deltaMap.get("reasoning_content") : null;
 				if (reasoning != null) sb.append(reasoning);
-				Object content = deltaMap != null ? deltaMap.get("content") : null;
-				if (content != null && !sb.isEmpty()) sb.append(content); // évite de dupliquer le même token si les deux champs sont remplis sur un chunk
+				// La phase réponse arrive dans des chunks sans reasoning_content (reasoning déjà affiché par les chunks précédents) ; on lit donc `content` ici et on le concatène directement au texte accumulé.
+				Object content = deltaMap != null ? deltaMap.get("content") : null; // chunk de la phase réponse (reasoning_content absent) ; concaténation directe avec le reasoning déjà affiché dans les chunks précédents
+				if (content != null) sb.append(content);
 				return sb.toString();
 			}
 			return "";

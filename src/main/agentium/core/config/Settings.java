@@ -1,8 +1,8 @@
 package agentium.core.config;
 
-import agentium.preferences.PreferenceConstants;
-
 import org.eclipse.ui.preferences.ScopedPreferenceStore;
+
+import agentium.preferences.PreferenceConstants;
 
 /**
  * Configuration du client IA : endpoint OpenAI-compatible, clé Bearer et paramètres réseau (timeout/retry).
@@ -18,40 +18,40 @@ public class Settings {
 	}
 
 	public String getEndpoint() {
-		return stringOrNull(store, PreferenceConstants.P_ENDPOINT);
+		return stringOrNull(PreferenceConstants.P_ENDPOINT);
 	}
 
 	public String getApiKey() {
-		return stringOrNull(store, PreferenceConstants.P_API_KEY);
+		return stringOrNull(PreferenceConstants.P_API_KEY);
 	}
 
 	public String getModel() {
-		return stringOrDefault(store, PreferenceConstants.P_MODEL, "Ornith-1.5-9B-Q8_0");
+		return stringOrDefault(PreferenceConstants.P_MODEL, "Ornith-1.5-9B-Q8_0");
 	}
 
 	public int getConnectTimeoutMs() {
-		return intOrDefault(store, PreferenceConstants.P_CONNECT_TIMEOUT_MS, 15000);
+		return intOrDefault(PreferenceConstants.P_CONNECT_TIMEOUT_MS, 15000);
 	}
 
 	public int getReadTimeoutMs() {
-		return intOrDefault(store, PreferenceConstants.P_READ_TIMEOUT_MS, 60000);
+		return intOrDefault(PreferenceConstants.P_READ_TIMEOUT_MS, 60000);
 	}
 
 	public int getMaxRetries() {
-		return intOrDefault(store, PreferenceConstants.P_MAX_RETRIES, 2);
+		return intOrDefault(PreferenceConstants.P_MAX_RETRIES, 2);
 	}
 
-	private static String stringOrNull(ScopedPreferenceStore store, String key) {
+	private String stringOrNull(String key) {
 		String value = store.getString(key);
 		return value == null || value.isEmpty() ? null : value;
 	}
 
-	private static String stringOrDefault(ScopedPreferenceStore store, String key, String def) {
+	private String stringOrDefault(String key, String def) {
 		String value = store.getString(key);
 		return (value == null || value.isEmpty()) ? def : value;
 	}
 
-	private static int intOrDefault(ScopedPreferenceStore store, String key, int def) {
+	private int intOrDefault(String key, int def) {
 		try {
 			return store.getInt(key);
 		} catch (IllegalArgumentException e) {

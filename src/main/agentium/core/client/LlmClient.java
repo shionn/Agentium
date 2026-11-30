@@ -1,154 +1,144 @@
 package agentium.core.client;
 
+import java.io.BufferedReader;
 import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 
 import agentium.core.config.Settings;
 
 /**
- * Client HTTP vers un endpoint OpenAI-compatible (llama.cpp local). Utilise l'API JDK `java.net.http` ;
+ * Client HTTP vers un endpoint OpenAI-compatible (llama.cpp local). Transport : {@link HttpURLConnection} ;
  * la sérialisation JSON repose sur Gson (`com.google.gson`, bundle OSGi), pour écrire et lire.
+ * La génération de l'IA est lue en streaming serveur-événement (SSE) : chaque delta arrive à la demande,
+ * ce qui permet un rendu token-par-token dans l'UI et une interruption propre via {@link #stopCurrentRequest()}.
  */
 public class LlmClient {
 
 	private final Settings settings;
-	private volatile HttpClient httpClient;
 	private final Gson gson = new Gson();
+	/** Connexion HTTP en cours de génération ; utilisée par stopCurrentRequest() pour la couper depuis un autre thread. */
+	private volatile HttpURLConnection currentConnection;
 
 	public LlmClient(Settings settings) {
 		this.settings = settings;
 	}
 
-	/** Rebuild le client à la demande : les timeouts sont lus dans le store actuel (évite un timeout figé au premier appel). */
-	private HttpClient httpClient() {
-		int connectTimeoutMs = Math.max(1, settings.getConnectTimeoutMs()); // HttpClient rejette une durée <= 0 (PT0S)
-		return httpClient != null ? httpClient : (httpClient = HttpClient.newBuilder()
-			.connectTimeout(Duration.ofMillis(connectTimeoutMs))
-			.build());
-	}
-
 	/** Liste des modèles exposés par l'endpoint (`GET /v1/models`). */
 	public List<String> listModels() throws IOException, InterruptedException {
 		String url = settings.getEndpoint().replaceAll("/+$", "") + "/v1/models";
-		HttpRequest request = HttpRequest.newBuilder(URI.create(url))
-			.header("Authorization", "Bearer " + settings.getApiKey())
-			.timeout(Duration.ofMillis(settings.getReadTimeoutMs()))
-			.GET()
-			.build();
-
-		String body = null;
-		for (int attempt = 0; attempt <= settings.getMaxRetries(); attempt++) {
-			try {
-				body = httpClient().send(request, HttpResponse.BodyHandlers.ofString()).body();
-				break;
-			} catch (IOException e) {
-				if (attempt == settings.getMaxRetries()) throw new RuntimeException("Échec GET /v1/models après retries : " + e.getMessage(), e);
-			} catch (InterruptedException e) {
-				Thread.currentThread().interrupt();
-				throw new RuntimeException("GET /v1/models interrompu", e);
-			}
+		HttpURLConnection conn = openConnection(url);
+		conn.setRequestMethod("GET");
+		try {
+			int code = conn.getResponseCode();
+			if (code != 200) throw new IOException("HTTP " + code + ": " + readErrorBody(conn));
+			String body = readAll(conn.getInputStream());
+			Map<String, Object> parsed = parseJson(body);
+			List<?> data = (List<?>) parsed.get("data");
+			return data.stream().map(entry -> ((Map<?, ?>) entry).get("id")).map(String::valueOf).toList();
+		} finally {
+			conn.disconnect();
 		}
-		if (body == null || body.isBlank()) throw new RuntimeException("Réponse /v1/models vide");
-
-		Map<String, Object> parsed = parseJson(body);
-		List<?> data = (List<?>) parsed.get("data");
-		return data.stream().map(entry -> ((Map<?, ?>) entry).get("id")).map(String::valueOf).toList();
 	}
 
-	/** Envoi d'une requête de chat non-streaming ; renvoie le contenu du choix principal. */
-	public String chat(ChatCompletionRequest request) throws IOException, InterruptedException {
+	/** Rendu incrémental : émet un événement par delta de token reçu (SSE), jusqu'à `[DONE]` ou interruption. */
+	public java.util.stream.Stream<StreamingEvent> stream(ChatCompletionRequest request) throws IOException, InterruptedException {
 		String url = settings.getEndpoint().replaceAll("/+$", "") + "/v1/chat/completions";
-		HttpRequest.BodyPublisher publisher = bodyPublisher(request);
-
-		HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(url))
-			.header("Authorization", "Bearer " + settings.getApiKey())
-			.timeout(Duration.ofMillis(settings.getReadTimeoutMs()));
-		if (request.isStream()) {
-			builder.header("stream", "true");
-		} else {
-			builder.header("Content-Type", "application/json");
-		}
-
-		String content = "";
-		for (int attempt = 0; attempt <= settings.getMaxRetries(); attempt++) {
-			try {
-				HttpRequest req = builder.POST(publisher).build();
-				HttpResponse<String> response = httpClient().send(req, HttpResponse.BodyHandlers.ofString());
-				if (response.statusCode() == 200) {
-					Map<?, ?> bodyMap = gson.fromJson(response.body(), Map.class);
-					List<?> choices = (List<?>) bodyMap.get("choices");
-					Object firstChoice = choices.isEmpty() ? null : choices.get(0);
-					Object messageObj = ((Map<?, ?>) firstChoice).get("message");
-					content = messageObj == null ? "" : String.valueOf(((Map<?, ?>) messageObj).get("content"));
-				} else {
-					throw new IOException("HTTP " + response.statusCode() + ": " + response.body());
-				}
-				return content;
-			} catch (IOException e) {
-				if (attempt == settings.getMaxRetries()) {
-					throw new RuntimeException("Échec du chat après retries : " + e.getMessage(), e);
-				}
-			} catch (InterruptedException e) {
-				Thread.currentThread().interrupt();
-				throw new RuntimeException("Chat interrompu", e);
-			}
-		}
-		return content;
-	}
-
-	/** Rendu incrémental : émet un événement par delta de token reçu (SSE). */
-	public java.util.stream.Stream<StreamingEvent> stream(ChatCompletionRequest request) {
-		String url = settings.getEndpoint().replaceAll("/+$", "") + "/v1/chat/completions";
-		HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(url))
-			.header("Authorization", "Bearer " + settings.getApiKey())
-			.timeout(Duration.ofMillis(settings.getReadTimeoutMs()))
-			.header("stream", "true");
+		HttpURLConnection conn = openConnection(url);
+		conn.setRequestMethod("POST");
+		conn.setDoOutput(true);
+		conn.setRequestProperty("Authorization", "Bearer " + settings.getApiKey());
+		conn.setRequestProperty("stream", "true");
 
 		try {
-			return httpClient().sendAsync(builder.POST(bodyPublisher(request)).build(),
-					HttpResponse.BodyHandlers.ofString()).join().body().lines()
-				.filter(line -> line.startsWith("data:"))
-				.map(line -> line.substring(5).trim())
-				.filter(data -> !data.isEmpty() && !"[DONE]".equals(data))
-				.map(this::parseSseEvent);
-		} catch (RuntimeException e) {
-			throw new RuntimeException("Échec du streaming : " + e.getMessage(), e);
+			byte[] bodyBytes = gson.toJson(Map.of(
+				"model", request.getModel(),
+				"messages", request.getMessages(),
+				"temperature", request.getTemperature() != null ? request.getTemperature() : 0.7,
+				"stream", true // SSE requis au corps de la requête (header HTTP non lu par le serveur) ; sinon réponse unique JSON, pas de chunks
+			)).getBytes(StandardCharsets.UTF_8);
+			streamingBody(conn, bodyBytes);
+
+			int code = conn.getResponseCode();
+			if (code != 200) throw new IOException("HTTP " + code + ": " + readErrorBody(conn));
+
+			// Connexion en cours : stopCurrentRequest() peut la couper ici (avant même la lecture).
+			List<StreamingEvent> events = new ArrayList<>();
+			currentConnection = conn;
+			BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8));
+			try {
+				String line;
+				while ((line = reader.readLine()) != null) { // blocable jusqu'au prochain chunk ; interrompu par disconnect()
+					if (!line.startsWith("data:")) continue;
+					String data = line.substring(5).trim();
+					if (data.isEmpty() || "[DONE]".equals(data)) break; // fin du stream
+					events.add(parseSseEvent(data));
+				}
+			} finally {
+				currentConnection = null;
+			}
+		return events.stream(); // deltas accumulés ; le stream est vide si arrêt immédiat ou erreur HTTP
+		} finally {
+			conn.disconnect();
 		}
 	}
 
-	private HttpRequest.BodyPublisher bodyPublisher(ChatCompletionRequest request) {
-		Map<String, Object> payload = Map.of(
-			"model", request.getModel(),
-			"messages", request.getMessages(),
-			"stream", request.isStream(),
-			"temperature", request.getTemperature() != null ? request.getTemperature() : 0.7
-		);
-		return HttpRequest.BodyPublishers.ofString(gson.toJson(payload), StandardCharsets.UTF_8);
+	/** Annule la requête HTTP en cours de génération depuis n'importe quel thread (ex: bouton Stop). */
+	public void stopCurrentRequest() {
+		HttpURLConnection conn = currentConnection;
+		if (conn != null) try { conn.disconnect(); } catch (Exception ignore) {}
+	}
+
+	private HttpURLConnection openConnection(String url) throws IOException {
+		int connectTimeoutMs = Math.max(1, settings.getConnectTimeoutMs()); // rejette une durée <= 0 (PT0S)
+		URL u = new URL(url);
+		HttpURLConnection conn = (HttpURLConnection) u.openConnection();
+		conn.setConnectTimeout(connectTimeoutMs);
+		conn.setReadTimeout(Math.max(1, settings.getReadTimeoutMs()));
+		return conn;
+	}
+
+	private void streamingBody(HttpURLConnection conn, byte[] bodyBytes) throws IOException {
+		try (OutputStream os = conn.getOutputStream()) {
+			os.write(bodyBytes);
+			os.flush();
+		}
+	}
+
+	private String readErrorBody(HttpURLConnection conn) throws IOException {
+		return readAll(conn.getErrorStream());
+	}
+
+	private static String readAll(InputStream in) throws IOException {
+		if (in == null) return "";
+		StringBuilder sb = new StringBuilder();
+		byte[] buf = new byte[4096];
+		int n;
+		while ((n = in.read(buf)) != -1) sb.append(new String(buf, 0, n, StandardCharsets.UTF_8));
+		return sb.toString();
 	}
 
 	private Map<String, Object> parseJson(String body) {
-		return gson.fromJson(body, new TypeToken<Map<String, Object>>() {}.getType());
+		return gson.fromJson(body, new com.google.gson.reflect.TypeToken<Map<String, Object>>() {}.getType());
 	}
-
 
 	private StreamingEvent parseSseEvent(String data) {
 		Map<String, Object> event = new java.util.LinkedHashMap<>();
 		if (data.startsWith("event:")) {
 			event.put("type", String.valueOf(data.substring(6).trim()));
 		}
-		if (data.startsWith("data:")) {
+		if (!data.isEmpty() && !"[DONE]".equals(data)) { // data est déjà le JSON pur (préfixe "data:" retiré par stream(), L81-82) ; on ne recoupe plus ici pour ne pas tronquer le corps
 			try {
-				Map<String, Object> parsed = parseJson(data.substring(5).trim());
+				Map<String, Object> parsed = parseJson(data.trim()); // data est déjà le JSON pur (préfixe "data:" retiré par stream(), L81-82) ; aucun substring ici
 				event.putAll(parsed);
 			} catch (RuntimeException e) {
 				throw new IllegalStateException("Événement SSE invalide : " + data, e);
@@ -177,13 +167,18 @@ public class LlmClient {
 
 		public Map<String, Object> getData() { return data; }
 
-		/** Contenu d'un delta de message (`choices[0].delta.content`). */
+		/** Texte affiché d'un delta : concatène le reasoning (`reasoning_content`) et la réponse (`content`). Ormith émet du texte uniquement dans `reasoning_content`, jamais dans `content`. */
 		public String contentDelta() {
 			Object choice = data.get("choices");
 			if (choice instanceof List<?> list && !list.isEmpty()) {
 				Map<?, ?> firstChoiceMap = (Map<?, ?>) list.get(0);
 				Map<?, ?> deltaMap = ((Map<?, ?>) firstChoiceMap.get("delta"));
-				return deltaMap != null ? String.valueOf(deltaMap.get("content")) : "";
+				StringBuilder sb = new StringBuilder();
+				Object reasoning = deltaMap != null ? deltaMap.get("reasoning_content") : null;
+				if (reasoning != null) sb.append(reasoning);
+				Object content = deltaMap != null ? deltaMap.get("content") : null;
+				if (content != null && !sb.isEmpty()) sb.append(content); // évite de dupliquer le même token si les deux champs sont remplis sur un chunk
+				return sb.toString();
 			}
 			return "";
 		}

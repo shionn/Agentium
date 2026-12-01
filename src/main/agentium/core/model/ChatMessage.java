@@ -13,7 +13,6 @@ public class ChatMessage {
 	private Type type;
 	private String content;
 	private long timestamp = System.currentTimeMillis();
-
 	public void setRole(String role) { this.role = role; }
 
 	public String getRole() { return role; }

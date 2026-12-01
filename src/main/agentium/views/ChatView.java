@@ -3,8 +3,6 @@ package agentium.views;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.eclipse.e4.core.contexts.ContextInjectionFactory;
-import org.eclipse.e4.core.contexts.IEclipseContext;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.browser.Browser;
 import org.eclipse.swt.events.SelectionAdapter;
@@ -23,7 +21,6 @@ import org.eclipse.ui.part.ViewPart;
 import agentium.core.chat.ChatService;
 import agentium.core.client.LlmClient.StreamingEvent;
 import agentium.core.model.ChatMessage;
-import jakarta.annotation.PostConstruct;
 import jakarta.inject.Inject;
 
 /**
@@ -33,6 +30,9 @@ import jakarta.inject.Inject;
  */
 public class ChatView extends ViewPart {
 
+	private IWorkbench workbench;
+	private ChatService chatService;
+
 	private Composite contentComposite;
 	private Text conversationText;
 	private Browser conversation;
@@ -40,20 +40,16 @@ public class ChatView extends ViewPart {
 	private Button sendButton;
 	private Button stopButton;
 
-	@Inject
-	IWorkbench workbench;
-
-	private ChatService chatService;
 	private List<ChatMessage> history = new ArrayList<>();
 	private volatile boolean working = false;
 	/** Tampon du texte IA en cours (deltas SSE concaténés) ; permet un affichage continu sans retours à la ligne vides entre chunks et un seul renvoi vers le bas. */
 	private StringBuilder iaText = new StringBuilder();
 
+	// besoin d'un constructeur sans argument, on inuject via init.
 	@Inject
-	@PostConstruct
-	public void init(IEclipseContext eclipseContext) {
-//		chatService = eclipseContext.get(ChatService.class);
-		chatService = ContextInjectionFactory.make(ChatService.class, eclipseContext);
+	public void init(ChatService chatService, IWorkbench workbench) {
+		this.chatService = chatService;
+		this.workbench = workbench;
 	}
 
 	@Override

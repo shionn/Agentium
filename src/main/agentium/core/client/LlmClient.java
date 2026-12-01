@@ -5,16 +5,19 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
-import java.util.function.Consumer;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
+
+import org.eclipse.e4.core.di.annotations.Creatable;
 
 import com.google.gson.Gson;
 
 import agentium.core.config.Settings;
+import jakarta.inject.Inject;
 
 /**
  * Client HTTP vers un endpoint OpenAI-compatible (llama.cpp local). Transport : {@link HttpURLConnection} ;
@@ -22,6 +25,7 @@ import agentium.core.config.Settings;
  * La génération de l'IA est lue en streaming serveur-événement (SSE) : chaque delta arrive à la demande,
  * ce qui permet un rendu token-par-token dans l'UI et une interruption propre via {@link #stopCurrentRequest()}.
  */
+@Creatable
 public class LlmClient {
 
 	private final Settings settings;
@@ -29,6 +33,7 @@ public class LlmClient {
 	/** Connexion HTTP en cours de génération ; utilisée par stopCurrentRequest() pour la couper depuis un autre thread. */
 	private volatile HttpURLConnection currentConnection;
 
+	@Inject
 	public LlmClient(Settings settings) {
 		this.settings = settings;
 	}

@@ -1,20 +1,27 @@
 package agentium.core.config;
 
+import org.eclipse.core.runtime.preferences.InstanceScope;
+import org.eclipse.e4.core.di.annotations.Creatable;
 import org.eclipse.ui.preferences.ScopedPreferenceStore;
+import org.osgi.framework.FrameworkUtil;
 
 import agentium.preferences.PreferenceConstants;
+import jakarta.annotation.PostConstruct;
 
 /**
  * Configuration du client IA : endpoint OpenAI-compatible, clé Bearer et paramètres réseau (timeout/retry).
  * UI-agnostic — chaque getter lit la valeur dans le store de préférences à l'instant T, avec une valeur par défaut
  * en dur en cas d'absence. Aucun état à initialiser manuellement : pas de setters, pas de méthode de chargement.
  */
+@Creatable
 public class Settings {
 
-	private final ScopedPreferenceStore store;
+	private ScopedPreferenceStore store;
 
-	public Settings(ScopedPreferenceStore store) {
-		this.store = store;
+	@PostConstruct
+	public void init() {
+		this.store = new ScopedPreferenceStore(InstanceScope.INSTANCE,
+				String.valueOf(FrameworkUtil.getBundle(getClass()).getBundleId()));
 	}
 
 	public String getEndpoint() {

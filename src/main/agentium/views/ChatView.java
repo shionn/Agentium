@@ -6,6 +6,7 @@ import java.util.List;
 import org.eclipse.e4.core.contexts.ContextInjectionFactory;
 import org.eclipse.e4.core.contexts.IEclipseContext;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.browser.Browser;
 import org.eclipse.swt.events.SelectionAdapter;
 import org.eclipse.swt.events.SelectionEvent;
 import org.eclipse.swt.layout.BorderData;
@@ -34,6 +35,7 @@ public class ChatView extends ViewPart {
 
 	private Composite contentComposite;
 	private Text conversationText;
+	private Browser conversation;
 	private Text inputField;
 	private Button sendButton;
 	private Button stopButton;
@@ -50,6 +52,7 @@ public class ChatView extends ViewPart {
 	@Inject
 	@PostConstruct
 	public void init(IEclipseContext eclipseContext) {
+//		chatService = eclipseContext.get(ChatService.class);
 		chatService = ContextInjectionFactory.make(ChatService.class, eclipseContext);
 	}
 
@@ -74,6 +77,8 @@ public class ChatView extends ViewPart {
 	}
 
 	private void addConversation(Composite parent) {
+//		conversation = new Browser(parent, SWT.DEFAULT);
+//		conversation.setText("<html><body><div>Bienvenue dans Agentium</div></body></html>");
 		conversationText = new Text(parent, SWT.WRAP | SWT.MULTI | SWT.BORDER);
 		conversationText.setLayoutData(new BorderData(SWT.CENTER));
 		conversationText.setText("--- Bienvenue dans Agentium ---\n");

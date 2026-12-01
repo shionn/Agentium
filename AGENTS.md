@@ -29,10 +29,11 @@ Lire, écrire et modifier les fichiers du projet avec UNIQUEMENT les outils Ecli
 
 - **Lombok `@Data`** — génère des GETTERS et SETTERS (retournant `void`) pour tous les champs ; ne jamais chaîner des setters (`a.b().c()`) car ils retournent `void`.
 - **Nommage des tests** — les méthodes de test commencent par `test`, en CamelCase, jamais en `snake_case`.
-- **Assertions AssertJ** — ajouter un `.as("message explicatif")` à chaque assertion, pour qu'un échec affiche la raison.
+- **Stack technique des tests — build Eclipse simpliste : JUnit6 uniquement.** Pas d'AssertJ ni de Mockito disponibles. Assertions via les méthodes natives de JUnit (`org.junit.jupiter.api.Assertions` : `assertEquals`, `assertTrue`, `assertFalse`, etc.). Mockage « à l'ancienne » : créer une classe `Fake` qui hérite de la classe ciblée et surcharge le comportement ; jamais de reflection ni d'injection par réflexion.
 - **Visibilité des tests** — la classe de test et ses méthodes sont `public` (pas la visibilité par défaut de JUnit 5, peu intuitive).
-- **Injection des valeurs de test** — ne pas utiliser la réflexion pour définir des champs `private` (désuet, fragile). On peu utiliser Mockito et `@InjectMock` pour inejecté des champs privé.
-- **Réflexion** — ne pas utiliser la réflexion pour accéder à des membres `private` (ni champs, ni méthodes) : on ne casse pas la blackbox d'une classe.
+- **Injection des dépendances en test** — ne pas utiliser la réflexion pour définir des champs `private` (désuet, fragile). Privilégier les Fake : une classe qui hérite de l'original et surcharge le comportement.
+- **Layout du projet — particulier, ce n'est PAS un projet Maven (Tycho/Eclipse).** Sources dans `src/main`, tests dans `src/test` (dossier à compiler aussi). La compilation se fait UNIQUEMENT via Eclipse (`eclipseBuildProject`) : il n'y a pas de build Maven en console. Ne jamais compiler avec `mvn`/`javac`.
+- **Couverture des branches — chaque branche de code doit être testée ET assertée.** Un `if`/`else`, un `switch`, un `catch` : au moins une méthode de test par chemin, avec une assertion qui vérifie le résultat attendu sur ce chemin (pas seulement l'exécution). Le but est que toute la logique soit validée.
 
 ## Leçons & conventions opérationnelles Agentium
 

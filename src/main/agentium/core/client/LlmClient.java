@@ -121,7 +121,7 @@ public class LlmClient {
 		return readAll(conn.getErrorStream());
 	}
 
-	private static String readAll(InputStream in) throws IOException {
+	private String readAll(InputStream in) throws IOException {
 		if (in == null) return "";
 		StringBuilder sb = new StringBuilder();
 		byte[] buf = new byte[4096];
@@ -134,6 +134,7 @@ public class LlmClient {
 		return gson.fromJson(body, new com.google.gson.reflect.TypeToken<Map<String, Object>>() {}.getType());
 	}
 
+	// TODO à Extraire ?
 	private StreamingEvent parseSseEvent(String data) {
 		Map<String, Object> event = new java.util.LinkedHashMap<>();
 		if (data.startsWith("event:")) {
@@ -150,6 +151,7 @@ public class LlmClient {
 		return StreamingEvent.from(event);
 	}
 
+	// TODO extraire ?
 	/** Événement SSE : un delta de token reçu pendant le streaming. */
 	public static class StreamingEvent {
 

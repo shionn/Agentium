@@ -48,7 +48,7 @@ Lire, écrire et modifier les fichiers du projet avec UNIQUEMENT les outils Ecli
 
 ## Exécution des tests
 
-- Pour un projet Eclipse RCP/OSGi : `eclipseRunJavaTests projectName=<nom> usePluginTest=false errorCount=20`.
+- Pour executer les tests : `eclipseRunJavaTests projectName=<nom> usePluginTest=false errorCount=20`. 
 - Ne PAS utiliser de commande shell pour exécuter les tests — le classpath OSGi n'est pas disponible hors Eclipse.
 
 ## Leçons & conventions opérationnelles (Agentium)

@@ -1,8 +1,10 @@
 package agentium.core.client;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
@@ -37,6 +39,11 @@ public class FakeHttpURLConnection extends HttpURLConnection {
 		StringBuilder content = new StringBuilder();
 		lines.forEach(line -> content.append(line).append('\n'));
 		return new ByteArrayInputStream(content.toString().getBytes(StandardCharsets.UTF_8));
+	}
+
+	@Override
+	public OutputStream getOutputStream() throws IOException {
+		return new ByteArrayOutputStream();
 	}
 
 }

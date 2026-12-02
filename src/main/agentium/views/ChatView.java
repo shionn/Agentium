@@ -98,7 +98,10 @@ public class ChatView extends ViewPart {
 
 	private void postMessage(ChatBrowserMessage message) {
 		String json = new Gson().toJson(message);
-		conversation.execute("window.dispatchEvent(new MessageEvent('message', {data: " + json + "}));");
+		Display
+				.getDefault()
+				.syncExec(() -> conversation
+						.execute("window.dispatchEvent(new MessageEvent('message', {data: " + json + "}));"));
 
 	}
 

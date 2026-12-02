@@ -1,4 +1,4 @@
-package agentium.core.client;
+package agentium.core.client.stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -6,9 +6,9 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-public class SseEventParserTest {
+public class SseParserTest {
 
-	private final SseEventParser parser = new SseEventParser();
+	private final SseParser parser = new SseParser();
 
 	@Test
 	public void testParse_jsonDataWithChoices() {

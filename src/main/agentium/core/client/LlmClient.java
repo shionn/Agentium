@@ -16,6 +16,9 @@ import org.eclipse.e4.core.di.annotations.Creatable;
 
 import com.google.gson.Gson;
 
+import agentium.core.client.stream.SseParser;
+import agentium.core.client.stream.SseReader;
+import agentium.core.client.stream.StreamingEvent;
 import agentium.core.config.Settings;
 import jakarta.inject.Inject;
 
@@ -28,7 +31,6 @@ import jakarta.inject.Inject;
 @Creatable
 public class LlmClient {
 
-	private final SseEventParser sseEventParser;
 	private final  HttpUrlConnectionBuilder connectionBuilder;
 	private final Settings settings;
 	private final Gson gson = new Gson();
@@ -36,8 +38,7 @@ public class LlmClient {
 	private volatile HttpURLConnection currentConnection;
 
 	@Inject
-	public LlmClient(SseEventParser sseEventParser,HttpUrlConnectionBuilder connectionBuilder, Settings settings) {
-		this.sseEventParser = sseEventParser;
+	public LlmClient(HttpUrlConnectionBuilder connectionBuilder, Settings settings) {
 		this.connectionBuilder = connectionBuilder;
 		this.settings = settings;
 	}
@@ -82,14 +83,14 @@ public class LlmClient {
 
 			// Connexion en cours : stopCurrentRequest() peut la couper ici (avant même la lecture).
 			currentConnection = conn;
-			BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8));
-			try {
-				String line;
-				while ((line = reader.readLine()) != null) { // blocable jusqu'au prochain chunk ; interrompu par disconnect()
-					if (!line.startsWith("data:")) continue;
-					String data = line.substring(5).trim();
-					if (data.isEmpty() || "[DONE]".equals(data)) break; // fin du stream
-					onEvent.accept(sseEventParser.parse(data)); // émission live : l'UI reçoit chaque token dès réception, sans tampon
+
+			try(BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+				SseReader sseReader = new SseReader(reader);
+				StreamingEvent event;
+				while ((event = sseReader.read()) != null) {
+					if (!event.isDone()) {
+						onEvent.accept(event);
+					}
 				}
 			} finally {
 				currentConnection = null;

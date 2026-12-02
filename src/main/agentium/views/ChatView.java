@@ -19,7 +19,7 @@ import org.eclipse.ui.IWorkbench;
 import org.eclipse.ui.part.ViewPart;
 
 import agentium.core.chat.ChatService;
-import agentium.core.client.StreamingEvent;
+import agentium.core.client.stream.StreamingEvent;
 import agentium.core.model.ChatMessage;
 import jakarta.inject.Inject;
 

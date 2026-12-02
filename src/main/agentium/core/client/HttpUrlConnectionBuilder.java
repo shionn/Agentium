@@ -1,0 +1,30 @@
+package agentium.core.client;
+
+import java.io.IOException;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
+import org.eclipse.e4.core.di.annotations.Creatable;
+
+import agentium.core.config.Settings;
+
+@Creatable
+public class HttpUrlConnectionBuilder {
+
+	private final Settings settings;
+
+	public HttpUrlConnectionBuilder(Settings settings) {
+		this.settings = settings;
+	}
+
+	public HttpURLConnection open(String url) throws IOException {
+		// rejette une durée <= 0 (PT0S)
+		int connectTimeoutMs = Math.max(1, settings.getConnectTimeoutMs());
+		URL u = new URL(url);
+		HttpURLConnection conn = (HttpURLConnection) u.openConnection();
+		conn.setConnectTimeout(connectTimeoutMs);
+		conn.setReadTimeout(Math.max(1, settings.getReadTimeoutMs()));
+		return conn;
+	}
+
+}

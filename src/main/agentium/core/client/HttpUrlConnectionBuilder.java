@@ -7,12 +7,14 @@ import java.net.URL;
 import org.eclipse.e4.core.di.annotations.Creatable;
 
 import agentium.core.config.Settings;
+import jakarta.inject.Inject;
 
 @Creatable
 public class HttpUrlConnectionBuilder {
 
 	private final Settings settings;
 
+	@Inject
 	public HttpUrlConnectionBuilder(Settings settings) {
 		this.settings = settings;
 	}

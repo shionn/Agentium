@@ -1,4 +1,4 @@
-package agentium.core.client;
+package agentium.core.client.stream;
 
 import java.util.List;
 import java.util.Map;

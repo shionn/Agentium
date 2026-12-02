@@ -1,12 +1,4 @@
----
-title: "AGENTS.md"
-type: conventions
-status: done
----
-
-# AGENTS.md
-
-Conventions du projet — stockées dans le dépôt (versionnées), à respecter dans tous les projets.
+# Convention
 
 ## Règle d'or
 

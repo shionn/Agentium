@@ -96,7 +96,7 @@ public class ChatView extends ViewPart {
 //		conversationText.setEditable(false);
 	}
 
-	private void postMessage(Object message) {
+	private void postMessage(ChatBrowserMessage message) {
 		String json = new Gson().toJson(message);
 		conversation.execute("window.dispatchEvent(new MessageEvent('message', {data: " + json + "}));");
 
@@ -178,6 +178,8 @@ public class ChatView extends ViewPart {
 	}
 
 	private void appendDelta(StreamingEvent event) {
+		String delta = event.contentDelta();
+		postMessage(new ChatBrowserMessage("delta").delta(delta));
 		/*String delta = event.contentDelta();
 		if (!delta.isEmpty()) { // concatène les tokens sans séparation (un seul message IA continu, copilot-style) ; refreshConversation() renvoie ensuite vers le bas
 			Display.getDefault().syncExec(() -> {

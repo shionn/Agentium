@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<style>
+body {
+	font-family: system-ui, -apple-system, sans-serif;
+	margin: 0;
+	color: #1a1a1a;
+	background: #fff;
+}
+
+body.dark {
+	color: #d4d4d4;
+	background: #1e1e1e;
+}
+</style>
+<script src="./hljs/highlight.min.js"></script>
+<script src="./hljs/message/markdown.min.js"></script>
+<script type="text/javascript">
+	window
+			.addEventListener(
+					"message",
+					function(event) {
+						if (!event.data || !event.data.type)
+							return;
+						switch (event.data.type) {
+						case "setTheme":
+							document.body.className = event.data.theme;
+							const cssFile = event.data.theme === 'dark' ? './atom-one-dark.min.css'
+									: './atom-one-light.min.css';
+							break;
+						}
+					});
+</script>
+</head>
+<body>
+	<div>Bienvenue dans Agentium</div>
+</body>
+</html>

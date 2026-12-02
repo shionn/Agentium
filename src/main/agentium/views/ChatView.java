@@ -1,5 +1,8 @@
 package agentium.views;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,6 +21,8 @@ import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.IWorkbench;
 import org.eclipse.ui.part.ViewPart;
 
+import com.google.gson.Gson;
+
 import agentium.core.chat.ChatService;
 import agentium.core.client.stream.StreamingEvent;
 import agentium.core.model.ChatMessage;
@@ -34,7 +39,7 @@ public class ChatView extends ViewPart {
 	private ChatService chatService;
 
 	private Composite contentComposite;
-	private Text conversationText;
+//	private Text conversationText;
 	private Browser conversation;
 	private Text inputField;
 	private Button sendButton;
@@ -73,13 +78,28 @@ public class ChatView extends ViewPart {
 	}
 
 	private void addConversation(Composite parent) {
-//		conversation = new Browser(parent, SWT.DEFAULT);
-//		conversation.setText("<html><body><div>Bienvenue dans Agentium</div></body></html>");
-		conversationText = new Text(parent, SWT.WRAP | SWT.MULTI | SWT.BORDER);
-		conversationText.setLayoutData(new BorderData(SWT.CENTER));
-		conversationText.setText("--- Bienvenue dans Agentium ---\n");
-		conversationText.setScrollbarsMode(SWT.SCROLL_LINE);
-		conversationText.setEditable(false);
+		conversation = new Browser(parent, SWT.DEFAULT);
+		try (InputStream is = Thread
+				.currentThread()
+				.getContextClassLoader()
+				.getResourceAsStream("META-INF/chat.html");) {
+			var html = new String(is.readAllBytes(), StandardCharsets.UTF_8);
+			conversation.setText(html);
+			postMessage(new ChatBrowserMessage("setTheme").theme("dark"));
+		} catch (IOException e) {
+			conversation.setText(e.getMessage());
+		}
+//		conversationText = new Text(parent, SWT.WRAP | SWT.MULTI | SWT.BORDER);
+//		conversationText.setLayoutData(new BorderData(SWT.CENTER));
+//		conversationText.setText("--- Bienvenue dans Agentium ---\n");
+//		conversationText.setScrollbarsMode(SWT.SCROLL_LINE);
+//		conversationText.setEditable(false);
+	}
+
+	private void postMessage(Object message) {
+		String json = new Gson().toJson(message);
+		conversation.execute("window.dispatchEvent(new MessageEvent('message', {data: " + json + "}));");
+
 	}
 
 	private void addControlPane(Composite parent) {
@@ -158,13 +178,13 @@ public class ChatView extends ViewPart {
 	}
 
 	private void appendDelta(StreamingEvent event) {
-		String delta = event.contentDelta();
+		/*String delta = event.contentDelta();
 		if (!delta.isEmpty()) { // concatène les tokens sans séparation (un seul message IA continu, copilot-style) ; refreshConversation() renvoie ensuite vers le bas
 			Display.getDefault().syncExec(() -> {
 				iaText.append(delta);
 				refreshConversation();
 			});
-		}
+		}*/
 	}
 
 	private void finalizeIa() { // déplace le texte IA partiels dans l'historique (message continu) puis vide le tampon pour ne pas polluer les prochains tours
@@ -184,7 +204,7 @@ public class ChatView extends ViewPart {
 			String role = "Utilisateur".equals(m.getRole()) ? "[MOI] " : ("IA".equals(m.getRole()) ? "[IA] " : "");
 			sb.append(role).append(m.getContent()).append('\n');
 		}
-		conversationText.setText(sb.toString());
+		// TODO conversationText.setText(sb.toString());
 	}
 
 	private void appendMessage(String role, String text) {
@@ -197,7 +217,7 @@ public class ChatView extends ViewPart {
 			prefix = "[IA] ";
 		}
 
-		conversationText.setText(conversationText.getText() + "\n" + prefix + text + "\n");
+		// TODO conversationText.setText(conversationText.getText() + "\n" + prefix + text + "\n");
 	}
 
 	@Override

@@ -12,7 +12,7 @@ public class SseParserTest {
 
 	@Test
 	public void testParse_jsonDataWithChoices() {
-		String json = "{\"choices\":[{\"delta\":{\"reasoning_content\":\"raisonnement\",\"content\":\"réponse\"}}]}";
+		String json = "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"raisonnement\",\"content\":\"réponse\"}}]}";
 		StreamingEvent result = parser.parse(json);
 		assertEquals("message", result.getType());
 		Object choicesObj = result.getData().get("choices");
@@ -26,7 +26,7 @@ public class SseParserTest {
 
 	@Test
 	public void testParse_jsonDataWithReasoningOnly() {
-		String json = "{\"choices\":[{\"delta\":{\"reasoning_content\":\"raisonnement\"}}]}";
+		String json = "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"raisonnement\"}}]}";
 		StreamingEvent result = parser.parse(json);
 		assertEquals("message", result.getType());
 		Object choicesObj = result.getData().get("choices");
@@ -40,7 +40,7 @@ public class SseParserTest {
 
 	@Test
 	public void testParse_jsonDataWithContentOnly() {
-		String json = "{\"choices\":[{\"delta\":{\"content\":\"réponse\"}}]}";
+		String json = "data: {\"choices\":[{\"delta\":{\"content\":\"réponse\"}}]}";
 		StreamingEvent result = parser.parse(json);
 		assertEquals("message", result.getType());
 		Object choicesObj = result.getData().get("choices");
@@ -71,7 +71,7 @@ public class SseParserTest {
 
 	@Test
 	public void testParse_invalidJsonThrowsIllegalStateException() {
-		String data = "{invalid json}";
+		String data = "data: {invalid json}";
 		assertThrows(IllegalStateException.class, () -> parser.parse(data));
 	}
 

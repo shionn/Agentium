@@ -12,7 +12,6 @@ public class SseParser {
 
 	private final Gson gson = new Gson();
 
-	// TODO à Extraire ?
 	public StreamingEvent parse(String data) {
 		Map<String, Object> event = new java.util.LinkedHashMap<>();
 		if (data.startsWith("event:")) {

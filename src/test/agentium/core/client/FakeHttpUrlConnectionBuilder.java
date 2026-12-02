@@ -10,6 +10,7 @@ import java.util.List;
 public class FakeHttpUrlConnectionBuilder extends HttpUrlConnectionBuilder {
 
 	private List<String> lines = new ArrayList<>();
+	private int responseCode = 200;
 
 	public FakeHttpUrlConnectionBuilder() {
 		super(new FakeSettings());
@@ -20,10 +21,15 @@ public class FakeHttpUrlConnectionBuilder extends HttpUrlConnectionBuilder {
 		return this;
 	}
 
+	public FakeHttpUrlConnectionBuilder responseCode(int code) {
+		this.responseCode = code;
+		return this;
+	}
+
 	@Override
 	public HttpURLConnection open(String url) throws IOException {
 		try {
-			return new FakeHttpURLConnection(new URI(url).toURL(), lines);
+			return new FakeHttpURLConnection(new URI(url).toURL(), lines, responseCode);
 		} catch (URISyntaxException e) {
 			throw new IllegalStateException(e);
 		}

@@ -13,12 +13,14 @@ public class SseParser {
 	private final Gson gson = new Gson();
 
 	public StreamingEvent parse(String data) {
+		System.out.println(data);
 		Map<String, Object> event = new java.util.LinkedHashMap<>();
 		if (data.startsWith("event:")) {
 			event.put("type", String.valueOf(data.substring(6).trim()));
 		}
 		if (data.startsWith("data:")) {
 			data = data.substring(5).trim();
+			Sse sse = gson.fromJson(data, Sse.class);
 			if (data.isEmpty() || "[DONE]".equals(data)) {
 				event.put("type", "done");
 			} else {

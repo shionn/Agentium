@@ -12,8 +12,8 @@ public class SseParserTest {
 
 	@Test
 	public void testParse_jsonDataWithChoices() {
-		String json = "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"raisonnement\",\"content\":\"réponse\"}}]}";
-		StreamingEvent result = parser.parse(json);
+		String sseData = "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"raisonnement\",\"content\":\"réponse\"}}]}\n\n";
+		StreamingEvent result = parser.parse(sseData);
 		assertEquals("message", result.getType());
 		Object choicesObj = result.getData().get("choices");
 		assertNotNull(choicesObj);
@@ -26,8 +26,8 @@ public class SseParserTest {
 
 	@Test
 	public void testParse_jsonDataWithReasoningOnly() {
-		String json = "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"raisonnement\"}}]}";
-		StreamingEvent result = parser.parse(json);
+		String sseData = "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"raisonnement\"}}]}\n\n";
+		StreamingEvent result = parser.parse(sseData);
 		assertEquals("message", result.getType());
 		Object choicesObj = result.getData().get("choices");
 		assertNotNull(choicesObj);
@@ -40,8 +40,8 @@ public class SseParserTest {
 
 	@Test
 	public void testParse_jsonDataWithContentOnly() {
-		String json = "data: {\"choices\":[{\"delta\":{\"content\":\"réponse\"}}]}";
-		StreamingEvent result = parser.parse(json);
+		String sseData = "data: {\"choices\":[{\"delta\":{\"content\":\"réponse\"}}]}\n\n";
+		StreamingEvent result = parser.parse(sseData);
 		assertEquals("message", result.getType());
 		Object choicesObj = result.getData().get("choices");
 		assertNotNull(choicesObj);
@@ -54,82 +54,73 @@ public class SseParserTest {
 
 	@Test
 	public void testParse_emptyData() {
-		String data = "";
-		StreamingEvent result = parser.parse(data);
-		assertEquals("message", result.getType());
-		assertTrue(result.getData().isEmpty());
+		String sseData = "data: \n\n";
+		StreamingEvent result = parser.parse(sseData);
+		assertEquals("done", result.getType());
+		assertFalse(result.getData().isEmpty()); // le map contient {"type":"done"}
 	}
 
 	@Test
 	public void testParse_doneMarker() {
-		String data = "[DONE]";
-		StreamingEvent result = parser.parse(data);
-		assertEquals("message", result.getType());
-		assertTrue(result.getData().isEmpty());
-		assertFalse(result.isDone());
+		String sseData = "data: [DONE]\n\n";
+		StreamingEvent result = parser.parse(sseData);
+		assertEquals("done", result.getType());
+		assertFalse(result.getData().isEmpty()); // le map contient {"type":"done"}
+		assertTrue(result.isDone());
 	}
 
 	@Test
 	public void testParse_invalidJsonThrowsIllegalStateException() {
-		String data = "data: {invalid json}";
-		assertThrows(IllegalStateException.class, () -> parser.parse(data));
+		String sseData = "data: {invalid json}\n\n";
+		assertThrows(IllegalStateException.class, () -> parser.parse(sseData));
 	}
 
 	@Test
 	public void testParse_contentDelta_reasoningAndContent() {
-		Map<String, Object> event = Map.of(
-			"type", "message",
-			"choices", java.util.List.of(Map.of("delta", Map.of("reasoning_content", "raisonnement", "content", "réponse")))
-		);
-		StreamingEvent result = StreamingEvent.from(event);
+		String sseData = "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"raisonnement\",\"content\":\"réponse\"}}]}\n\n";
+		StreamingEvent result = parser.parse(sseData);
 		assertEquals("raisonnementréponse", result.contentDelta());
 	}
 
 	@Test
 	public void testParse_contentDelta_reasoningOnly() {
-		Map<String, Object> event = Map.of(
-			"type", "message",
-			"choices", java.util.List.of(Map.of("delta", Map.of("reasoning_content", "raisonnement")))
-		);
-		StreamingEvent result = StreamingEvent.from(event);
+		String sseData = "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"raisonnement\"}}]}\n\n";
+		StreamingEvent result = parser.parse(sseData);
 		assertEquals("raisonnement", result.contentDelta());
 	}
 
 	@Test
 	public void testParse_contentDelta_contentOnly() {
-		Map<String, Object> event = Map.of(
-			"type", "message",
-			"choices", java.util.List.of(Map.of("delta", Map.of("content", "réponse")))
-		);
-		StreamingEvent result = StreamingEvent.from(event);
+		String sseData = "data: {\"choices\":[{\"delta\":{\"content\":\"réponse\"}}]}\n\n";
+		StreamingEvent result = parser.parse(sseData);
 		assertEquals("réponse", result.contentDelta());
 	}
 
 	@Test
 	public void testParse_contentDelta_emptyData() {
-		Map<String, Object> event = Map.of("type", "message");
-		StreamingEvent result = StreamingEvent.from(event);
+		String sseData = "data: {}\n\n";
+		StreamingEvent result = parser.parse(sseData);
 		assertEquals("", result.contentDelta());
 	}
 
 	@Test
 	public void testParse_contentDelta_noChoices() {
-		Map<String, Object> event = Map.of("type", "message");
-		StreamingEvent result = StreamingEvent.from(event);
+		String sseData = "data: {}\n\n";
+		StreamingEvent result = parser.parse(sseData);
 		assertEquals("", result.contentDelta());
 	}
 
 	@Test
-	public void testIsDone_true() {
-		Map<String, Object> event = Map.of("type", "done");
-		StreamingEvent result = StreamingEvent.from(event);
+	public void testParse_isDone_typeDone() {
+		String sseData = "data: {\"type\":\"done\"}\n\n";
+		StreamingEvent result = parser.parse(sseData);
 		assertTrue(result.isDone());
 	}
 
 	@Test
-	public void testIsDone_false() {
-		Map<String, Object> event = Map.of("type", "message");
-		StreamingEvent result = StreamingEvent.from(event);
+	public void testParse_isDone_typeMessage() {
+		String sseData = "data: {\"type\":\"message\"}\n\n";
+		StreamingEvent result = parser.parse(sseData);
 		assertFalse(result.isDone());
 	}
 }

@@ -13,10 +13,12 @@ import java.util.List;
 public class FakeHttpURLConnection extends HttpURLConnection {
 
 	private List<String> lines;
+	private int responseCode = 200;
 
-	public FakeHttpURLConnection(URL u, List<String> lines) {
+	public FakeHttpURLConnection(URL u, List<String> lines, int responseCode) {
 		super(u);
 		this.lines = lines;
+		this.responseCode = responseCode;
 	}
 
 	@Override
@@ -32,6 +34,11 @@ public class FakeHttpURLConnection extends HttpURLConnection {
 	@Override
 	public void connect() throws IOException {
 
+	}
+
+	@Override
+	public int getResponseCode() throws IOException {
+		return responseCode;
 	}
 
 	@Override

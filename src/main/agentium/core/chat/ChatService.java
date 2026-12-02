@@ -9,7 +9,7 @@ import org.eclipse.e4.core.di.annotations.Creatable;
 
 import agentium.core.client.ChatCompletionRequest;
 import agentium.core.client.LlmClient;
-import agentium.core.client.LlmClient.StreamingEvent;
+import agentium.core.client.StreamingEvent;
 import agentium.core.config.Settings;
 import agentium.core.mode.Mode;
 import agentium.core.model.ChatMessage;

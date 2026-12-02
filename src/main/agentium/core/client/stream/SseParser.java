@@ -13,7 +13,7 @@ public class SseParser {
 	private final Gson gson = new Gson();
 
 	public StreamingEvent parse(String data) {
-		System.out.println(data);
+//		System.out.println(data);
 		Map<String, Object> event = new java.util.LinkedHashMap<>();
 		if (data.startsWith("event:")) {
 			event.put("type", String.valueOf(data.substring(6).trim()));

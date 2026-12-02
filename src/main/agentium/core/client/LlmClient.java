@@ -30,11 +30,13 @@ public class LlmClient {
 
 	private final Settings settings;
 	private final Gson gson = new Gson();
+	private final SseEventParser sseEventParser;
 	/** Connexion HTTP en cours de génération ; utilisée par stopCurrentRequest() pour la couper depuis un autre thread. */
 	private volatile HttpURLConnection currentConnection;
 
 	@Inject
-	public LlmClient(Settings settings) {
+	public LlmClient(SseEventParser sseEventParser, Settings settings) {
+		this.sseEventParser = sseEventParser;
 		this.settings = settings;
 	}
 
@@ -85,7 +87,7 @@ public class LlmClient {
 					if (!line.startsWith("data:")) continue;
 					String data = line.substring(5).trim();
 					if (data.isEmpty() || "[DONE]".equals(data)) break; // fin du stream
-					onEvent.accept(parseSseEvent(data)); // émission live : l'UI reçoit chaque token dès réception, sans tampon
+					onEvent.accept(sseEventParser.parse(data)); // émission live : l'UI reçoit chaque token dès réception, sans tampon
 				}
 			} finally {
 				currentConnection = null;
@@ -132,64 +134,6 @@ public class LlmClient {
 
 	private Map<String, Object> parseJson(String body) {
 		return gson.fromJson(body, new com.google.gson.reflect.TypeToken<Map<String, Object>>() {}.getType());
-	}
-
-	// TODO à Extraire ?
-	private StreamingEvent parseSseEvent(String data) {
-		Map<String, Object> event = new java.util.LinkedHashMap<>();
-		if (data.startsWith("event:")) {
-			event.put("type", String.valueOf(data.substring(6).trim()));
-		}
-		if (!data.isEmpty() && !"[DONE]".equals(data)) { // data est déjà le JSON pur (préfixe "data:" retiré par stream(), L81-82) ; on ne recoupe plus ici pour ne pas tronquer le corps
-			try {
-				Map<String, Object> parsed = parseJson(data.trim()); // data est déjà le JSON pur (préfixe "data:" retiré par stream(), L81-82) ; aucun substring ici
-				event.putAll(parsed);
-			} catch (RuntimeException e) {
-				throw new IllegalStateException("Événement SSE invalide : " + data, e);
-			}
-		}
-		return StreamingEvent.from(event);
-	}
-
-	// TODO extraire ?
-	/** Événement SSE : un delta de token reçu pendant le streaming. */
-	public static class StreamingEvent {
-
-		private final String type;
-		private final Map<String, Object> data;
-
-		private StreamingEvent(String type, Map<String, Object> data) {
-			this.type = type;
-			this.data = data;
-		}
-
-		public static StreamingEvent from(Map<String, Object> event) {
-			return new StreamingEvent(event.get("type") != null ? String.valueOf(event.get("type")) : "message",
-				event.isEmpty() ? Map.of() : event);
-		}
-
-		public String getType() { return type; }
-
-		public Map<String, Object> getData() { return data; }
-
-		/** Texte affiché d'un delta : concatène le reasoning (`reasoning_content`) et la réponse (`content`). Ormith émet du texte uniquement dans `reasoning_content`, jamais dans `content`. */
-		public String contentDelta() {
-			Object choice = data.get("choices");
-			if (choice instanceof List<?> list && !list.isEmpty()) {
-				Map<?, ?> firstChoiceMap = (Map<?, ?>) list.get(0);
-				Map<?, ?> deltaMap = ((Map<?, ?>) firstChoiceMap.get("delta"));
-				StringBuilder sb = new StringBuilder();
-				Object reasoning = deltaMap != null ? deltaMap.get("reasoning_content") : null;
-				if (reasoning != null) sb.append(reasoning);
-				// La phase réponse arrive dans des chunks sans reasoning_content (reasoning déjà affiché par les chunks précédents) ; on lit donc `content` ici et on le concatène directement au texte accumulé.
-				Object content = deltaMap != null ? deltaMap.get("content") : null; // chunk de la phase réponse (reasoning_content absent) ; concaténation directe avec le reasoning déjà affiché dans les chunks précédents
-				if (content != null) sb.append(content);
-				return sb.toString();
-			}
-			return "";
-		}
-
-		public boolean isDone() { return "done".equals(type); }
 	}
 
 }

@@ -8,11 +8,22 @@ status: done
 
 Conventions du projet — stockées dans le dépôt (versionnées), à respecter dans tous les projets.
 
+## Regle d'or
+
+Si une tĉhe se revele impossible sans efreindre une autre regle, arrete ton traitement et expose le propbleme à l'utilisateur.  
+
 ## Outils d'édition (à respecter absolument)
-Lire, écrire et modifier les fichiers du projet avec UNIQUEMENT les outils Eclipse (`eclipseReadFile`, `eclipseWriteFile`, `eclipseEditFile`, etc.). Ne PAS utiliser les outils disque ou le shell pour l'I/O de fichiers dans ce dépôt : cela désynchronise le cache d'Eclipse. IMPORTANT: Les chemins fournis aux outils Eclipse doivent être relatifs au workspace (ex: /LlamaProxy/path) et non absolus sur le disque (ne JAMAIS commencer par /home/). Un chemin commençant par /home/ sera interprété comme un sous-dossier du projet actif, créant une structure imbriquée incorrecte.
+
+Lire, écrire et modifier les fichiers du projet avec UNIQUEMENT les outils Eclipse (`eclipseReadFile`, `eclipseWriteFile`, `eclipseEditFile`, etc.). Ne PAS utiliser les outils disque ou le shell pour l'I/O de fichiers dans ce dépôt : cela désynchronise le cache d'Eclipse. IMPORTANT: Les chemins fournis aux outils Eclipse doivent être relatifs au workspace (ex: /Agentium/path) et non absolus sur le disque (ne JAMAIS commencer par /home/). Un chemin commençant par /home/ sera interprété comme un sous-dossier du projet actif, créant une structure imbriquée incorrecte.
+
+## Structure du projet
+
+Il ne s'agit pas d'un projet Maven, c'est un projet de plugin Eclipse utilisant les outil de build d'eclipse. 
+- Ne pas ajouter de pom.xml. Ne pas le convertir en projet Maven. 
+- **Layout du projet — particulier, ce n'est PAS un projet Maven (Tycho/Eclipse).** Sources dans `src/main`, tests dans `src/test` (dossier à compiler aussi). La compilation se fait UNIQUEMENT via Eclipse (`eclipseBuildProject`) : il n'y a pas de build Maven en console. Ne jamais compiler avec `mvn`/`javac`.
 
 
-## Applicable à TOUS les langages
+## Norme de code à appliquer
 
 - **SRP** — chaque classe a une seule responsabilité.
 - **Pas de `static` non justifié** — c'est un comportement de classe (création d'instance, singleton) ; plus dur à mocker ou à injecter ; limite l'évolutivité.
@@ -21,18 +32,13 @@ Lire, écrire et modifier les fichiers du projet avec UNIQUEMENT les outils Ecli
 - **Pas de commentaires évidents** — ne pas commenter ce que le code fait déjà explicitement (ex: `// retourne toto` sur un getter, ou `<!-- test -->`). Un commentaire doit porter une intention métier ou expliquer une décision non triviale.
 
 
-## Langage du projet
+## test unitaire
 
-- **Pas de Python** — inmaintenable.
-
-## Java (ignorer si ce n'est pas du Java)
-
-- **Lombok `@Data`** — génère des GETTERS et SETTERS (retournant `void`) pour tous les champs ; ne jamais chaîner des setters (`a.b().c()`) car ils retournent `void`.
 - **Nommage des tests** — les méthodes de test commencent par `test`, en CamelCase, jamais en `snake_case`.
 - **Stack technique des tests — build Eclipse simpliste : JUnit6 uniquement.** Pas d'AssertJ ni de Mockito disponibles. Assertions via les méthodes natives de JUnit (`org.junit.jupiter.api.Assertions` : `assertEquals`, `assertTrue`, `assertFalse`, etc.). Mockage « à l'ancienne » : créer une classe `Fake` qui hérite de la classe ciblée et surcharge le comportement ; jamais de reflection ni d'injection par réflexion.
 - **Visibilité des tests** — la classe de test et ses méthodes sont `public` (pas la visibilité par défaut de JUnit 5, peu intuitive).
+- lors de l'ecriture d'un test unitaire il ne faut pas modifier le code `main` par facilité. On 
 - **Injection des dépendances en test** — ne pas utiliser la réflexion pour définir des champs `private` (désuet, fragile). Privilégier les Fake : une classe qui hérite de l'original et surcharge le comportement.
-- **Layout du projet — particulier, ce n'est PAS un projet Maven (Tycho/Eclipse).** Sources dans `src/main`, tests dans `src/test` (dossier à compiler aussi). La compilation se fait UNIQUEMENT via Eclipse (`eclipseBuildProject`) : il n'y a pas de build Maven en console. Ne jamais compiler avec `mvn`/`javac`.
 - **Couverture des branches — chaque branche de code doit être testée ET assertée.** Un `if`/`else`, un `switch`, un `catch` : au moins une méthode de test par chemin, avec une assertion qui vérifie le résultat attendu sur ce chemin (pas seulement l'exécution). Le but est que toute la logique soit validée.
 
 ## Leçons & conventions opérationnelles Agentium

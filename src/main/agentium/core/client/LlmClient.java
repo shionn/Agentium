@@ -28,15 +28,17 @@ import jakarta.inject.Inject;
 @Creatable
 public class LlmClient {
 
+	private final SseEventParser sseEventParser;
+	private final  HttpUrlConnectionBuilder connectionBuilder;
 	private final Settings settings;
 	private final Gson gson = new Gson();
-	private final SseEventParser sseEventParser;
 	/** Connexion HTTP en cours de génération ; utilisée par stopCurrentRequest() pour la couper depuis un autre thread. */
 	private volatile HttpURLConnection currentConnection;
 
 	@Inject
-	public LlmClient(SseEventParser sseEventParser, Settings settings) {
+	public LlmClient(SseEventParser sseEventParser,HttpUrlConnectionBuilder connectionBuilder, Settings settings) {
 		this.sseEventParser = sseEventParser;
+		this.connectionBuilder = connectionBuilder;
 		this.settings = settings;
 	}
 
@@ -104,12 +106,7 @@ public class LlmClient {
 	}
 
 	private HttpURLConnection openConnection(String url) throws IOException {
-		int connectTimeoutMs = Math.max(1, settings.getConnectTimeoutMs()); // rejette une durée <= 0 (PT0S)
-		URL u = new URL(url);
-		HttpURLConnection conn = (HttpURLConnection) u.openConnection();
-		conn.setConnectTimeout(connectTimeoutMs);
-		conn.setReadTimeout(Math.max(1, settings.getReadTimeoutMs()));
-		return conn;
+		return connectionBuilder.open(url);
 	}
 
 	private void streamingBody(HttpURLConnection conn, byte[] bodyBytes) throws IOException {

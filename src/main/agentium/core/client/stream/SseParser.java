@@ -5,12 +5,13 @@ import java.util.Map;
 import org.eclipse.e4.core.di.annotations.Creatable;
 
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 
 
 @Creatable
 public class SseParser {
 
-	private final Gson gson = new Gson();
+	private final Gson gson = new GsonBuilder().setStrictness(com.google.gson.Strictness.STRICT).create();
 
 	public StreamingEvent parse(String data) {
 //		System.out.println(data);

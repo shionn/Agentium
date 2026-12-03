@@ -8,12 +8,16 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 
 public class FakeHttpURLConnection extends HttpURLConnection {
 
 	private List<String> lines;
 	private int responseCode = 200;
+	private int lineCount = 0;
+	private int maxLines = Integer.MAX_VALUE;
+	private String content;
 
 	public FakeHttpURLConnection(URL u, List<String> lines, int responseCode) {
 		super(u);
@@ -43,9 +47,17 @@ public class FakeHttpURLConnection extends HttpURLConnection {
 
 	@Override
 	public InputStream getInputStream() throws IOException {
-		StringBuilder content = new StringBuilder();
-		lines.forEach(line -> content.append(line).append('\n'));
-		return new ByteArrayInputStream(content.toString().getBytes(StandardCharsets.UTF_8));
+		if (content == null) {
+			content = new ArrayList<>(lines).stream()
+				.takeWhile(l -> ++lineCount < maxLines)
+				.map(l -> l + "\n")
+				.reduce("", (a, b) -> a + b);
+		}
+		
+		ByteArrayOutputStream baos = new ByteArrayOutputStream();
+		baos.write(content.getBytes(StandardCharsets.UTF_8));
+		
+		return new ByteArrayInputStream(baos.toByteArray());
 	}
 
 	@Override

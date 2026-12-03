@@ -2,8 +2,8 @@ package agentium.core.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -11,33 +11,29 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import agentium.core.client.stream.StreamingEvent;
+import agentium.core.client.stream.Sse;
 
-/**
- * Test unitaires pour la méthode {@code stream} de {@code LlmClient}.
- */
 public class LlmClientStreamTest {
 
-	private static class StreamingEventCollector implements java.util.function.Consumer<StreamingEvent> {
-		private final List<StreamingEvent> events = new ArrayList<>();
+	private static class SseCollector implements java.util.function.Consumer<Sse> {
+		private final List<Sse> sses = new ArrayList<>();
 
 		@Override
-		public void accept(StreamingEvent event) {
-			events.add(event);
+		public void accept(Sse event) {
+			sses.add(event);
 		}
 
-		public List<StreamingEvent> getEvents() {
-			return events;
+		public List<Sse> getSses() {
+			return sses;
 		}
 
 		public int size() {
-			return events.size();
+			return sses.size();
 		}
 	}
 
 	@Test
 	public void testStreamReceivesAllEvents() throws IOException, InterruptedException {
-		// Given
 		FakeHttpUrlConnectionBuilder builder = new FakeHttpUrlConnectionBuilder()
 			.line("data: {\"type\":\"message\",\"choices\":[{\"delta\":{\"reasoning_content\":\"Bonjour\"}}]}")
 			.line("data: {\"type\":\"message\",\"choices\":[{\"delta\":{\"reasoning_content\":\" \"}}]}")
@@ -47,24 +43,25 @@ public class LlmClientStreamTest {
 		FakeSettings settings = new FakeSettings();
 		LlmClient client = new LlmClient(builder, settings);
 
-		StreamingEventCollector collector = new StreamingEventCollector();
+		SseCollector collector = new SseCollector();
 
-		// When
 		ChatCompletionRequest request = new ChatCompletionRequest.Builder("test-model")
-			.messages(List.of(SystemMessage.of("test")))
+			.messages(List.of("system:test"))
 			.build();
 		client.stream(request, collector);
 
-		// Then
-		assertTrue(collector.size() >= 3, "Doit recevoir au moins 3 événements de contenu");
-		StreamingEvent first = collector.getEvents().get(0);
-		assertEquals("message", first.getType());
-		assertEquals("Bonjour", first.contentDelta());
+		System.out.println("Collector size: " + collector.size());
+		for (int i = 0; i < collector.size(); i++) {
+			System.out.println("Event " + i + ": " + collector.getSses().get(i).renderedText());
+		}
+
+		assertTrue(collector.size() == 4, "Doit recevoir exactement 4 événements SSE");
+		Sse first = collector.getSses().get(0);
+		assertEquals("Bonjour", first.renderedText());
 	}
 
 	@Test
-	public void testStreamHandlesDoneEvent() throws IOException, InterruptedException {
-		// Given
+	public void testStreamDoneNotDeliveredToCallback() throws IOException, InterruptedException {
 		FakeHttpUrlConnectionBuilder builder = new FakeHttpUrlConnectionBuilder()
 			.line("data: {\"type\":\"message\",\"choices\":[{\"delta\":{\"reasoning_content\":\"Hello\"}}]}")
 			.line("data: {\"type\":\"done\"}");
@@ -72,21 +69,18 @@ public class LlmClientStreamTest {
 		FakeSettings settings = new FakeSettings();
 		LlmClient client = new LlmClient(builder, settings);
 
-		StreamingEventCollector collector = new StreamingEventCollector();
+		SseCollector collector = new SseCollector();
 
-		// When
 		ChatCompletionRequest request = new ChatCompletionRequest.Builder("test-model")
-			.messages(List.of(SystemMessage.of("test")))
+			.messages(List.of("system:test"))
 			.build();
 		client.stream(request, collector);
 
-		// Then
-		assertFalse(collector.getEvents().get(collector.size() - 1).isDone());
+		assertFalse(collector.getSses().get(collector.size() - 1).isDone(), "Dernier événement n'est pas done");
 	}
 
 	@Test
 	public void testStreamThrowsOnNon200Response() throws IOException, InterruptedException {
-		// Given
 		FakeHttpUrlConnectionBuilder builder = new FakeHttpUrlConnectionBuilder()
 			.line("data: error")
 			.responseCode(500);
@@ -100,34 +94,12 @@ public class LlmClientStreamTest {
 		};
 		LlmClient client = new LlmClient(builder, settings);
 
-		StreamingEventCollector collector = new StreamingEventCollector();
+		SseCollector collector = new SseCollector();
 
-		// When/Then
 		ChatCompletionRequest request = new ChatCompletionRequest.Builder("test-model")
-			.messages(List.of(SystemMessage.of("test")))
+			.messages(List.of("system:test"))
 			.build();
 		IOException exception = assertThrows(IOException.class, () -> client.stream(request, collector));
 		assertTrue(exception.getMessage().contains("HTTP 500"), "Doit contenir une erreur HTTP 500");
-	}
-
-	/**
-	 * Helper pour créer un message système.
-	 */
-	private static class SystemMessage {
-		private static final String SYSTEM_PREFIX = "system:";
-		private final String content;
-
-		private SystemMessage(String content) {
-			this.content = content;
-		}
-
-		public static SystemMessage of(String content) {
-			return new SystemMessage(content);
-		}
-
-		@Override
-		public String toString() {
-			return SYSTEM_PREFIX + content;
-		}
 	}
 }

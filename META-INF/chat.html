@@ -2,6 +2,7 @@
 <html>
 <head>
 <meta charset="UTF-8" />
+<link rel="stylesheet" href="META-INF/hljs/styles/atom-one-dark.min.css">
 <style>
 body {
 	font-family: system-ui, -apple-system, sans-serif;
@@ -15,42 +16,89 @@ body.dark {
 	background: #1e1e1e;
 }
 
+div.query, div.reasoning, div.content, div.error {
+	border-left-style: solid;
+	border-left-width: 3px;
+	margin-left: 2px;
+	padding-left: 10px;
+}
+
+
 div.query {
-	border-left: solid 3px lightblue;
+	border-left-color: skyblue;
+}
+
+div.query::before {
+	content: 'YOU';
+	color: skyblue;
+	display: block;
 }
 
 div.reasoning {
-	border-left: solid 3px lightgray;
+	border-left-color: gray;
+	font-size: small;
+	font-style: italic;
+}
+
+div.reasoning::before {
+	content: 'REASONING';
+	color: gray;
+	display: block;
 }
 
 div.content {
-	border-left: solid 3px lightgreen;
+	border-left-color: greenyellow;
+}
+
+div.content::before {
+	content: 'IA';
+	color: greenyellow;
+	display: block;
 }
 
 div.error {
-	border-left: solid 3px lightred;
+	border-left-color: red;
+}
+
+div.error::before {
+	content: 'ERROR';
+	color: red;
+	display: block;
 }
 
 </style>
-<script src="./hljs/highlight.min.js"></script>
-<script src="./hljs/message/markdown.min.js"></script>
+<script src="META-INF/markdown-it.min.js"></script>
+<script src="META-INF/hljs/highlight.min.js"></script>
 <script>
 
-	function appendChunk(text, className) {
-		const lastDiv = document.body.querySelector('div:last-child');
-		if (lastDiv && lastDiv.classList.contains(className)) {
-			lastDiv.textContent += text;
-		} else {
-			const div = document.createElement('div');
-			div.className = className;
-			div.textContent = text;
-			document.body.appendChild(div);
+	const md = window.markdownit({
+		highlight: function (str, lang) {
+			if (lang && hljs.getLanguage(lang)) {
+				try {
+					// On enveloppe le résultat dans une balise <code> avec la classe hljs
+					return `<pre class="code-block"><code class="hljs">${hljs.highlight(str, {language: lang}).value}</code></pre>`;
+				} catch (__) {}
+			}
+			return `<pre><code class="hljs">${md.utils.escapeHtml(str)}</code></pre>`;
 		}
+	});
+
+	var currentText;
+	function appendChunk(text, className) {
+		var div = document.body.querySelector('div:last-child');
+		if (div && div.classList.contains(className)) {
+			currentText += text;
+		} else {
+			div = document.createElement('div');
+			div.className = className;
+			document.body.appendChild(div);
+			currentText = text;
+		}
+		div.innerHTML = md.render(currentText);
 	}
 
 
 	window.addEventListener("message", function(event) {
-		console.log(event);
 		if (!event.data || !event.data.type)
 			return;
 		switch (event.data.type) {
@@ -68,6 +116,9 @@ div.error {
 		case "content":
 			appendChunk(event.data.message, 'content');
 			break;
+		case "query":
+			appendChunk(event.data.message, 'query');
+			break;
 		case "error":
 			const errorDiv = document.createElement('div');
 			errorDiv.className = 'error';
@@ -78,7 +129,7 @@ div.error {
 	});
 </script>
 </head>
-<body>
+<body class="dark">
 	<div>Bienvenue dans Agentium</div>
 </body>
 </html>

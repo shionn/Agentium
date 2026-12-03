@@ -15,19 +15,33 @@ public class ChatCompletionRequest {
 		this.messages = messages;
 	}
 
-	public static Builder builder() { return new Builder(); }
+	public static Builder builder() {
+		return new Builder();
+	}
 
-	public String getModel() { return model; }
+	public String getModel() {
+		return model;
+	}
 
-	public List<Object> getMessages() { return messages; }
+	public List<Object> getMessages() {
+		return messages;
+	}
 
-	public boolean isStream() { return stream; }
+	public boolean isStream() {
+		return stream;
+	}
 
-	public void setStream(boolean stream) { this.stream = stream; }
+	public void setStream(boolean stream) {
+		this.stream = stream;
+	}
 
-	public Double getTemperature() { return temperature; }
+	public Double getTemperature() {
+		return temperature;
+	}
 
-	public void setTemperature(Double temperature) { this.temperature = temperature; }
+	public void setTemperature(Double temperature) {
+		this.temperature = temperature;
+	}
 
 	/** Constructeur fluide ; les setters retournent la requête (usage interne). */
 	public static final class Builder {
@@ -36,20 +50,33 @@ public class ChatCompletionRequest {
 		private boolean stream = false;
 		private Double temperature;
 
-		public Builder() {}
+		public Builder() {
+		}
 
-		public Builder(String model) { this.model = model; }
+		public Builder(String model) {
+			this.model = model;
+		}
 
-		public Builder messages(List<Object> messages) { this.messages = messages; return this; }
+		public Builder messages(List<Object> messages) {
+			this.messages = messages;
+			return this;
+		}
 
-		public Builder stream(boolean stream) { this.stream = stream; return this; }
+		public Builder stream(boolean stream) {
+			this.stream = stream;
+			return this;
+		}
 
-		public Builder temperature(Double temperature) { this.temperature = temperature; return this; }
+		public Builder temperature(Double temperature) {
+			this.temperature = temperature;
+			return this;
+		}
 
 		public ChatCompletionRequest build() {
 			ChatCompletionRequest req = new ChatCompletionRequest(model, messages);
 			req.setStream(stream);
-			if (temperature != null) req.setTemperature(temperature);
+			if (temperature != null)
+				req.setTemperature(temperature);
 			return req;
 		}
 	}

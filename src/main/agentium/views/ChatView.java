@@ -166,6 +166,7 @@ public class ChatView extends ViewPart {
 			try {
 				chatService.chat(query, history, this::appendDelta);
 			} catch (Exception ex) {
+				postMessage(new ChatBrowserMessage("error").message(ex.getMessage()));
 				Display.getDefault().syncExec(() -> appendMessage("IA", "Erreur : " + ex.getMessage()));
 			} finally { // finalise le message IA en cours dans l'historique puis réinitialise le tampon pour le prochain chat
 				Display.getDefault().syncExec(() -> finalizeIa());

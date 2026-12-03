@@ -2,6 +2,7 @@ package agentium.core.client.stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.io.IOException;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -11,7 +12,7 @@ public class SseParserTest {
 	private final SseParser parser = new SseParser();
 
 	@Test
-	public void testParse_jsonDataWithChoices() {
+	public void testParse_jsonDataWithChoices() throws IOException {
 		String sseData = "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"raisonnement\",\"content\":\"réponse\"}}]}\n\n";
 		StreamingEvent result = parser.parse(sseData);
 		assertEquals("message", result.getType());
@@ -25,7 +26,7 @@ public class SseParserTest {
 	}
 
 	@Test
-	public void testParse_jsonDataWithReasoningOnly() {
+	public void testParse_jsonDataWithReasoningOnly() throws IOException {
 		String sseData = "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"raisonnement\"}}]}\n\n";
 		StreamingEvent result = parser.parse(sseData);
 		assertEquals("message", result.getType());
@@ -39,7 +40,7 @@ public class SseParserTest {
 	}
 
 	@Test
-	public void testParse_jsonDataWithContentOnly() {
+	public void testParse_jsonDataWithContentOnly() throws IOException {
 		String sseData = "data: {\"choices\":[{\"delta\":{\"content\":\"réponse\"}}]}\n\n";
 		StreamingEvent result = parser.parse(sseData);
 		assertEquals("message", result.getType());
@@ -53,7 +54,7 @@ public class SseParserTest {
 	}
 
 	@Test
-	public void testParse_emptyData() {
+	public void testParse_emptyData() throws IOException {
 		String sseData = "data: \n\n";
 		StreamingEvent result = parser.parse(sseData);
 		assertEquals("done", result.getType());
@@ -61,7 +62,7 @@ public class SseParserTest {
 	}
 
 	@Test
-	public void testParse_doneMarker() {
+	public void testParse_doneMarker() throws IOException {
 		String sseData = "data: [DONE]\n\n";
 		StreamingEvent result = parser.parse(sseData);
 		assertEquals("done", result.getType());
@@ -76,49 +77,49 @@ public class SseParserTest {
 	}
 
 	@Test
-	public void testParse_contentDelta_reasoningAndContent() {
+	public void testParse_contentDelta_reasoningAndContent() throws IOException {
 		String sseData = "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"raisonnement\",\"content\":\"réponse\"}}]}\n\n";
 		StreamingEvent result = parser.parse(sseData);
 		assertEquals("raisonnementréponse", result.contentDelta());
 	}
 
 	@Test
-	public void testParse_contentDelta_reasoningOnly() {
+	public void testParse_contentDelta_reasoningOnly() throws IOException {
 		String sseData = "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"raisonnement\"}}]}\n\n";
 		StreamingEvent result = parser.parse(sseData);
 		assertEquals("raisonnement", result.contentDelta());
 	}
 
 	@Test
-	public void testParse_contentDelta_contentOnly() {
+	public void testParse_contentDelta_contentOnly() throws IOException {
 		String sseData = "data: {\"choices\":[{\"delta\":{\"content\":\"réponse\"}}]}\n\n";
 		StreamingEvent result = parser.parse(sseData);
 		assertEquals("réponse", result.contentDelta());
 	}
 
 	@Test
-	public void testParse_contentDelta_emptyData() {
+	public void testParse_contentDelta_emptyData() throws IOException {
 		String sseData = "data: {}\n\n";
 		StreamingEvent result = parser.parse(sseData);
 		assertEquals("", result.contentDelta());
 	}
 
 	@Test
-	public void testParse_contentDelta_noChoices() {
+	public void testParse_contentDelta_noChoices() throws IOException {
 		String sseData = "data: {}\n\n";
 		StreamingEvent result = parser.parse(sseData);
 		assertEquals("", result.contentDelta());
 	}
 
 	@Test
-	public void testParse_isDone_typeDone() {
+	public void testParse_isDone_typeDone() throws IOException {
 		String sseData = "data: {\"type\":\"done\"}\n\n";
 		StreamingEvent result = parser.parse(sseData);
 		assertTrue(result.isDone());
 	}
 
 	@Test
-	public void testParse_isDone_typeMessage() {
+	public void testParse_isDone_typeMessage() throws IOException {
 		String sseData = "data: {\"type\":\"message\"}\n\n";
 		StreamingEvent result = parser.parse(sseData);
 		assertFalse(result.isDone());

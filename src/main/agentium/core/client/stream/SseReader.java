@@ -13,14 +13,7 @@ public class SseReader {
 		this.reader = reader;
 	}
 
-	public StreamingEvent read() throws IOException {
-		// TODO
-		/*
-		 *     private static final Gson GSON = new GsonBuilder()
-        .setStrictness(Strictness.STRICT)           // JSON invalide → erreur
-        .setIgnoreUnknownFields(false)              // Champ JSON inconnu → erreur
-        .create();
-		 */
+	public Sse read() throws IOException {
 		String line = reader.readLine();
 		if (line != null) {
 			return sseEventParser.parse(line);

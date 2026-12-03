@@ -1,13 +1,13 @@
-package agentium.views;
+package agentium.views.conversation;
 
-public class ChatBrowserMessage {
+public class ConversationMessage {
 
 	private String type;
 	private String theme;
 	private String delta;
 	private String message;
 
-	public ChatBrowserMessage(String type) {
+	public ConversationMessage(String type) {
 		this.type = type;
 	}
 
@@ -15,7 +15,7 @@ public class ChatBrowserMessage {
 		return type;
 	}
 
-	public ChatBrowserMessage theme(String theme) {
+	public ConversationMessage theme(String theme) {
 		this.theme = theme;
 		return this;
 	}
@@ -24,7 +24,7 @@ public class ChatBrowserMessage {
 		return theme;
 	}
 
-	public ChatBrowserMessage delta(String delta) {
+	public ConversationMessage delta(String delta) {
 		this.delta = delta;
 		return this;
 	}
@@ -33,7 +33,7 @@ public class ChatBrowserMessage {
 		return delta;
 	}
 
-	public ChatBrowserMessage message(String message) {
+	public ConversationMessage message(String message) {
 		this.message = message;
 		return this;
 	}

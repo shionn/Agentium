@@ -9,7 +9,7 @@ import org.eclipse.e4.core.di.annotations.Creatable;
 
 import agentium.core.client.ChatCompletionRequest;
 import agentium.core.client.LlmClient;
-import agentium.core.client.stream.StreamingEvent;
+import agentium.core.client.stream.Sse;
 import agentium.core.config.Settings;
 import agentium.core.mode.Mode;
 import agentium.core.model.ChatMessage;
@@ -36,7 +36,7 @@ public class ChatService {
 	}
 
 	/** Lance une génération en streaming ; chaque delta arrive via onDelta. */
-	public void chat(String userMessage, List<ChatMessage> history, Consumer<StreamingEvent> onDelta) throws Exception {
+	public void chat(String userMessage, List<ChatMessage> history, Consumer<Sse> onDelta) throws Exception {
 		List<Object> messages = new ArrayList<>();
 		messages.add(Map.of("role", "system", "content", assembler.systemPrompt(Mode.Ask))); // prompt minimal : aucun contexte/skill injecté
 		for (ChatMessage m : history) {

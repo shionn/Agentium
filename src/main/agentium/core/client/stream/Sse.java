@@ -1,105 +1,136 @@
 package agentium.core.client.stream;
 
 import java.util.List;
+
 import com.google.gson.annotations.SerializedName;
 
 /**
  * Représentation POJO stricte d'un événement SSE OpenAI.
  * 
- * @see <a href="https://platform.openai.com/docs/api-reference/chat/streaming">OpenAI Streaming API</a>
+ * @see <a href=
+ *      "https://platform.openai.com/docs/api-reference/chat/streaming">OpenAI
+ *      Streaming API</a>
  */
 public class Sse {
 
-    @SerializedName("id")
-    private String id;
+	@SerializedName("id")
+	private String id;
 
-    @SerializedName("choices")
-    private List<Choice> choices;
+	@SerializedName("choices")
+	private List<Choice> choices;
 
-    @SerializedName("finish_reason")
-    private String finishReason;
+	@SerializedName("finish_reason")
+	private String finishReason;
 
-    public String getId() {
-        return id;
-    }
+	private boolean done;
 
-    public void setId(String id) {
-        this.id = id;
-    }
+	public String getId() {
+		return id;
+	}
 
-    public List<Choice> getChoices() {
-        return choices;
-    }
+	public void setId(String id) {
+		this.id = id;
+	}
 
-    public void setChoices(List<Choice> choices) {
-        this.choices = choices;
-    }
+	public List<Choice> getChoices() {
+		return choices;
+	}
 
-    public String getFinishReason() {
-        return finishReason;
-    }
+	public void setChoices(List<Choice> choices) {
+		this.choices = choices;
+	}
 
-    public void setFinishReason(String finishReason) {
-        this.finishReason = finishReason;
-    }
+	public String getFinishReason() {
+		return finishReason;
+	}
 
-    /**
-     * Une option dans un choix de réponse (généralement un seul élément).
-     */
-    public static class Choice {
+	public void setFinishReason(String finishReason) {
+		this.finishReason = finishReason;
+	}
 
-        @SerializedName("delta")
-        private Delta delta;
+	public void setDone(boolean done) {
+		this.done = done;
+	}
 
-        @SerializedName("finish_reason")
-        private String finishReason;
+	public boolean isDone() {
+		return done;
+	}
 
-        public Delta getDelta() {
-            return delta;
-        }
+	/**
+	 * Concaténation du contenu et du raisonnement pour le rendu final.
+	 * Retourne reasoning_content + content si présents.
+	 */
+	public String renderedText() {
+		StringBuilder sb = new StringBuilder();
+		if (choices != null && !choices.isEmpty()) {
+			Sse.Delta delta = choices.get(0).getDelta();
+			if (delta.getReasoningContent() != null) {
+				sb.append(delta.getReasoningContent());
+			}
+			if (delta.getContent() != null) {
+				sb.append(delta.getContent());
+			}
+		}
+		return sb.toString();
+	}
 
-        public void setDelta(Delta delta) {
-            this.delta = delta;
-        }
+	/**
+	 * Une option dans un choix de réponse (généralement un seul élément).
+	 */
+	public static class Choice {
 
-        public String getFinishReason() {
-            return finishReason;
-        }
+		@SerializedName("delta")
+		private Delta delta;
 
-        public void setFinishReason(String finishReason) {
-            this.finishReason = finishReason;
-        }
+		@SerializedName("finish_reason")
+		private String finishReason;
 
-    }
+		public Delta getDelta() {
+			return delta;
+		}
 
-    /**
-     * Delta de contenu pour le streaming incrémental.
-     * Peut contenir `content` (réponse) et/ou `reasoning_content` (raisonnement).
-     */
-    public static class Delta {
+		public void setDelta(Delta delta) {
+			this.delta = delta;
+		}
 
-        @SerializedName("content")
-        private String content;
+		public String getFinishReason() {
+			return finishReason;
+		}
 
-        @SerializedName("reasoning_content")
-        private String reasoningContent;
+		public void setFinishReason(String finishReason) {
+			this.finishReason = finishReason;
+		}
 
-        public String getContent() {
-            return content;
-        }
+	}
 
-        public void setContent(String content) {
-            this.content = content;
-        }
+	/**
+	 * Delta de contenu pour le streaming incrémental. Peut contenir `content`
+	 * (réponse) et/ou `reasoning_content` (raisonnement).
+	 */
+	public static class Delta {
 
-        public String getReasoningContent() {
-            return reasoningContent;
-        }
+		@SerializedName("content")
+		private String content;
 
-        public void setReasoningContent(String reasoningContent) {
-            this.reasoningContent = reasoningContent;
-        }
+		@SerializedName("reasoning_content")
+		private String reasoningContent;
 
-    }
+		public String getContent() {
+			return content;
+		}
+
+		public void setContent(String content) {
+			this.content = content;
+		}
+
+		public String getReasoningContent() {
+			return reasoningContent;
+		}
+
+		public void setReasoningContent(String reasoningContent) {
+			this.reasoningContent = reasoningContent;
+		}
+
+	}
 
 }

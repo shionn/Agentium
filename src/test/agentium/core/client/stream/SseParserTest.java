@@ -3,8 +3,6 @@ package agentium.core.client.stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
-import java.util.Map;
-
 import org.junit.jupiter.api.Test;
 
 public class SseParserTest {
@@ -14,114 +12,78 @@ public class SseParserTest {
 	@Test
 	public void testParse_jsonDataWithChoices() throws IOException {
 		String sseData = "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"raisonnement\",\"content\":\"réponse\"}}]}\n\n";
-		StreamingEvent result = parser.parse(sseData);
-		assertEquals("message", result.getType());
-		Object choicesObj = result.getData().get("choices");
-		assertNotNull(choicesObj);
-		java.util.List<?> choicesList = (java.util.List<?>) choicesObj;
-		Map<?, ?> firstChoice = (Map<?, ?>) choicesList.get(0);
-		Map<?, ?> delta = (Map<?, ?>) firstChoice.get("delta");
-		assertEquals("raisonnement", delta.get("reasoning_content"));
-		assertEquals("réponse", delta.get("content"));
+		Sse result = parser.parse(sseData);
+		Sse.Delta delta = firstDelta(result);
+		assertEquals("raisonnement", delta.getReasoningContent());
+		assertEquals("réponse", delta.getContent());
 	}
 
 	@Test
 	public void testParse_jsonDataWithReasoningOnly() throws IOException {
 		String sseData = "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"raisonnement\"}}]}\n\n";
-		StreamingEvent result = parser.parse(sseData);
-		assertEquals("message", result.getType());
-		Object choicesObj = result.getData().get("choices");
-		assertNotNull(choicesObj);
-		java.util.List<?> choicesList = (java.util.List<?>) choicesObj;
-		Map<?, ?> firstChoice = (Map<?, ?>) choicesList.get(0);
-		Map<?, ?> delta = (Map<?, ?>) firstChoice.get("delta");
-		assertEquals("raisonnement", delta.get("reasoning_content"));
-		assertNull(delta.get("content"));
+		Sse result = parser.parse(sseData);
+		assertEquals("raisonnement", firstDelta(result).getReasoningContent());
+		assertNull(firstDelta(result).getContent());
 	}
 
 	@Test
 	public void testParse_jsonDataWithContentOnly() throws IOException {
 		String sseData = "data: {\"choices\":[{\"delta\":{\"content\":\"réponse\"}}]}\n\n";
-		StreamingEvent result = parser.parse(sseData);
-		assertEquals("message", result.getType());
-		Object choicesObj = result.getData().get("choices");
-		assertNotNull(choicesObj);
-		java.util.List<?> choicesList = (java.util.List<?>) choicesObj;
-		Map<?, ?> firstChoice = (Map<?, ?>) choicesList.get(0);
-		Map<?, ?> delta = (Map<?, ?>) firstChoice.get("delta");
-		assertNull(delta.get("reasoning_content"));
-		assertEquals("réponse", delta.get("content"));
+		Sse result = parser.parse(sseData);
+		assertEquals("réponse", firstDelta(result).getContent());
+		assertNull(firstDelta(result).getReasoningContent());
 	}
 
 	@Test
-	public void testParse_emptyData() throws IOException {
-		String sseData = "data: \n\n";
-		StreamingEvent result = parser.parse(sseData);
-		assertEquals("done", result.getType());
-		assertFalse(result.getData().isEmpty()); // le map contient {"type":"done"}
-	}
-
-	@Test
-	public void testParse_doneMarker() throws IOException {
-		String sseData = "data: [DONE]\n\n";
-		StreamingEvent result = parser.parse(sseData);
-		assertEquals("done", result.getType());
-		assertFalse(result.getData().isEmpty()); // le map contient {"type":"done"}
-		assertTrue(result.isDone());
-	}
-
-	@Test
-	public void testParse_invalidJsonThrowsIllegalStateException() {
-		String sseData = "data: {invalid json}\n\n";
-		assertThrows(IllegalStateException.class, () -> parser.parse(sseData));
-	}
-
-	@Test
-	public void testParse_contentDelta_reasoningAndContent() throws IOException {
+	public void testParse_renderedText_reasoningAndContent() throws IOException {
 		String sseData = "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"raisonnement\",\"content\":\"réponse\"}}]}\n\n";
-		StreamingEvent result = parser.parse(sseData);
-		assertEquals("raisonnementréponse", result.contentDelta());
+		assertEquals("raisonnementréponse", parser.parse(sseData).renderedText());
 	}
 
 	@Test
-	public void testParse_contentDelta_reasoningOnly() throws IOException {
+	public void testParse_renderedText_reasoningOnly() throws IOException {
 		String sseData = "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"raisonnement\"}}]}\n\n";
-		StreamingEvent result = parser.parse(sseData);
-		assertEquals("raisonnement", result.contentDelta());
+		assertEquals("raisonnement", parser.parse(sseData).renderedText());
 	}
 
 	@Test
-	public void testParse_contentDelta_contentOnly() throws IOException {
+	public void testParse_renderedText_contentOnly() throws IOException {
 		String sseData = "data: {\"choices\":[{\"delta\":{\"content\":\"réponse\"}}]}\n\n";
-		StreamingEvent result = parser.parse(sseData);
-		assertEquals("réponse", result.contentDelta());
+		assertEquals("réponse", parser.parse(sseData).renderedText());
 	}
 
 	@Test
-	public void testParse_contentDelta_emptyData() throws IOException {
-		String sseData = "data: {}\n\n";
-		StreamingEvent result = parser.parse(sseData);
-		assertEquals("", result.contentDelta());
-	}
-
-	@Test
-	public void testParse_contentDelta_noChoices() throws IOException {
-		String sseData = "data: {}\n\n";
-		StreamingEvent result = parser.parse(sseData);
-		assertEquals("", result.contentDelta());
-	}
-
-	@Test
-	public void testParse_isDone_typeDone() throws IOException {
-		String sseData = "data: {\"type\":\"done\"}\n\n";
-		StreamingEvent result = parser.parse(sseData);
-		assertTrue(result.isDone());
+	public void testParse_renderedText_emptyJson() throws IOException {
+		Sse result = parser.parse("data: {}\n\n");
+		assertTrue(result.getChoices() == null || result.getChoices().isEmpty());
+		assertEquals("", result.renderedText());
 	}
 
 	@Test
 	public void testParse_isDone_typeMessage() throws IOException {
-		String sseData = "data: {\"type\":\"message\"}\n\n";
-		StreamingEvent result = parser.parse(sseData);
-		assertFalse(result.isDone());
+		assertFalse(parser.parse("data: {\"type\":\"message\"}\n\n").isDone());
+	}
+
+	@Test
+	public void testParse_doneMarkerMapsToIsDone() throws IOException {
+		Sse result = parser.parse("data: [DONE]\n\n");
+		assertTrue(result.isDone());
+		assertEquals("", result.renderedText());
+	}
+
+	@Test
+	public void testParse_emptyDataMapsToIsDone() throws IOException {
+		Sse result = parser.parse("data: \n\n");
+		assertTrue(result.isDone());
+		assertEquals("", result.renderedText());
+	}
+
+	@Test
+	public void testParse_invalidJsonThrowsIOException() throws IOException {
+		assertThrows(IOException.class, () -> parser.parse("data: {invalid json}\n\n"));
+	}
+
+	private Sse.Delta firstDelta(Sse sse) {
+		return (sse.getChoices() != null && !sse.getChoices().isEmpty()) ? sse.getChoices().get(0).getDelta() : null;
 	}
 }

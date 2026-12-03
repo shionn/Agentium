@@ -15,8 +15,8 @@ import org.eclipse.e4.core.di.annotations.Creatable;
 
 import com.google.gson.Gson;
 
+import agentium.core.client.stream.Sse;
 import agentium.core.client.stream.SseReader;
-import agentium.core.client.stream.StreamingEvent;
 import agentium.core.config.Settings;
 import jakarta.inject.Inject;
 
@@ -59,7 +59,7 @@ public class LlmClient {
 	}
 
 	/** Rendu incrémental : émet chaque chunk reçu (SSE) au caller via onEvent, jusqu'à `[DONE]` ou interruption. */
-	public void stream(ChatCompletionRequest request, Consumer<StreamingEvent> onEvent) throws IOException, InterruptedException {
+	public void stream(ChatCompletionRequest request, Consumer<Sse> onEvent) throws IOException, InterruptedException {
 		String url = settings.getEndpoint().replaceAll("/+$", "") + "/v1/chat/completions";
 		HttpURLConnection conn = openConnection(url);
 		conn.setRequestMethod("POST");
@@ -84,7 +84,7 @@ public class LlmClient {
 
 			try(BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
 				SseReader sseReader = new SseReader(reader);
-				StreamingEvent event;
+				Sse event;
 				while ((event = sseReader.read()) != null) {
 					if (!event.isDone()) {
 						onEvent.accept(event);

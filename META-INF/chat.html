@@ -31,6 +31,12 @@ body.dark {
 			const elt = document.querySelector("div");
 			elt.textContent = elt.textContent + event.data.delta;
 			break;
+		case "error":
+			const errorDiv = document.createElement('div');
+			errorDiv.className = 'error';
+			errorDiv.textContent = event.data.message;
+			document.body.appendChild(errorDiv);
+			break;
 		}
 	});
 </script>

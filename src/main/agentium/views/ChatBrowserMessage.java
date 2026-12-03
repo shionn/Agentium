@@ -5,6 +5,7 @@ public class ChatBrowserMessage {
 	private String type;
 	private String theme;
 	private String delta;
+	private String message;
 
 	public ChatBrowserMessage(String type) {
 		this.type = type;
@@ -30,5 +31,14 @@ public class ChatBrowserMessage {
 
 	public String getDelta() {
 		return delta;
+	}
+
+	public ChatBrowserMessage message(String message) {
+		this.message = message;
+		return this;
+	}
+
+	public String getMessage() {
+		return message;
 	}
 }

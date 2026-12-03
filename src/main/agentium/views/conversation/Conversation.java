@@ -2,12 +2,16 @@ package agentium.views.conversation;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
+import org.eclipse.core.runtime.FileLocator;
+import org.eclipse.core.runtime.Path;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.browser.Browser;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Display;
+import org.osgi.framework.FrameworkUtil;
 
 import com.google.gson.Gson;
 
@@ -29,11 +33,17 @@ public class Conversation {
 				.getContextClassLoader()
 				.getResourceAsStream("META-INF/chat.html");) {
 			var html = new String(is.readAllBytes(), StandardCharsets.UTF_8);
+			html = replacePath(html);
 			view.setText(html);
-			postMessage(new ConversationMessage("setTheme").theme("dark"));
 		} catch (IOException e) {
 			view.setText(e.getMessage());
 		}
+	}
+
+	private String replacePath(String html) throws IOException {
+		URL base = FileLocator.find(FrameworkUtil.getBundle(getClass()), new Path("META-INF"));
+		String basePath = FileLocator.toFileURL(base).toString();
+		return html.replace("META-INF/", basePath);
 	}
 
 	public void postMessage(ConversationMessage message) {

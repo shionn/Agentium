@@ -16,6 +16,9 @@ public class SseReader {
 	public Sse read() throws IOException {
 		String line = reader.readLine();
 		if (line != null) {
+			if (line.isEmpty()) {
+				return read();
+			}
 			return sseEventParser.parse(line);
 		}
 		return null;

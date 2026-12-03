@@ -1,8 +1,9 @@
 package agentium.core.model;
 
 /**
- * Unité de message échangée avec l'endpoint OpenAI-compatible. Structure légère :
- * ne dépend d'aucun framework UI ni DI, donc compilable hors OSGi sans annotation processor.
+ * Unité de message échangée avec l'endpoint OpenAI-compatible. Structure légère
+ * : ne dépend d'aucun framework UI ni DI, donc compilable hors OSGi sans
+ * annotation processor. TODO revoir enterement cette classe
  */
 public class ChatMessage {
 

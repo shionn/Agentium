@@ -12,7 +12,6 @@ import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
-import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.IWorkbench;
 import org.eclipse.ui.part.ViewPart;
@@ -35,7 +34,6 @@ public class ChatView extends ViewPart {
 	private ChatService chatService;
 
 	private Composite contentComposite;
-//	private Text conversationText;
 	private Conversation conversation;
 	private Text inputField;
 	private Button sendButton;
@@ -43,10 +41,7 @@ public class ChatView extends ViewPart {
 
 	private List<ChatMessage> history = new ArrayList<>();
 	private volatile boolean working = false;
-	/** Tampon du texte IA en cours (deltas SSE concaténés) ; permet un affichage continu sans retours à la ligne vides entre chunks et un seul renvoi vers le bas. */
-	private StringBuilder iaText = new StringBuilder();
 
-	// besoin d'un constructeur sans argument, on inuject via init.
 	@Inject
 	public void init(ChatService chatService, IWorkbench workbench) {
 		this.chatService = chatService;
@@ -127,10 +122,8 @@ public class ChatView extends ViewPart {
 		String query = inputField.getText().trim();
 		if (query.isEmpty() || working) return; // une génération est déjà en cours : on ignore le clic Send
 
-		Display.getDefault().syncExec(() -> appendMessage("Utilisateur", query));
-		history.add(new ChatMessage());
-		history.get(history.size() - 1).setRole("user");
-		history.get(history.size() - 1).setContent(query);
+		conversation.postMessage(new ConversationMessage("query").message(query));
+		// TODO add top History
 		inputField.setText("");
 		sendButton.setEnabled(false);
 
@@ -139,62 +132,23 @@ public class ChatView extends ViewPart {
 				chatService.chat(query, history, this::onSse);
 			} catch (Exception ex) {
 				conversation.postMessage(new ConversationMessage("error").message(ex.getMessage()));
-				Display.getDefault().syncExec(() -> appendMessage("IA", "Erreur : " + ex.getMessage()));
-			} finally { // finalise le message IA en cours dans l'historique puis réinitialise le tampon pour le prochain chat
-				Display.getDefault().syncExec(() -> finalizeIa());
+			} finally {
+				// TODO history
 				working = false;
 			}
 		}).start();
 	}
 
 	private void stopCurrentRequest() {
-		if (!working) return; // rien à interrompre si aucune génération en cours
-		chatService.stopCurrentRequest(); // coupe le socket : la lecture SSE s'arrête, slot serveur libéré
-		try { Display.getDefault().syncExec(() -> appendMessage("IA", "Requête interrompue")); } catch (Exception ignore) {}
+		if (!working)
+			return;
+		// TODO history
+		chatService.stopCurrentRequest();
 	}
 
 	private void onSse(Sse event) {
+		// TODO history
 		conversation.handle(event);
-		/*String delta = event.contentDelta();
-		if (!delta.isEmpty()) { // concatène les tokens sans séparation (un seul message IA continu, copilot-style) ; refreshConversation() renvoie ensuite vers le bas
-			Display.getDefault().syncExec(() -> {
-				iaText.append(delta);
-				refreshConversation();
-			});
-		}*/
-	}
-
-	private void finalizeIa() { // déplace le texte IA partiels dans l'historique (message continu) puis vide le tampon pour ne pas polluer les prochains tours
-		if (iaText.length() > 0) {
-			history.add(new ChatMessage());
-			history.get(history.size() - 1).setRole("assistant");
-			history.get(history.size() - 1).setContent(iaText.toString());
-		}
-		iaText.setLength(0);
-		refreshConversation();
-		sendButton.setEnabled(true);
-	}
-
-	private void refreshConversation() { // reconstruit l'affichage depuis l'historique + tampon IA en cours, puis renvoie vers le bas (autoscroll)
-		StringBuilder sb = new StringBuilder("--- Bienvenue dans Agentium ---\n");
-		for (ChatMessage m : history) {
-			String role = "Utilisateur".equals(m.getRole()) ? "[MOI] " : ("IA".equals(m.getRole()) ? "[IA] " : "");
-			sb.append(role).append(m.getContent()).append('\n');
-		}
-		// TODO conversationText.setText(sb.toString());
-	}
-
-	private void appendMessage(String role, String text) {
-		String prefix = "";
-		if ("Utilisateur".equals(role)) {
-			prefix = "[MOI] ";
-		} else if ("Réflexion".equals(role)) {
-			prefix = "[RÉFLEXION] ";
-		} else if ("IA".equals(role)) {
-			prefix = "[IA] ";
-		}
-
-		// TODO conversationText.setText(conversationText.getText() + "\n" + prefix + text + "\n");
 	}
 
 	@Override

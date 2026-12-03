@@ -1,4 +1,11 @@
-# Convention
+# Agentium
+
+Plugin eclipse d'intagration agentique
+
+## Commands
+- `eclipseRunJavaTests projectName=<nom> usePluginTest=false errorCount=20` — execute test
+- `eclipseBuildProject` — build project
+- `eclipseReadProjectProblems` — build validation
 
 ## Règle d'or
 Si une tâche se révèle impossible sans enfreindre une autre règle, arrêtez votre traitement et exposez le problème à l'utilisateur.  
@@ -9,20 +16,15 @@ L'utilisateur a toujours raison sur les décisions de test, de code et d'exécut
 - Chemins workspace-relatifs (`/Agentium/path`) ; JAMAIS `/home/...` (interprété comme sous-dossier, structure incorrecte).
 - Layout : sources dans `src/main`, tests ET dossier à compiler dans `src/test`.
 
-## Normes de code
+## Conventions
 - **SRP** — chaque classe a une seule responsabilité.
 - **Pas de `static` non justifié** — comportement de classe (instance, singleton) ; dur à mocker, limite l'évolutivité.
-- **Indentation** — tabulations (`\t`) uniquement, jamais d'espaces. Écrire via `eclipseWriteFile`/`eclipseEditFile`, puis `Ctrl+Shift+F` : Eclipse reformate en tabs (config du dépôt l'impose).
+- **Indentation** — tabulations (`\t`) uniquement, jamais d'espaces. Écrire via `eclipseWriteFile`/`eclipseEditFile`.
 - **Pas de commentaires évidents** — ne pas commenter ce que le code dit explicitement (`// retourne toto`). Un commentaire = intention métier ou décision non triviale.
-
-## Tests unitaires — JUnit6 uniquement (pas AssertJ/Mockito)
 - Méthodes `test*` en CamelCase, classe et méthodes publiques.
 - Mockage via Fake : sous-classe qui surcharge le comportement ; jamais de reflection ni injection par réflexion.
 - Couverture de branches : chaque branche (if/else, switch, catch) testée ET assertée — au moins une méthode de test par chemin avec assertion du résultat attendu.
 
-## Build & exécution
-- Compiler UNIQUEMENT via Eclipse (`eclipseBuildProject`) ; validation = `eclipseReadProjectProblems` ("No problems"). Jamais mvn/javac.
-- Exécuter les tests : `eclipseRunJavaTests projectName=<nom> usePluginTest=false errorCount=20` (jamais de shell — classpath OSGi indisponible hors Eclipse).
 
 ## Leçons opérationnelles (Agentium) — appliquer sans re-décider
 ### Timeout intermittent `connect timed out`

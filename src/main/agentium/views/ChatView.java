@@ -1,13 +1,9 @@
 package agentium.views;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.eclipse.swt.SWT;
-import org.eclipse.swt.browser.Browser;
 import org.eclipse.swt.events.SelectionAdapter;
 import org.eclipse.swt.events.SelectionEvent;
 import org.eclipse.swt.layout.BorderData;
@@ -21,11 +17,11 @@ import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.IWorkbench;
 import org.eclipse.ui.part.ViewPart;
 
-import com.google.gson.Gson;
-
 import agentium.core.chat.ChatService;
-import agentium.core.client.stream.StreamingEvent;
+import agentium.core.client.stream.Sse;
 import agentium.core.model.ChatMessage;
+import agentium.views.conversation.Conversation;
+import agentium.views.conversation.ConversationMessage;
 import jakarta.inject.Inject;
 
 /**
@@ -40,7 +36,7 @@ public class ChatView extends ViewPart {
 
 	private Composite contentComposite;
 //	private Text conversationText;
-	private Browser conversation;
+	private Conversation conversation;
 	private Text inputField;
 	private Button sendButton;
 	private Button stopButton;
@@ -78,31 +74,7 @@ public class ChatView extends ViewPart {
 	}
 
 	private void addConversation(Composite parent) {
-		conversation = new Browser(parent, SWT.DEFAULT);
-		try (InputStream is = Thread
-				.currentThread()
-				.getContextClassLoader()
-				.getResourceAsStream("META-INF/chat.html");) {
-			var html = new String(is.readAllBytes(), StandardCharsets.UTF_8);
-			conversation.setText(html);
-			postMessage(new ChatBrowserMessage("setTheme").theme("dark"));
-		} catch (IOException e) {
-			conversation.setText(e.getMessage());
-		}
-//		conversationText = new Text(parent, SWT.WRAP | SWT.MULTI | SWT.BORDER);
-//		conversationText.setLayoutData(new BorderData(SWT.CENTER));
-//		conversationText.setText("--- Bienvenue dans Agentium ---\n");
-//		conversationText.setScrollbarsMode(SWT.SCROLL_LINE);
-//		conversationText.setEditable(false);
-	}
-
-	private void postMessage(ChatBrowserMessage message) {
-		String json = new Gson().toJson(message);
-		Display
-				.getDefault()
-				.syncExec(() -> conversation
-						.execute("window.dispatchEvent(new MessageEvent('message', {data: " + json + "}));"));
-
+		conversation = new Conversation(parent);
 	}
 
 	private void addControlPane(Composite parent) {
@@ -164,9 +136,9 @@ public class ChatView extends ViewPart {
 
 		new Thread(() -> {
 			try {
-				chatService.chat(query, history, this::appendDelta);
+				chatService.chat(query, history, this::onSse);
 			} catch (Exception ex) {
-				postMessage(new ChatBrowserMessage("error").message(ex.getMessage()));
+				conversation.postMessage(new ConversationMessage("error").message(ex.getMessage()));
 				Display.getDefault().syncExec(() -> appendMessage("IA", "Erreur : " + ex.getMessage()));
 			} finally { // finalise le message IA en cours dans l'historique puis réinitialise le tampon pour le prochain chat
 				Display.getDefault().syncExec(() -> finalizeIa());
@@ -181,9 +153,8 @@ public class ChatView extends ViewPart {
 		try { Display.getDefault().syncExec(() -> appendMessage("IA", "Requête interrompue")); } catch (Exception ignore) {}
 	}
 
-	private void appendDelta(StreamingEvent event) {
-		String delta = event.contentDelta();
-		postMessage(new ChatBrowserMessage("delta").delta(delta));
+	private void onSse(Sse event) {
+		conversation.handle(event);
 		/*String delta = event.contentDelta();
 		if (!delta.isEmpty()) { // concatène les tokens sans séparation (un seul message IA continu, copilot-style) ; refreshConversation() renvoie ensuite vers le bas
 			Display.getDefault().syncExec(() -> {

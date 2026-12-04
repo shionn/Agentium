@@ -15,6 +15,7 @@ import agentium.core.config.Settings;
 import agentium.core.mode.Mode;
 import agentium.core.model.Request;
 import agentium.core.model.Request.Message;
+import agentium.core.model.Request.TextContent;
 import jakarta.inject.Inject;
 
 /**
@@ -38,9 +39,9 @@ public class ChatService {
 
 	public void chat(String userMessage, Consumer<Sse> onDelta) throws Exception {
 		if (history.isEmpty()) {
-			history.add(new Message("system", systemPrompt(Mode.Ask)));
+			history.add(new Message("system", new TextContent(systemPrompt(Mode.Ask))));
 		}
-		history.add(new Message("user", userMessage));
+		history.add(new Message("user", new TextContent(userMessage)));
 		// TODO Tooling (history systeme)
 		Request request = builldRequest();
 
@@ -82,7 +83,7 @@ public class ChatService {
 		if (!sse.isDone()) {
 			Message message = history.get(history.size()-1);
 			if (!"assistant".equals(message.getRole())) {
-				message = new Message("assistant", "");
+				message = new Message("assistant", new TextContent(""));
 				history.addLast(message);
 			}
 			String delta = sse
@@ -99,7 +100,8 @@ public class ChatService {
 					.map(Delta::getContent)
 					.filter(Objects::nonNull)
 					.reduce("", (a, b) -> a + b);
-			message.setContent(message.getContent() + delta);
+			TextContent content = (TextContent) message.getContent().get(0);
+			content.setText(content.getText() + delta);
 			
 		}
 		delegate.accept(sse);

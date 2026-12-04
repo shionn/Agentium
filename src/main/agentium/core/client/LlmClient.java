@@ -18,6 +18,7 @@ import com.google.gson.Gson;
 import agentium.core.client.stream.Sse;
 import agentium.core.client.stream.SseReader;
 import agentium.core.config.Settings;
+import agentium.core.model.Request;
 import jakarta.inject.Inject;
 
 /**
@@ -59,36 +60,28 @@ public class LlmClient {
 	}
 
 	/** Rendu incrémental : émet chaque chunk reçu (SSE) au caller via onEvent, jusqu'à `[DONE]` ou interruption. */
-	public void stream(ChatCompletionRequest request, Consumer<Sse> onEvent) throws IOException, InterruptedException {
+	public void stream(Request request, Consumer<Sse> onEvent) throws IOException, InterruptedException {
 		String url = settings.getEndpoint().replaceAll("/+$", "") + "/v1/chat/completions";
 		HttpURLConnection conn = openConnection(url);
 		conn.setRequestMethod("POST");
 		conn.setDoOutput(true);
 		conn.setRequestProperty("Authorization", "Bearer " + settings.getApiKey());
 		conn.setRequestProperty("stream", "true");
+		conn.setRequestProperty("Connection", "close");
 
 		try {
-			byte[] bodyBytes = gson.toJson(Map.of(
-				"model", request.getModel(),
-				"messages", request.getMessages(),
-				"temperature", request.getTemperature() != null ? request.getTemperature() : 0.7,
-				"stream", true // SSE requis au corps de la requête (header HTTP non lu par le serveur) ; sinon réponse unique JSON, pas de chunks
-			)).getBytes(StandardCharsets.UTF_8);
-			streamingBody(conn, bodyBytes);
+			streamingBody(conn, gson.toJson(request).getBytes(StandardCharsets.UTF_8));
 
 			int code = conn.getResponseCode();
 			if (code != 200) throw new IOException("HTTP " + code + ": " + readErrorBody(conn));
 
-			// Connexion en cours : stopCurrentRequest() peut la couper ici (avant même la lecture).
 			currentConnection = conn;
 
 			try(BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
 				SseReader sseReader = new SseReader(reader);
 				Sse event;
 				while ((event = sseReader.read()) != null) {
-					if (!event.isDone()) {
-						onEvent.accept(event);
-					}
+					onEvent.accept(event);
 				}
 			} catch (Exception e) {
 				e.printStackTrace();

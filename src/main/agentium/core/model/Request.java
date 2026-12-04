@@ -1,4 +1,4 @@
-package agentium.core.chat;
+package agentium.core.model;
 
 import java.util.List;
 
@@ -135,10 +135,10 @@ public class Request {
 			Request req = new Request();
 			req.model = model;
 			req.messages = messages;
-			req.temperature = temperature != null ? temperature : 0.7;
+			req.temperature = temperature;
 			req.stream = stream != null ? stream : false;
-			req.maxTokens = maxTokens != null ? maxTokens : 0;
-			req.topP = topP != null ? topP : 1.0;
+			req.maxTokens = maxTokens;
+			req.topP = topP;
 			req.stop = stop;
 			return req;
 		}

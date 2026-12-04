@@ -2,18 +2,19 @@ package agentium.core.chat;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 import org.eclipse.e4.core.di.annotations.Creatable;
 
-import agentium.core.client.ChatCompletionRequest;
 import agentium.core.client.LlmClient;
 import agentium.core.client.stream.Sse;
+import agentium.core.client.stream.Sse.Choice;
+import agentium.core.client.stream.Sse.Delta;
 import agentium.core.config.Settings;
 import agentium.core.mode.Mode;
-import agentium.core.model.ChatMessage;
-import agentium.core.request.RequestAssembler;
+import agentium.core.model.Request;
+import agentium.core.model.Request.Message;
 import jakarta.inject.Inject;
 
 /**
@@ -24,10 +25,10 @@ import jakarta.inject.Inject;
 @Creatable
 public class ChatService {
 
-	private final RequestAssembler assembler = new RequestAssembler();
-
 	private Settings settings;
 	private LlmClient client;
+
+	private List<Message> history = new ArrayList<Request.Message>();
 
 	@Inject
 	public void init(LlmClient client, Settings settings) {
@@ -35,28 +36,77 @@ public class ChatService {
 		this.settings = settings;
 	}
 
-	/** Lance une génération en streaming ; chaque delta arrive via onDelta. */
-	public void chat(String userMessage, List<ChatMessage> history, Consumer<Sse> onDelta) throws Exception {
-		List<Object> messages = new ArrayList<>();
-		messages.add(Map.of("role", "system", "content", assembler.systemPrompt(Mode.Ask))); // prompt minimal : aucun contexte/skill injecté
-		for (ChatMessage m : history) {
-			if ("user".equals(m.getRole())) {
-				messages.add(Map.of("role", "user", "content", m.getContent()));
-			} else if ("assistant".equals(m.getRole())) {
-				messages.add(Map.of("role", "assistant", "content", m.getContent()));
-			} else {
-				messages.add(Map.of("role", "user", "content", m.getContent()));
-			}
+	public void chat(String userMessage, Consumer<Sse> onDelta) throws Exception {
+		if (history.isEmpty()) {
+			history.add(new Message("system", systemPrompt(Mode.Ask)));
 		}
+		history.add(new Message("user", userMessage));
+		// TODO Tooling (history systeme)
+		Request request = builldRequest();
 
-		ChatCompletionRequest request = new ChatCompletionRequest.Builder(settings.getModel())
-			.messages(messages)
-			.stream(true)
-			.build();
-		client.stream(request, onDelta); // rendu live : chaque chunk est émis dès réception (rendu token-par-token)
+		client.stream(request, sse -> onDelta(sse, onDelta));
+	}
+
+	private Request builldRequest() {
+		return Request.builder().model(settings.getModel()).messages(history).stream(true).build();
+	}
+
+	public String systemPrompt(Mode mode) {
+		StringBuilder sb = new StringBuilder();
+		switch (mode) {
+		case Ask:
+			sb
+					.append("Tu es un assistant IA de conseil technique, style Copilot.")
+					.append("\nRéponds par des explications claires et concises. Tu n'édites ni ne crées aucun fichier : tes réponses sont du conseil uniquement.")
+					.append("\nSi l'utilisateur demande une modification de code, propose la sous forme d'étapes à suivre plutôt que de les appliquer.");
+			break;
+		case Plan:
+			sb
+					.append("Tu es un planificateur systématique. Décompose la tâche en étapes ordonnées et vérifiables.")
+					.append("\nProduis ton plan comme artefact texte (objectif, liste d'étapes avec cases à cocher, critères d'acceptation).")
+					.append("\nNe modifie aucun fichier source du projet : tu ne fais qu'écrire le plan.");
+			break;
+		case Agent:
+			sb
+					.append("Tu es un développeur agent. Crée et modifie directement les fichiers du projet demandés.")
+					.append("\nUtilise les outils de création/modification de fichiers disponibles pour appliquer tes changements.")
+					.append("\nSois précis sur les chemins relatifs au workspace ; respecte les conventions du projet.");
+			break;
+		default:
+			sb.append("Assistant Agentium.");
+		}
+		return sb.toString();
+	}
+
+	public void onDelta(Sse sse, Consumer<Sse> delegate) {
+		if (!sse.isDone()) {
+			Message message = history.get(history.size()-1);
+			if (!"assistant".equals(message.getRole())) {
+				message = new Message("assistant", "");
+				history.addLast(message);
+			}
+			String delta = sse
+					.getChoices()
+					.stream()
+					.map(Choice::getDelta)
+					.map(Delta::getReasoningContent)
+					.filter(Objects::nonNull)
+					.reduce("", (a, b) -> a + b);
+			delta += sse
+					.getChoices()
+					.stream()
+					.map(Choice::getDelta)
+					.map(Delta::getContent)
+					.filter(Objects::nonNull)
+					.reduce("", (a, b) -> a + b);
+			message.setContent(message.getContent() + delta);
+			
+		}
+		delegate.accept(sse);
 	}
 
 	/** Annule la requête de génération en cours (bouton Stop : coupe le socket, garde l'historique accumulé). */
 	public void stopCurrentRequest() { client.stopCurrentRequest(); }
+
 
 }

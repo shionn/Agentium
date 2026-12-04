@@ -3,6 +3,9 @@ package agentium.core.chat;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.google.gson.Gson;
+
+import agentium.core.model.Request;
+
 import org.junit.jupiter.api.Test;
 
 /** Tests unitaires Request (T1..T6). */

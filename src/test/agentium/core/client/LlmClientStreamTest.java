@@ -35,7 +35,7 @@ public class LlmClientStreamTest {
 	private static Request buildRequest() {
 		return Request.builder()
 			.model("test-model")
-			.messages(List.of(new Request.Message("system", "test")))
+			.messages(List.of(new Request.Message("system", new Request.TextContent("test"))))
 			.stream(true)
 			.build();
 	}

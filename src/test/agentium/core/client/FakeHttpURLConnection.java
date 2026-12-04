@@ -49,7 +49,6 @@ public class FakeHttpURLConnection extends HttpURLConnection {
 	public InputStream getInputStream() throws IOException {
 		if (content == null) {
 			content = new ArrayList<>(lines).stream()
-				.takeWhile(l -> ++lineCount < maxLines)
 				.map(l -> l + "\n")
 				.reduce("", (a, b) -> a + b);
 		}

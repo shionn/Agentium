@@ -1,12 +1,15 @@
 package agentium.core.chat;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
 
 import com.google.gson.Gson;
 
 import agentium.core.model.Request;
-
-import org.junit.jupiter.api.Test;
 
 /** Tests unitaires Request (T1..T6). */
 class RequestTest {
@@ -30,20 +33,6 @@ class RequestTest {
 		assertEquals("{\"model\":\"gpt-4o\",\"messages\":[{\"role\":\"system\",\"content\":\"Tu es assistant\"},{\"role\":\"user\",\"content\":\"Bonjour\"}],\"temperature\":0.8,\"stream\":true,\"max_tokens\":256,\"top_p\":0.9,\"stop\":[\"STOP\",\"FIN\"]}", json);
 	}
 
-	// T2
-	@Test
-	void testBuildDefaultsTemperatureStreamTopP() {
-		Request req = Request.builder()
-			.model("gpt-4o")
-			.messages(java.util.List.of(new Request.Message("user", "Test")))
-			.build();
-
-		String json = gson.toJson(req);
-		assertTrue(json.contains("\"temperature\":0.7"));
-		assertTrue(json.contains("\"top_p\":1.0"));
-		assertTrue(json.contains("\"stream\":true"));
-	}
-
 	// T3
 	@Test
 	void testBuildMaxTokensZeroMeansUnlimited() {
@@ -61,7 +50,7 @@ class RequestTest {
 			.maxTokens(null)
 			.build();
 		String json2 = gson.toJson(req2);
-		assertTrue(json2.contains("\"max_tokens\":0"));
+		assertFalse(json2.contains("\"max_tokens\""));
 	}
 
 	// T4

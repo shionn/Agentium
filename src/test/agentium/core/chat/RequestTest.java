@@ -21,7 +21,7 @@ class RequestTest {
 	void testRequestSerializesToOpenAIBody() {
 		Request req = Request.builder()
 			.model("gpt-4o")
-			.messages(java.util.List.of(new Request.Message("system", "Tu es assistant"), new Request.Message("user", "Bonjour")))
+			.messages(java.util.List.of(new Request.Message("system", new Request.TextContent("Tu es assistant")), new Request.Message("user", new Request.TextContent("Bonjour"))))
 			.temperature(0.8)
 			.stream(true)
 			.maxTokens(256)
@@ -29,8 +29,8 @@ class RequestTest {
 			.stop(java.util.List.of("STOP", "FIN"))
 			.build();
 
-		String json = gson.toJson(req);
-		assertEquals("{\"model\":\"gpt-4o\",\"messages\":[{\"role\":\"system\",\"content\":\"Tu es assistant\"},{\"role\":\"user\",\"content\":\"Bonjour\"}],\"temperature\":0.8,\"stream\":true,\"max_tokens\":256,\"top_p\":0.9,\"stop\":[\"STOP\",\"FIN\"]}", json);
+		String json = gson.toJson(req).trim();
+		assertEquals("{\"model\":\"gpt-4o\",\"messages\":[{\"role\":\"system\",\"content\":[{\"text\":\"Tu es assistant\",\"type\":\"text\"}]},{\"role\":\"user\",\"content\":[{\"text\":\"Bonjour\",\"type\":\"text\"}]}],\"temperature\":0.8,\"stream\":true,\"max_tokens\":256,\"top_p\":0.9,\"stop\":[\"STOP\",\"FIN\"]}", json);
 	}
 
 	// T3
@@ -38,7 +38,7 @@ class RequestTest {
 	void testBuildMaxTokensZeroMeansUnlimited() {
 		Request req1 = Request.builder()
 			.model("gpt-4o")
-			.messages(java.util.List.of(new Request.Message("user", "Test")))
+			.messages(java.util.List.of(new Request.Message("user", new Request.TextContent("Test"))))
 			.maxTokens(0)
 			.build();
 		String json1 = gson.toJson(req1);
@@ -46,7 +46,7 @@ class RequestTest {
 
 		Request req2 = Request.builder()
 			.model("gpt-4o")
-			.messages(java.util.List.of(new Request.Message("user", "Test")))
+			.messages(java.util.List.of(new Request.Message("user", new Request.TextContent("Test"))))
 			.maxTokens(null)
 			.build();
 		String json2 = gson.toJson(req2);
@@ -58,7 +58,7 @@ class RequestTest {
 	void testStreamTrueByDefaultWhenNotSet() {
 		Request req = Request.builder()
 			.model("gpt-4o")
-			.messages(java.util.List.of(new Request.Message("user", "Test")))
+			.messages(java.util.List.of(new Request.Message("user", new Request.TextContent("Test"))))
 			.build();
 
 		String json = gson.toJson(req);
@@ -81,8 +81,8 @@ class RequestTest {
 	// T6
 	@Test
 	void testMessageSerializesRoleAndContent() {
-		Request.Message msg = new Request.Message("system", "Initialisation");
+		Request.Message msg = new Request.Message("system", new Request.TextContent("Initialisation"));
 		String json = gson.toJson(msg);
-		assertEquals("{\"role\":\"system\",\"content\":\"Initialisation\"}", json);
+		assertEquals("{\"role\":\"system\",\"content\":[{\"text\":\"Initialisation\",\"type\":\"text\"}]}", json);
 	}
 }

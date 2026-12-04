@@ -1,8 +1,5 @@
 package agentium.views;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.SelectionAdapter;
 import org.eclipse.swt.events.SelectionEvent;
@@ -12,13 +9,13 @@ import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.IWorkbench;
 import org.eclipse.ui.part.ViewPart;
 
 import agentium.core.chat.ChatService;
 import agentium.core.client.stream.Sse;
-import agentium.core.model.ChatMessage;
 import agentium.views.conversation.Conversation;
 import agentium.views.conversation.ConversationMessage;
 import jakarta.inject.Inject;
@@ -39,7 +36,6 @@ public class ChatView extends ViewPart {
 	private Button sendButton;
 	private Button stopButton;
 
-	private List<ChatMessage> history = new ArrayList<>();
 	private volatile boolean working = false;
 
 	@Inject
@@ -123,13 +119,12 @@ public class ChatView extends ViewPart {
 		if (query.isEmpty() || working) return; // une génération est déjà en cours : on ignore le clic Send
 
 		conversation.postMessage(new ConversationMessage("query").message(query));
-		// TODO add top History
 		inputField.setText("");
 		sendButton.setEnabled(false);
 
 		new Thread(() -> {
 			try {
-				chatService.chat(query, history, this::onSse);
+				chatService.chat(query, this::onSse);
 			} catch (Exception ex) {
 				conversation.postMessage(new ConversationMessage("error").message(ex.getMessage()));
 			} finally {
@@ -140,15 +135,18 @@ public class ChatView extends ViewPart {
 	}
 
 	private void stopCurrentRequest() {
-		if (!working)
-			return;
-		// TODO history
 		chatService.stopCurrentRequest();
+		working = false;
+		Display.getDefault().syncExec(() -> sendButton.setEnabled(true));
 	}
 
 	private void onSse(Sse event) {
-		// TODO history
-		conversation.handle(event);
+		if (event.isDone()) {
+			working = false;
+			Display.getDefault().syncExec(() -> sendButton.setEnabled(true));
+		} else {
+			conversation.handle(event);
+		}
 	}
 
 	@Override

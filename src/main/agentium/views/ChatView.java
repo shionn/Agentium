@@ -127,8 +127,8 @@ public class ChatView extends ViewPart {
 				chatService.chat(query, this::onSse);
 			} catch (Exception ex) {
 				conversation.postMessage(new ConversationMessage("error").message(ex.getMessage()));
+				Display.getDefault().syncExec(() -> sendButton.setEnabled(true));
 			} finally {
-				// TODO history
 				working = false;
 			}
 		}).start();

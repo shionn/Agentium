@@ -153,6 +153,15 @@ List<Object> mixed = Arrays.asList(
 );
 ```
 
+### Construction du UserMessage (Modèle llmpeon)
+Lorsqu'un utilisateur envoie un message avec des fichiers ou que le système injecte du contexte, la requête ne contient pas de pièces jointes séparées au niveau HTTP. Le Core assemble **une seule** `UserMessage` dont le contenu est une liste d'objets agrégés dans cet ordre précis :
+
+1.  **Context Inputs** : Contenu des éléments sélectionnés (ex: AGENTS.md) rendus via `.toContents()`.
+2.  **Input Text** : Le texte brut saisi par l'utilisateur.
+3.  **Attachments** : Contenu des fichiers joints, également extraits via `.toContents()` et ajoutés à la suite du texte.
+
+Cette approche garantit que toutes les informations nécessaires sont présentes dans le bloc `user` de la requête HTTP, sans dépendre du support "multipart" ou "files" spécifique du fournisseur d'API (plus robuste pour le passage entre différents modèles).
+
 ### Appel d'outil (`tool_calls`) — Champ assistant spécial
 
 Quand un assistant **appelle** un outil (avant exécution), le message contient :

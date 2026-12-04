@@ -149,14 +149,15 @@ public class Request {
 		@SerializedName("role")
 		private String role;
 		@SerializedName("content")
-		private String content;
+		private List<Content> content;
 
-		public Message() {
-		}
-
-		public Message(String role, String content) {
+		public Message(String role, List<Content> content) {
 			this.role = role;
 			this.content = content;
+		}
+
+		public Message(String role, Content content) {
+			this(role, List.of(content));
 		}
 
 		public String getRole() {
@@ -167,12 +168,48 @@ public class Request {
 			this.role = role;
 		}
 
-		public String getContent() {
+		public List<Content> getContent() {
 			return content;
 		}
 
-		public void setContent(String content) {
+		public void setContent(List<Content> content) {
 			this.content = content;
 		}
 	}
+
+	public abstract static class Content {
+		@SerializedName("type")
+		private String type;
+
+		protected Content(String type) {
+			this.type = type;
+		}
+
+		public String getType() {
+			return type;
+		}
+
+		public void setType(String type) {
+			this.type = type;
+		}
+	}
+
+	public static class TextContent extends Content {
+		@SerializedName("text")
+		private String text;
+
+		public TextContent(String text) {
+			super("text");
+			this.text = text;
+		}
+
+		public void setText(String text) {
+			this.text = text;
+		}
+
+		public String getText() {
+			return text;
+		}
+	}
+
 }

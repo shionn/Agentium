@@ -75,6 +75,7 @@ sequenceDiagram
 
 ### Points de vérification critiques**
 
+~~~
 | Étape | Vérification | Référence |
 |-------|--------------|-----------|
 | **BuildModel** | baseUrl + apiKey + modelName valides | OPEN-AI.md §1 |
@@ -83,17 +84,20 @@ sequenceDiagram
 | **Messages** | SystemMessage en premier, tool_response avec call_id | OPEN-AI.md §2 |
 | **Streaming** | PartialToolCall pour outils en temps réel | langchain4j docs |
 | **Review** | lintDocsAndTests sur docs/OPEN-AI.md + tests | Règle 5 de Jon |
+~~~
 
 # Spécification OpenAI API (langchain4j v1.23.0)
 
 ## Architecture technique
 
+~~~
 | Élément | Description |
 |---------|-------------|
 | **Library** | `dev.langchain4j.model.openaiofficial` (v1.23.0+) |
 | **Type de client** | `OpenAiOfficialResponsesStreamingChatModel` pour le streaming |
 | **Builder** | `.builder()` pattern immuable |
 | **Pattern d'exécution** | Stateless singleton, configuration par LlmConfig |
+~~~
 
 ---
 

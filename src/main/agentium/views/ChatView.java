@@ -30,11 +30,9 @@ public class ChatView extends ViewPart {
 	private IWorkbench workbench;
 	private ChatService chatService;
 
-	private Composite contentComposite;
 	private Conversation conversation;
 	private Text inputField;
 	private Button sendButton;
-	private Button stopButton;
 
 	private volatile boolean working = false;
 
@@ -46,22 +44,11 @@ public class ChatView extends ViewPart {
 
 	@Override
 	public void createPartControl(Composite parent) {
-		contentComposite = new Composite(parent, 0); // SWT.NONE is 0
+		Composite contentComposite = new Composite(parent, 0); // SWT.NONE is 0
 		contentComposite.setLayout(new BorderLayout());
 
 		addConversation(contentComposite);
 		addControlPane(contentComposite);
-
-		wireSendButton();
-	}
-
-	private void wireSendButton() {
-		sendButton.addSelectionListener(new SelectionAdapter() {
-			@Override public void widgetSelected(SelectionEvent e) { runChat(); }
-		});
-		stopButton.addSelectionListener(new SelectionAdapter() {
-			@Override public void widgetSelected(SelectionEvent e) { stopCurrentRequest(); }
-		});
 	}
 
 	private void addConversation(Composite parent) {
@@ -89,8 +76,20 @@ public class ChatView extends ViewPart {
 
 		sendButton = new Button(inputButtonPane, SWT.PUSH);
 		sendButton.setText(Icons.PLAY);
-		stopButton = new Button(inputButtonPane, SWT.PUSH);
+		sendButton.addSelectionListener(new SelectionAdapter() {
+			@Override
+			public void widgetSelected(SelectionEvent e) {
+				runChat();
+			}
+		});
+		Button stopButton = new Button(inputButtonPane, SWT.PUSH);
 		stopButton.setText(Icons.STOP);
+		stopButton.addSelectionListener(new SelectionAdapter() {
+			@Override
+			public void widgetSelected(SelectionEvent e) {
+				stopCurrentRequest();
+			}
+		});
 	}
 
 	private void addButtonsPane(Composite parent) {
@@ -105,7 +104,7 @@ public class ChatView extends ViewPart {
 		model.setItems("Model 1", "Model 2");
 
 		Button btnNew = new Button(buttonsPane, SWT.PUSH);
-		btnNew.setText("Nouveau Chat");
+		btnNew.setText(Icons.WASTEBASKET);
 
 		Button btnCompress = new Button(buttonsPane, SWT.PUSH);
 		btnCompress.setText("Compresser");
@@ -116,7 +115,8 @@ public class ChatView extends ViewPart {
 
 	private void runChat() {
 		String query = inputField.getText().trim();
-		if (query.isEmpty() || working) return; // une génération est déjà en cours : on ignore le clic Send
+		if (query.isEmpty() || working)
+			return;
 
 		conversation.postMessage(new ConversationMessage("query").message(query));
 		inputField.setText("");
@@ -127,26 +127,28 @@ public class ChatView extends ViewPart {
 				chatService.chat(query, this::onSse);
 			} catch (Exception ex) {
 				conversation.postMessage(new ConversationMessage("error").message(ex.getMessage()));
-				Display.getDefault().syncExec(() -> sendButton.setEnabled(true));
 			} finally {
-				working = false;
+				onEndWorking();
 			}
 		}).start();
 	}
 
 	private void stopCurrentRequest() {
 		chatService.stopCurrentRequest();
-		working = false;
-		Display.getDefault().syncExec(() -> sendButton.setEnabled(true));
+		onEndWorking();
 	}
 
 	private void onSse(Sse event) {
 		if (event.isDone()) {
-			working = false;
-			Display.getDefault().syncExec(() -> sendButton.setEnabled(true));
+			onEndWorking();
 		} else {
 			conversation.handle(event);
 		}
+	}
+
+	private void onEndWorking() {
+		working = false;
+		Display.getDefault().syncExec(() -> sendButton.setEnabled(true));
 	}
 
 	@Override

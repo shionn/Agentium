@@ -723,3 +723,189 @@ OpenAI       → langchain4j
 }
 → ToolResponseMessage.from("call_...", output)
 ```
+
+---
+
+## 🔁 Flux complet des requêtes d'outils vers l'IA
+
+### Cycle de vie d'une requête d'outil dans Agentium
+
+```mermaid
+sequenceDiagram
+    participant User as Utilisateur
+    participant Agent as Dev/Plan/Jon<br/>(AiAgent)
+    participant Memory as ThreadSafeMemory
+    participant ToolService as ToolService
+    participant LLM as AI Model (o1/gpt-4o)
+    participant UI as ChatView
+    
+    Note over User: 1. Utilisateur pose une question
+    User->>Agent: "Quel est le SRP ?"
+    
+    Agent->>Memory: add(UserMessage("Quel est le SRP ?"))
+    
+    Loop Chaque tour
+        Memory->>ToolService: addMemoryTo(messages)
+        ToolService->>LLM: ChatRequest<br/>(messages + tools)
+        
+        alt LLM choisit un outil
+            LLM-->>ToolService: AiMessage avec tool_calls
+            ToolService->>ToolService: execute(toolRequest)
+            
+            alt Outil MCP
+                ToolService->>McpService: executeTool()
+                McpService-->>ToolService: Résultat
+            else Outil built-in (eclipseReadFile, etc.)
+                ToolService->>BuiltInTool: run()
+                BuiltInTool-->>ToolService: Résultat
+            end
+            
+            ToolService->>Memory: addResult(AiMessage + ToolResponseMessage)
+        else LLM répond en texte
+            LLM-->>ToolService: AiMessage(text)
+            ToolService->>Memory: addResult(AiMessage)
+            break
+        end
+        
+    end
+    
+    Note over UI: 2. Historique complet rendu dans chat
+    Memory->>UI: forEach(m -> appendMessage())
+```
+
+### Points clés : TOUT est renvoyé à l'IA
+
+#### ✅ Messages utilisateurs
+- **Ajoutés** → `ThreadSafeMemory.add(UserMessage, ...)`
+- **Sérialisés** → JSON via `ChatMessageSerializer.messageToJson()`
+- **Inclus dans le prochain cycle** → `req.getMemory().addMemoryTo(messages)`
+
+#### ✅ Réponses textuelles de l'IA  
+- **Ajoutées** → `ThreadSafeMemory.addResult(AiMessage, ...)`
+- **Sérialisées** → JSON avec `thinking` et `text` fields
+- **Inclus dans le prochain cycle** → réinjectées au LLM
+
+#### ✅ Requiêtes d'outils (tool_calls) ← NOUVEAU
+- **Déclenchées** → `AiMessage.toolExecutionRequests()` non-vide
+- **Sérialisées** → JSON avec field `tool_execution_requests`:
+  ```json
+  {
+    "role": "assistant",
+    "content": null,
+    "tool_execution_requests": [
+      {
+        "id": "call_abc123",
+        "name": "eclipseReadFile",
+        "arguments": {"filePath": "/Agentium/src/..."}
+      }
+    ]
+  }
+  ```
+- **Inclus dans le prochain cycle** → la LISTE COMPLÈTE des messages (incluant tool_calls) est passée à `ChatRequest.builder().messages(...)`
+
+#### ✅ Résultats d'outils
+- **Exécutés** → `ToolService.execute(toolRequest, ...)`
+- **Ajoutés** → `ThreadSafeMemory.addResult(ToolResponseMessage, ...)`
+- **Sérialisés** → JSON field `tool_response` avec `content` et `tool_call_id`
+- **Inclus dans le prochain cycle** → réinjectées au LLM pour réponse finale
+
+### Exemple complet de flux (JSON)
+
+```java
+// Tour 1: Utilisateur demande
+Memory.add(UserMessage("Quel est le SRP ?"))
+
+// Tour 2: LLM choisit un outil
+ChatRequest messages = [
+    SystemMessage("Tu es un assistant Java..."),
+    UserMessage("Quel est le SRP ?"),
+    AiMessage("Je vais lire AGENTS.md", 
+        toolCalls=[{"id":"call_1","name":"eclipseReadFile", 
+                   "args":{"path":"/Agentium/AGENTS.md"}}])
+]
+// Note: L'outil n'a pas encore été exécuté ici
+
+// Tour 3: Agentium exécute l'outil et renvoie le résultat au LLM
+ChatRequest messages = [
+    SystemMessage("Tu es un assistant Java..."),
+    UserMessage("Quel est le SRP ?"),
+    AiMessage("Je vais lire AGENTS.md", toolCalls=[...]),  // ← REQUEST
+    ToolResponseMessage("call_1", "// contenu du fichier AGENTS.md...")  // ← RESULT
+]
+// Note: L'IA voit les REQUESTs ET les RESULTS dans le même message
+
+// Tour 4: LLM répond avec la réponse finale
+ChatRequest messages = [
+    SystemMessage("Tu es un assistant Java..."),
+    UserMessage("Quel est le SRP ?"),
+    AiMessage("Je vais lire AGENTS.md", toolCalls=[...]),  // ← REQUEST (tour 2)
+    ToolResponseMessage("call_1", "// contenu du fichier..."),  // ← RESULT (tour 3)
+    AiMessage("Le SRP est : Single Responsibility Principle...")  // ← FINAL ANSWER
+]
+```
+
+### Implémentation critique
+
+#### Sérialisation complète (ChatMessageSerializer)
+
+```java
+// Dans FileAgentHistoryStore.toJsonl()
+ChatMessageSerializer.messageToJson(aiMessageWithToolCalls)
+// → Retourne ENTIER le message JSON avec tool_execution_requests field
+
+// Exemple de sortie :
+{
+  "role": "assistant",
+  "content": null,
+  "tool_execution_requests": [
+    {
+      "id": "call_eclipse_456",
+      "name": "eclipseReadFile",
+      "arguments": {"filePath": "/Agentium/AGENTS.md"}
+    }
+  ]
+}
+```
+
+#### Réinjection dans le cycle suivant (ToolService.executeLoop)
+
+```java
+// Ligne 172-173 ToolService.java
+var messages = new ArrayList<>(toOneSystemMessage(req.staticMessages));
+req.getMemory().addMemoryTo(messages); // ← TODOE mémoire COMPLETE incluse
+
+// Ligne 184-185
+response = req.call(builder.build());
+
+// Le prochain cycle reprenra les messages actuels + nouveaux résultats
+```
+
+#### Mémoire comme source de vérité unique
+
+```java
+// ThreadSafeMemory.java — addMemoryTo()
+public synchronized void addMemoryTo(Collection<ChatMessage> list) {
+    list.addAll(memory);  // ← Ajoute TOUS les messages stockés :
+                          //   - UserMessages (utilisateurs)
+                          //   - AiMessages avec tool_calls (requêtes d'outils)
+                          //   - ToolResponseMessages (résultats d'outils)
+                          //   - Autres assistant text responses
+}
+```
+
+### Pourquoi c'est important
+
+1. **Pas de perte d'information** : L'IA voit TOUS les appels d'outils précédents, pas seulement les résultats
+2. **Contexte complet pour le reasoning** : L'IA peut analyser ses propres requêtes d'outils (ex: détecter une boucle infinie)
+3. **Débogage facilité** : On voit dans l'historique complet ce que l'IA a demandé vs ce qu'elle a reçu
+4. **Support des outils récurrents** : Si l'IA demande un outil multiple fois, toutes les instances sont gardées
+
+### Erreurs à éviter ❌
+
+```java
+// ❌ Mauvais: Ajouter seulement le résultat sans la request
+memory.add(ToolResponseMessage.from(...))  // → L'IA perd le contexte de SA requête
+
+// ✅ Bon: Le framework fait ça automatiquement via addResult()
+memory.addResult(response)  // → Ajoute AiMessage + ToolResponseMessages ensemble
+```

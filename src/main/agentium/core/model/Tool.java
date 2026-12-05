@@ -85,16 +85,82 @@ public class Tool {
 			private String type;
 
 			@SerializedName("properties")
-			private Map<String, Object> properties;
+			private Map<String, Parameter> properties;
 
 			@SerializedName("required")
 			private List<String> required;
 
-			public Parameters(Map<String, Object> properties) {
+			public Parameters(Map<String, Parameter> properties) {
 				this.type = "object";
 				this.properties = properties;
 				this.required = new ArrayList<>(properties.keySet());
 			}
+
+			public static class Parameter {
+				@SerializedName("type")
+				private String type;
+				@SerializedName("description")
+				private String description;
+				@SerializedName("pattern")
+				private String pattern;
+
+				public static Builder builder() {
+					return new Builder();
+				}
+
+				public void setType(String type) {
+					this.type = type;
+				}
+
+				public String getType() {
+					return type;
+				}
+
+				public void setDescription(String description) {
+					this.description = description;
+				}
+
+				public String getDescription() {
+					return description;
+				}
+
+				public void setPattern(String pattern) {
+					this.pattern = pattern;
+				}
+
+				public String getPattern() {
+					return pattern;
+				}
+
+				public static class Builder {
+					private Parameter parameter = new Parameter();
+
+					public Builder type(String type) {
+						parameter.type = type;
+						return this;
+					}
+
+					public Builder string() {
+						return type("string");
+					}
+
+					public Builder description(String description) {
+						parameter.description = description;
+						return this;
+					}
+
+					public Builder pattern(String pattern) {
+						parameter.pattern = pattern;
+						return this;
+					}
+
+					public Parameter build() {
+						return parameter;
+					}
+				}
+
+			}
+
 		}
 
 	}

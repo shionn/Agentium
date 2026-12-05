@@ -1,0 +1,27 @@
+{
+	"choices": [
+		{
+			"finish_reason": "tool_calls",
+			"index": 0,
+			"delta": {}
+		}
+	],
+	"created": 1796506501,
+	"id": "chatcmpl-XdUUHUZh7clgp34BtOJ3Pblgrr2D1Prg",
+	"model": "Nemotron-3.5-Bolt-E4B-Q8",
+	"system_fingerprint": "b13004-a105b1924",
+	"object": "chat.completion.chunk",
+	"timings": {
+		"cache_n": 0,
+		"prompt_n": 186,
+		"prompt_ms": 141.88,
+		"prompt_per_token_ms": 0.7627956989247312,
+		"prompt_per_second": 1310.9670143783478,
+		"predicted_n": 97,
+		"predicted_ms": 695.749,
+		"predicted_per_token_ms": 7.247385416666667,
+		"predicted_per_second": 137.98079479812404,
+		"draft_n": 182,
+		"draft_n_accepted": 70
+	}
+}

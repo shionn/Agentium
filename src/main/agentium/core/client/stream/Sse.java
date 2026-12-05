@@ -19,9 +19,6 @@ public class Sse {
 	@SerializedName("choices")
 	private List<Choice> choices;
 
-	@SerializedName("finish_reason")
-	private String finishReason;
-
 	private boolean done;
 
 	public String getId() {
@@ -40,38 +37,12 @@ public class Sse {
 		this.choices = choices;
 	}
 
-	public String getFinishReason() {
-		return finishReason;
-	}
-
-	public void setFinishReason(String finishReason) {
-		this.finishReason = finishReason;
-	}
-
 	public void setDone(boolean done) {
 		this.done = done;
 	}
 
 	public boolean isDone() {
 		return done;
-	}
-
-	/**
-	 * Concaténation du contenu et du raisonnement pour le rendu final.
-	 * Retourne reasoning_content + content si présents.
-	 */
-	public String renderedText() {
-		StringBuilder sb = new StringBuilder();
-		if (choices != null && !choices.isEmpty()) {
-			Sse.Delta delta = choices.get(0).getDelta();
-			if (delta.getReasoningContent() != null) {
-				sb.append(delta.getReasoningContent());
-			}
-			if (delta.getContent() != null) {
-				sb.append(delta.getContent());
-			}
-		}
-		return sb.toString();
 	}
 
 	/**
@@ -101,36 +72,97 @@ public class Sse {
 			this.finishReason = finishReason;
 		}
 
-	}
+		public static class Delta {
 
-	/**
-	 * Delta de contenu pour le streaming incrémental. Peut contenir `content`
-	 * (réponse) et/ou `reasoning_content` (raisonnement).
-	 */
-	public static class Delta {
+			@SerializedName("content")
+			private String content;
 
-		@SerializedName("content")
-		private String content;
+			@SerializedName("reasoning_content")
+			private String reasoningContent;
 
-		@SerializedName("reasoning_content")
-		private String reasoningContent;
+			@SerializedName("tool_calls")
+			private List<ToolCall> toolCalls;
 
-		public String getContent() {
-			return content;
+			public String getContent() {
+				return content;
+			}
+
+			public void setContent(String content) {
+				this.content = content;
+			}
+
+			public String getReasoningContent() {
+				return reasoningContent;
+			}
+
+			public void setReasoningContent(String reasoningContent) {
+				this.reasoningContent = reasoningContent;
+			}
+
+			public List<ToolCall> getToolCalls() {
+				return toolCalls;
+			}
+
+			public void setToolCalls(List<ToolCall> toolCalls) {
+				this.toolCalls = toolCalls;
+			}
+
+			public static class ToolCall {
+				@SerializedName("id")
+				private String id;
+				@SerializedName("type")
+				private String type;
+				@SerializedName("function")
+				private Function function;
+
+				public String getId() {
+					return id;
+				}
+
+				public void setId(String id) {
+					this.id = id;
+				}
+
+				public String getType() {
+					return type;
+				}
+
+				public void setType(String type) {
+					this.type = type;
+				}
+
+				public Function getFunction() {
+					return function;
+				}
+
+				public void setFunction(Function function) {
+					this.function = function;
+				}
+
+				public static class Function {
+					@SerializedName("name")
+					private String name;
+					@SerializedName("arguments")
+					private String arguments;
+
+					public String getName() {
+						return name;
+					}
+
+					public void setName(String name) {
+						this.name = name;
+					}
+
+					public String getArguments() {
+						return arguments;
+					}
+
+					public void setArguments(String arguments) {
+						this.arguments = arguments;
+					}
+				}
+			}
 		}
-
-		public void setContent(String content) {
-			this.content = content;
-		}
-
-		public String getReasoningContent() {
-			return reasoningContent;
-		}
-
-		public void setReasoningContent(String reasoningContent) {
-			this.reasoningContent = reasoningContent;
-		}
-
 	}
 
 }

@@ -9,7 +9,6 @@ import org.eclipse.e4.core.di.annotations.Creatable;
 import agentium.core.client.LlmClient;
 import agentium.core.client.stream.Sse;
 import agentium.core.config.Settings;
-import agentium.core.model.History;
 import agentium.core.model.builder.RequestBuilder;
 import jakarta.inject.Inject;
 

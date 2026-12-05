@@ -10,14 +10,21 @@ public class Message {
 	private String role;
 	@SerializedName("content")
 	private List<Content> content;
+	@SerializedName("tool_execution_requests")
+	private List<ToolExecutionRequest> toolExecutionRequests;
 
-	public Message(String role, List<Content> content) {
+	public Message(String role, List<Content> content, List<ToolExecutionRequest> toolExecutionRequests) {
 		this.role = role;
 		this.content = content;
+		this.toolExecutionRequests = toolExecutionRequests;
 	}
 
 	public Message(String role, Content content) {
-		this(role, List.of(content));
+		this(role, List.of(content), null);
+	}
+
+	public Message(String role, ToolExecutionRequest toolExecutionRequests) {
+		this(role, null, List.of(toolExecutionRequests));
 	}
 
 	public String getRole() {
@@ -35,4 +42,9 @@ public class Message {
 	public void setContent(List<Content> content) {
 		this.content = content;
 	}
+
+	public List<ToolExecutionRequest> getToolExecutionRequests() {
+		return toolExecutionRequests;
+	}
+
 }

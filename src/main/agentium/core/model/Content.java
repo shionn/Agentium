@@ -18,6 +18,8 @@ public abstract class Content {
 		this.type = type;
 	}
 
+	public abstract void append(String value);
+
 	public static class TextContent extends Content {
 		@SerializedName("text")
 		private String text;
@@ -33,6 +35,11 @@ public abstract class Content {
 
 		public String getText() {
 			return text;
+		}
+
+		@Override
+		public void append(String value) {
+			this.text += value;
 		}
 	}
 

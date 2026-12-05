@@ -1,4 +1,4 @@
-
+function
 ---
 
 ## 📋 Résumé des valeurs raisonn**`reasoningEffort`**
@@ -26,11 +26,13 @@ if (effort != null) {
 
 ### Valeurs possibles pour `reasoningSummary`**
 
+~~~
 | Valeur | Description | Exemple de sortie |
 |--------|-------------|------------------|
 | (null/omise) | Désactivé | Le reasoning n'est pas retourné |
 | `detailed` | Détails complets dans la réponse | `"I'm thinking: Let me analyze the Java code..."` |
 | `concise` | Résumé succinct | "Analyse terminée" |
+~~~
 
 **Note**: langchain4j mappe automatiquement les valeurs via `ReasoningEffort.Known` et `Reasoning.Summary`.
 
@@ -132,12 +134,14 @@ OpenAiOfficialResponsesChatRequestParameters.builder()
 
 ### Champ `role` — Domaines de valeurs (exhaustif)**
 
+~~~
 | Valeur | Description | langchain4j Class | Position typique |
 |--------|-------------|-------------------|------------------|
 | `system` | Instructions système, contexte global | `SystemMessage.from(...)` | **En premier**, avant tout dialogue |
 | `user` | Message utilisateur final (texte, images, fichiers) | `UserMessage.from(...)` | Après system/assistant/tool_response |
 | `assistant` | Réponse de l'assistant (texte ou appel d'outil) | `AssistantMessage.from(...)` | Après user/system |
 | `tool` | Résultat retourné par un outil exécuté | `ToolResponseMessage.from(name, result)` | **Après** assistant/tool_call |
+~~~
 
 ### Champ `content` — Types de contenu
 
@@ -294,47 +298,58 @@ Quand un assistant **appelle** un outil (avant exécution), le message contient 
 
 ### Types de `type` (exhaustif)**
 
+~~~
 | Valeur | Description | langchain4j support | Agentium |
 |--------|-------------|---------------------|----------|
 | `function` | Fonction utilisateur définie par le client | ✅ Oui | ✅ Implémenté |
 | `code_interpreter` | Exécution de code Python (DALL-E 3 uniquement) | ⚠️ Partial (langchain4j ne l'implmente pas) | ❌ Non implémenté |
+~~~
 
 ### Structure `function` — Sous-champs obligatoires**
 
+~~~
 | Champ | Type | Obligation | Description | Exemples valides |
 |-------|------|------------|-------------|------------------|
 | `name` | string | ✅ **Obligatoire** | Nom de la fonction (sans espaces, snake_case recommandé pour éviter les échappements) | `readFile`, `executeCommand`, `getWeather` |
 | `description` | string | ✅ **Obligatoire** | Description claire du but de l'outil. L'AI utilise cette description pour décider quand l'appeler. | "Lit un fichier Java du projet et renvoie son contenu", "Exécute une commande shell avec confirmation" |
+~~~
 
 ### Structure `function.parameters` — Objet JSON Schema (OpenAPI 3.0)**
 
+~~~
 | Champ | Type | Obligation | Description |
 |-------|------|------------|-------------|
 | `type` | string | ✅ Obligatoire | Toujours `"object"` pour les paramètres d'outil |
 | `properties` | object/map | ✅ Obligatoire | Map: `{ "nom_paramètre": { "schema": {...}, "description": "..." } }` |
 | `required` | array<string> | ⚠️ Optionnel (si absent = tous optionnels) | Liste des paramètres obligatoires. Ex: `["path", "maxTokens"]` |
 | `additionalProperties` | boolean | ⚠️ Optionnel | `false` = strict (rejet de champs non définis). `true` ou omis = permissif |
+~~~
 
 ### Types valides pour les propriétés des paramètres**
 
 #### 1. Champs scalaires simples
 
+~~~
 | Type | Description | Exemple complet avec contraintes |
 |------|-------------|----------------------------------|
 | `string` | Texte simple (texte, URL, chemin) | ```{"type":"string","description":"Chemin du fichier","minLength":3,"maxLength":500,"pattern":"^\\p{JavaLetter}+"}``` |
 | `integer` | Nombre entier | ```{"type":"integer","description":"Nombre de tokens","minimum":0,"maximum":4096}``` |
 | `number` | Float/double | ```{"type":"number","description":"Progrès (0-1)","minimum":0,"maximum":1}``` |
 | `boolean` | Booléen | ```{"type":"boolean","description":"Activer le mode debug"}``` |
+~~~
 
 #### 2. Champs complexes
 
+~~~
 | Type | Description | Exemple complet |
 |------|-------------|-----------------|
 | `array` | Tableau d'éléments | ```{"type":"array","description":"Liste de tags","items":{"type":"string"},"minItems":1,"maxItems":10}``` |
 | `object` | Objet imbriqué (n'importe quel schéma) | ```{"type":"object","properties":{"config":{"type":"object","properties":{"debug":{"type":"boolean"}}}}}``` |
+~~~
 
 ### Contraintes optionnelles par type**
 
+~~~
 | Type | Contraintes supportées | Exemple |
 |------|------------------------|---------|
 | string | `minLength`, `maxLength`, `pattern` (regex ECMAScript/Java) | `"minLength": 3`, `"pattern": "^[a-zA-Z0-9_]+$"` |
@@ -342,6 +357,7 @@ Quand un assistant **appelle** un outil (avant exécution), le message contient 
 | number | `exclusiveMinimum`, `exclusiveMaximum` (strict), `minimum`, `maximum` | `{ "exclusiveMinimum": 0.5, "maximum": 1.0 }` |
 | array | `items` (schéma par élément), `minItems`, `maxItems`, `uniqueItems` | `{"items":{"type":"string"},"minItems":3}` |
 | object | `properties`, `required`, `additionalProperties` | `"required":["name"]` |
+~~~
 
 ### Exemples concrets d'outils pour Agentium**
 
@@ -572,6 +588,7 @@ ChatRequest request = ChatRequest.builder()
 
 ### Erreurs courantes de construction d'outils**
 
+~~~
 | Cause | Message d'erreur | Solution |
 |-------|------------------|----------|
 | `name` contient des espaces | `"Function name cannot contain spaces"` | Utilisez `_` au lieu d'espace (snake_case) |
@@ -579,6 +596,7 @@ ChatRequest request = ChatRequest.builder()
 | Missing `required` field | `"Missing required field 'path' in tool readFile"` | Ajoutez `"required": ["path"]` |
 | Paramètre manquant à l'exécution | `"Parameter 'path' is required but not provided"` | L'AI a oublié de remplir un paramètre obligatoire |
 | JSON malformé dans `arguments` | `"Failed to parse arguments: ..."` | Assurez-vous que le JSON est bien encodé (ex: `{"a":"b"}`, pas `{a:b}`) |
+~~~
 
 
 ---
@@ -594,10 +612,12 @@ Content-Type: application/json
 
 ### Headers langchain4j ajoute automatiquement
 
+~~~
 | Header | Format | Description |
 |--------|--------|-------------|
 | `Authorization` | Bearer {apiKey} | Clé API fournie par le client |
 | `User-Agent` | "langchain4j-java/1.23.0" | Identifiant de la bibliothèque cliente |
+~~~
 
 ### Headers personnalisés (optionnels)
 
@@ -680,6 +700,7 @@ ChatRequest request = ChatRequest.builder()
 
 ### Erreurs HTTP codes
 
+~~~
 | Code | Cause probable | Message typique |
 |------|----------------|-----------------|
 | 401 | Clé API invalide ou absente | "Invalid authorization code" |
@@ -687,6 +708,7 @@ ChatRequest request = ChatRequest.builder()
 | 429 | Trop d'appels rapides | "Too many requests" |
 | 500 | Erreur serveur OpenAI | "Internal server error" |
 | 400 | Paramètres invalides | "Invalid message format" / "Missing required field" |
+~~~
 
 ### Validation côté client (avant envoi)
 
@@ -702,6 +724,7 @@ ChatRequest request = ChatRequest.builder()
 
 ## 7️⃣ Références langchain4j
 
+~~~
 | Élément | Package | Description |
 |---------|---------|-------------|
 | Client streaming | `dev.langchain4j.model.openaiofficial.OpenAiOfficialResponsesStreamingChatModel` | Streaming temps réel |
@@ -709,6 +732,7 @@ ChatRequest request = ChatRequest.builder()
 | Chat request | `dev.langchain4j.model.chat.request.ChatRequest.Builder` | Construction générique |
 | Rôles messages | `SystemMessage`, `UserMessage`, `AssistantMessage` | Encapsulation par rôle |
 | Outils | `dev.langchain4j.agent.tool.ToolSpecification` | Définition de fonctions |
+~~~
 
 ---
 

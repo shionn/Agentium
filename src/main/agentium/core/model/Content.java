@@ -1,0 +1,39 @@
+package agentium.core.model;
+
+import com.google.gson.annotations.SerializedName;
+
+public abstract class Content {
+	@SerializedName("type")
+	private String type;
+
+	protected Content(String type) {
+		this.type = type;
+	}
+
+	public String getType() {
+		return type;
+	}
+
+	public void setType(String type) {
+		this.type = type;
+	}
+
+	public static class TextContent extends Content {
+		@SerializedName("text")
+		private String text;
+
+		public TextContent(String text) {
+			super("text");
+			this.text = text;
+		}
+
+		public void setText(String text) {
+			this.text = text;
+		}
+
+		public String getText() {
+			return text;
+		}
+	}
+
+}

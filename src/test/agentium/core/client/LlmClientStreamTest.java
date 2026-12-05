@@ -11,6 +11,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import agentium.core.client.stream.Sse;
+import agentium.core.model.Message;
 import agentium.core.model.Request;
 
 public class LlmClientStreamTest {
@@ -35,7 +36,7 @@ public class LlmClientStreamTest {
 	private static Request buildRequest() {
 		return Request.builder()
 			.model("test-model")
-			.messages(List.of(new Request.Message("system", new Request.TextContent("test"))))
+			.messages(List.of(new Message("system", new Request.TextContent("test"))))
 			.stream(true)
 			.build();
 	}

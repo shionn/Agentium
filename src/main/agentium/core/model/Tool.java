@@ -1,9 +1,14 @@
 package agentium.core.model;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
 import com.google.gson.annotations.SerializedName;
 
 /** OpenAI tool wrapper — type + function metadata. */
 public class Tool {
+
 	@SerializedName("type")
 	private String type;
 
@@ -40,9 +45,9 @@ public class Tool {
 		private String description;
 
 		@SerializedName("parameters")
-		private Object parameters;
+		private Parameters parameters;
 
-		public Function(String name, String description, Object parameters) {
+		public Function(String name, String description, Parameters parameters) {
 			this.name = name;
 			this.description = description;
 			this.parameters = parameters;
@@ -67,12 +72,30 @@ public class Tool {
 			this.description = description;
 		}
 
-		public Object getParameters() {
+		public Parameters getParameters() {
 			return parameters;
 		}
 
-		public void setParameters(Object parameters) {
+		public void setParameters(Parameters parameters) {
 			this.parameters = parameters;
 		}
+
+		public static class Parameters {
+			@SerializedName("type")
+			private String type;
+
+			@SerializedName("properties")
+			private Map<String, Object> properties;
+
+			@SerializedName("required")
+			private List<String> required;
+
+			public Parameters(Map<String, Object> properties) {
+				this.type = "object";
+				this.properties = properties;
+				this.required = new ArrayList<>(properties.keySet());
+			}
+		}
+
 	}
 }

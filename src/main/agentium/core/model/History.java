@@ -10,8 +10,10 @@ import agentium.core.client.stream.Sse;
 import agentium.core.client.stream.Sse.Choice;
 import agentium.core.client.stream.Sse.Delta;
 import agentium.core.model.Content.TextContent;
+import jakarta.inject.Singleton;
 
 @Creatable
+@Singleton
 public class History {
 	private List<Message> history = new ArrayList<Message>();
 

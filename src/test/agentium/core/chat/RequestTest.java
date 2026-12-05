@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import com.google.gson.Gson;
 
+import agentium.core.model.Content.TextContent;
 import agentium.core.model.Message;
 import agentium.core.model.Request;
 import agentium.core.model.Tool;
@@ -21,36 +22,43 @@ class RequestTest {
 	// T1
 	@Test
 	void testRequestSerializesToOpenAIBody() {
-		Request req = Request.builder()
-			.model("gpt-4o")
-			.messages(java.util.List.of(new Message("system", new Request.TextContent("Tu es assistant")), new Message("user", new Request.TextContent("Bonjour"))))
-			.temperature(0.8)
-			.stream(true)
-			.maxTokens(256)
-			.topP(0.9)
-			.stop(java.util.List.of("STOP", "FIN"))
-			.build();
+		Request req = Request
+				.builder()
+				.model("gpt-4o")
+				.messages(java.util.List
+						.of(new Message("system", new TextContent("Tu es assistant")),
+								new Message("user", new TextContent("Bonjour"))))
+				.temperature(0.8)
+				.stream(true)
+				.maxTokens(256)
+				.topP(0.9)
+				.stop(java.util.List.of("STOP", "FIN"))
+				.build();
 
 		String json = gson.toJson(req).trim();
-		assertEquals("{\"model\":\"gpt-4o\",\"messages\":[{\"role\":\"system\",\"content\":[{\"text\":\"Tu es assistant\",\"type\":\"text\"}]},{\"role\":\"user\",\"content\":[{\"text\":\"Bonjour\",\"type\":\"text\"}]}],\"temperature\":0.8,\"stream\":true,\"max_tokens\":256,\"top_p\":0.9,\"stop\":[\"STOP\",\"FIN\"]}", json);
+		assertEquals(
+				"{\"model\":\"gpt-4o\",\"messages\":[{\"role\":\"system\",\"content\":[{\"text\":\"Tu es assistant\",\"type\":\"text\"}]},{\"role\":\"user\",\"content\":[{\"text\":\"Bonjour\",\"type\":\"text\"}]}],\"temperature\":0.8,\"stream\":true,\"max_tokens\":256,\"top_p\":0.9,\"stop\":[\"STOP\",\"FIN\"]}",
+				json);
 	}
 
 	// T3
 	@Test
 	void testBuildMaxTokensZeroMeansUnlimited() {
-		Request req1 = Request.builder()
-			.model("gpt-4o")
-			.messages(java.util.List.of(new Message("user", new Request.TextContent("Test"))))
-			.maxTokens(0)
-			.build();
+		Request req1 = Request
+				.builder()
+				.model("gpt-4o")
+				.messages(java.util.List.of(new Message("user", new TextContent("Test"))))
+				.maxTokens(0)
+				.build();
 		String json1 = gson.toJson(req1);
 		assertTrue(json1.contains("\"max_tokens\":0"));
 
-		Request req2 = Request.builder()
-			.model("gpt-4o")
-			.messages(java.util.List.of(new Message("user", new Request.TextContent("Test"))))
-			.maxTokens(null)
-			.build();
+		Request req2 = Request
+				.builder()
+				.model("gpt-4o")
+				.messages(java.util.List.of(new Message("user", new TextContent("Test"))))
+				.maxTokens(null)
+				.build();
 		String json2 = gson.toJson(req2);
 		assertFalse(json2.contains("\"max_tokens\""));
 	}
@@ -58,10 +66,11 @@ class RequestTest {
 	// T4
 	@Test
 	void testStreamTrueByDefaultWhenNotSet() {
-		Request req = Request.builder()
-			.model("gpt-4o")
-			.messages(java.util.List.of(new Message("user", new Request.TextContent("Test"))))
-			.build();
+		Request req = Request
+				.builder()
+				.model("gpt-4o")
+				.messages(java.util.List.of(new Message("user", new TextContent("Test"))))
+				.build();
 
 		String json = gson.toJson(req);
 		assertTrue(json.contains("\"stream\":true"));
@@ -70,20 +79,15 @@ class RequestTest {
 	// T5
 	@Test
 	void testBuildThrowsOnEmptyMessages() {
-		assertThrows(IllegalStateException.class, () -> Request.builder()
-			.model("gpt-4o")
-			.messages(java.util.List.of())
-			.build());
-		assertThrows(IllegalStateException.class, () -> Request.builder()
-			.model("gpt-4o")
-			.messages(null)
-			.build());
+		assertThrows(IllegalStateException.class,
+				() -> Request.builder().model("gpt-4o").messages(java.util.List.of()).build());
+		assertThrows(IllegalStateException.class, () -> Request.builder().model("gpt-4o").messages(null).build());
 	}
 
 	// T6
 	@Test
 	void testMessageSerializesRoleAndContent() {
-		Message msg = new Message("system", new Request.TextContent("Initialisation"));
+		Message msg = new Message("system", new TextContent("Initialisation"));
 		String json = gson.toJson(msg);
 		assertEquals("{\"role\":\"system\",\"content\":[{\"text\":\"Initialisation\",\"type\":\"text\"}]}", json);
 	}
@@ -91,23 +95,29 @@ class RequestTest {
 	// T7a
 	@Test
 	void testToolsSerializeWithFunctionMetadata() {
-		Request req = Request.builder()
-			.model("gpt-4o")
-			.messages(java.util.List.of(new Message("user", new Request.TextContent("Test"))))
-			.tools(java.util.List.of(new Tool("function", new Tool.Function("readFile", "Lit un fichier", java.util.Map.of("type", "object")))))
-			.build();
+		Request req = Request
+				.builder()
+				.model("gpt-4o")
+				.messages(java.util.List.of(new Message("user", new TextContent("Test"))))
+				.tools(java.util.List
+						.of(new Tool("function",
+								new Tool.Function("readFile", "Lit un fichier", java.util.Map.of("type", "object")))))
+				.build();
 
 		String json = gson.toJson(req).trim();
-		assertEquals("{\"model\":\"gpt-4o\",\"messages\":[{\"role\":\"user\",\"content\":[{\"text\":\"Test\",\"type\":\"text\"}]},\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"readFile\",\"description\":\"Lit un fichier\",\"parameters\":{\"type\":\"object\"}}\"]}", json);
+		assertEquals(
+				"{\"model\":\"gpt-4o\",\"messages\":[{\"role\":\"user\",\"content\":[{\"text\":\"Test\",\"type\":\"text\"}]},\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"readFile\",\"description\":\"Lit un fichier\",\"parameters\":{\"type\":\"object\"}}\"]}",
+				json);
 	}
 
 	// T7b
 	@Test
 	void testToolsOmittedWhenNull() {
-		Request req = Request.builder()
-			.model("gpt-4o")
-			.messages(java.util.List.of(new Message("user", new Request.TextContent("Test"))))
-			.build();
+		Request req = Request
+				.builder()
+				.model("gpt-4o")
+				.messages(java.util.List.of(new Message("user", new TextContent("Test"))))
+				.build();
 
 		String json = gson.toJson(req).trim();
 		assertFalse(json.contains("\"tools\""));
@@ -116,12 +126,14 @@ class RequestTest {
 	// T7c
 	@Test
 	void testBuilderStoresToolsAndBuildAssignsField() {
-		java.util.List<Tool> tools = java.util.List.of(new Tool("function", new Tool.Function("test", "Test tool", java.util.Map.of("x", "y"))));
-		Request req = Request.builder()
-			.model("gpt-4o")
-			.messages(java.util.List.of(new Message("user", new Request.TextContent("Test"))))
-			.tools(tools)
-			.build();
+		java.util.List<Tool> tools = java.util.List
+				.of(new Tool("function", new Tool.Function("test", "Test tool", java.util.Map.of("x", "y"))));
+		Request req = Request
+				.builder()
+				.model("gpt-4o")
+				.messages(java.util.List.of(new Message("user", new TextContent("Test"))))
+				.tools(tools)
+				.build();
 
 		assertEquals(tools, req.getTools());
 	}

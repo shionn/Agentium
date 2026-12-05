@@ -11,6 +11,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import agentium.core.client.stream.Sse;
+import agentium.core.model.Content.TextContent;
 import agentium.core.model.Message;
 import agentium.core.model.Request;
 
@@ -34,20 +35,21 @@ public class LlmClientStreamTest {
 	}
 
 	private static Request buildRequest() {
-		return Request.builder()
-			.model("test-model")
-			.messages(List.of(new Message("system", new Request.TextContent("test"))))
-			.stream(true)
-			.build();
+		return Request
+				.builder()
+				.model("test-model")
+				.messages(List.of(new Message("system", new TextContent("test"))))
+				.stream(true)
+				.build();
 	}
 
 	@Test
 	public void testStreamReceivesAllEvents() throws IOException, InterruptedException {
 		FakeHttpUrlConnectionBuilder builder = new FakeHttpUrlConnectionBuilder()
-			.line("data: {\"type\":\"message\",\"choices\":[{\"delta\":{\"reasoning_content\":\"Bonjour\"}}]}")
-			.line("data: {\"type\":\"message\",\"choices\":[{\"delta\":{\"reasoning_content\":\" \"}}]}")
-			.line("data: {\"type\":\"message\",\"choices\":[{\"delta\":{\"reasoning_content\":\"Monde\"}}]}")
-			.line("data: [DONE]");
+				.line("data: {\"type\":\"message\",\"choices\":[{\"delta\":{\"reasoning_content\":\"Bonjour\"}}]}")
+				.line("data: {\"type\":\"message\",\"choices\":[{\"delta\":{\"reasoning_content\":\" \"}}]}")
+				.line("data: {\"type\":\"message\",\"choices\":[{\"delta\":{\"reasoning_content\":\"Monde\"}}]}")
+				.line("data: [DONE]");
 
 		FakeSettings settings = new FakeSettings();
 		LlmClient client = new LlmClient(builder, settings);
@@ -65,8 +67,8 @@ public class LlmClientStreamTest {
 	@Test
 	public void testStreamDoneDeliveredToCallback() throws IOException, InterruptedException {
 		FakeHttpUrlConnectionBuilder builder = new FakeHttpUrlConnectionBuilder()
-			.line("data: {\"type\":\"message\",\"choices\":[{\"delta\":{\"reasoning_content\":\"Hello\"}}]}")
-			.line("data: [DONE]");
+				.line("data: {\"type\":\"message\",\"choices\":[{\"delta\":{\"reasoning_content\":\"Hello\"}}]}")
+				.line("data: [DONE]");
 
 		FakeSettings settings = new FakeSettings();
 		LlmClient client = new LlmClient(builder, settings);
@@ -81,16 +83,37 @@ public class LlmClientStreamTest {
 
 	@Test
 	public void testStreamThrowsOnNon200Response() throws IOException, InterruptedException {
-		FakeHttpUrlConnectionBuilder builder = new FakeHttpUrlConnectionBuilder()
-			.line("data: error")
-			.responseCode(500);
+		FakeHttpUrlConnectionBuilder builder = new FakeHttpUrlConnectionBuilder().line("data: error").responseCode(500);
 		FakeSettings settings = new FakeSettings() {
-			@Override public String getEndpoint() { return "http://test"; }
-			@Override public String getApiKey() { return "test"; }
-			@Override public String getModel() { return "test"; }
-			@Override public int getConnectTimeoutMs() { return 1000; }
-			@Override public int getReadTimeoutMs() { return 1000; }
-			@Override public int getMaxRetries() { return 0; }
+			@Override
+			public String getEndpoint() {
+				return "http://test";
+			}
+
+			@Override
+			public String getApiKey() {
+				return "test";
+			}
+
+			@Override
+			public String getModel() {
+				return "test";
+			}
+
+			@Override
+			public int getConnectTimeoutMs() {
+				return 1000;
+			}
+
+			@Override
+			public int getReadTimeoutMs() {
+				return 1000;
+			}
+
+			@Override
+			public int getMaxRetries() {
+				return 0;
+			}
 		};
 		LlmClient client = new LlmClient(builder, settings);
 

@@ -1,10 +1,11 @@
 package agentium.core.config;
 
-import org.eclipse.core.runtime.preferences.InstanceScope;
+import java.io.IOException;
+
 import org.eclipse.e4.core.di.annotations.Creatable;
 import org.eclipse.ui.preferences.ScopedPreferenceStore;
-import org.osgi.framework.FrameworkUtil;
 
+import agentium.core.mode.Mode;
 import agentium.preferences.PreferenceConstants;
 import jakarta.annotation.PostConstruct;
 
@@ -20,16 +21,29 @@ public class Settings {
 
 	@PostConstruct
 	public void init() {
-		this.store = new ScopedPreferenceStore(InstanceScope.INSTANCE,
-				String.valueOf(FrameworkUtil.getBundle(getClass()).getBundleId()));
+		this.store = new ScopedPreferenceStore(PreferenceConstants.SCOPE, PreferenceConstants.FILE_NAME);
 	}
 
 	public String getEndpoint() {
-		return stringOrNull(PreferenceConstants.P_ENDPOINT);
+		return stringOrDefault(PreferenceConstants.P_ENDPOINT, "http://localhost:8080");
 	}
 
 	public String getApiKey() {
 		return stringOrNull(PreferenceConstants.P_API_KEY);
+	}
+
+	public void setMode(String mode) throws IOException {
+		store.setValue(PreferenceConstants.P_MODE, mode);
+		store.save();
+	}
+
+	public Mode getMode() {
+		return Mode.valueOf(stringOrDefault(PreferenceConstants.P_MODE, Mode.Ask.name()));
+	}
+
+	public void setModel(String model) throws IOException {
+		store.setValue(PreferenceConstants.P_MODEL, model);
+		store.save();
 	}
 
 	public String getModel() {
@@ -41,7 +55,7 @@ public class Settings {
 	}
 
 	public int getReadTimeoutMs() {
-		return intOrDefault(PreferenceConstants.P_READ_TIMEOUT_MS, 60000);
+		return intOrDefault(PreferenceConstants.P_READ_TIMEOUT_MS, 180000);
 	}
 
 	public int getMaxRetries() {

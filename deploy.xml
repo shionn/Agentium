@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project default="plugin_export" name="build">
+	<target name="plugin_export">
+		<pde.exportPlugins destination="/home/shionn/.eclipse-jee-2026-09-R-linux-gtk-x86_64" exportSource="false" exportType="directory" plugins="Agentium" useJARFormat="true"/>
+	</target>
+</project>

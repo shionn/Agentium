@@ -108,9 +108,8 @@ div.error::before {
 			document.body.className = event.data.theme;
 			const cssFile = event.data.theme === 'dark' ? './atom-one-dark.min.css' : './atom-one-light.min.css';
 			break;
-		case "delta":
-			const elt = document.querySelector("div");
-			elt.textContent = elt.textContent + event.data.delta;
+		case "clear":
+			document.body.innerHTML = '';
 			break;
 		case "reasoning":
 			appendChunk(event.data.message, 'reasoning');
@@ -122,10 +121,7 @@ div.error::before {
 			appendChunk(event.data.message, 'query');
 			break;
 		case "error":
-			const errorDiv = document.createElement('div');
-			errorDiv.className = 'error';
-			errorDiv.textContent = event.data.message;
-			document.body.appendChild(errorDiv);
+			appendChunk(event.data.message, 'error');
 			break;
 		}
 	});

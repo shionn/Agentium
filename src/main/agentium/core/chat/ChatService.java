@@ -1,5 +1,6 @@
 package agentium.core.chat;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -37,9 +38,13 @@ public class ChatService {
 		this.settings = settings;
 	}
 
+	public List<String> listModels() throws IOException, InterruptedException {
+		return client.listModels();
+	}
+
 	public void chat(String userMessage, Consumer<Sse> onDelta) throws Exception {
 		if (history.isEmpty()) {
-			history.add(new Message("system", new TextContent(systemPrompt(Mode.Ask))));
+			history.add(new Message("system", new TextContent(systemPrompt(settings.getMode()))));
 		}
 		history.add(new Message("user", new TextContent(userMessage)));
 		// TODO Tooling (history systeme)
@@ -52,7 +57,7 @@ public class ChatService {
 		return Request.builder().model(settings.getModel()).messages(history).stream(true).build();
 	}
 
-	public String systemPrompt(Mode mode) {
+	private String systemPrompt(Mode mode) {
 		StringBuilder sb = new StringBuilder();
 		switch (mode) {
 		case Ask:
@@ -109,6 +114,10 @@ public class ChatService {
 
 	/** Annule la requête de génération en cours (bouton Stop : coupe le socket, garde l'historique accumulé). */
 	public void stopCurrentRequest() { client.stopCurrentRequest(); }
+
+	public void clearHistory() {
+		this.history.clear();
+	}
 
 
 }

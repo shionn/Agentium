@@ -114,7 +114,7 @@ OpenAiOfficialResponsesStreamingChatModel.builder()
 
 ```java
 OpenAiOfficialResponsesChatRequestParameters.builder()
-    .maxOutputTokens(c.getMaxTokens())     // 0 = sans limite
+    .maxOutputTokens(c.getMaxTokens())     // 0 = aucun token, null = aucune limite
 ```
 
 ---

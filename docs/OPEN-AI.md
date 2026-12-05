@@ -86,180 +86,131 @@ sequenceDiagram
 | **Review** | lintDocsAndTests sur docs/OPEN-AI.md + tests | Règle 5 de Jon |
 ~~~
 
-# Spécification OpenAI API (langchain4j v1.23.0)
-
-## Architecture technique
-
-~~~
-| Élément | Description |
-|---------|-------------|
-| **Library** | `dev.langchain4j.model.openaiofficial` (v1.23.0+) |
-| **Type de client** | `OpenAiOfficialResponsesStreamingChatModel` pour le streaming |
-| **Builder** | `.builder()` pattern immuable |
-| **Pattern d'exécution** | Stateless singleton, configuration par LlmConfig |
-~~~
+# OpenAI Chat Completions API Specification
+Version: 2026-12-05
+Base URL: https://api.openai.com/v1/chat/completions
+HTTP Method: POST
 
 ---
 
-## 1️⃣ Configuration du modèle (niveau builder)
+## §1 Request Format — `POST /v1/chat/completions`
 
-### Paramètres invariants (définis une fois au build)
+### Endpoint
 
-```java
-OpenAiOfficialResponsesStreamingChatModel.builder()
-    .baseUrl(baseUrlFor(c))                // https://api.openai.com/v1
-    .modelName(c.getModel())               // "gpt-4o", "o1", "o3-mini"
-    .apiKey(c.getApiKey())                 // Bearer token
-    .strictTools(true)                     // Activation des outils stricts
-    .isMicrosoftFoundry(true)              // Support Microsoft Foundry
-    .timeout(c.getTimeout())               // java.time.Duration
-    .customHeaders(c.getHeaderParams())   // Map<String, String> additionnel
+```http
+POST https://api.openai.com/v1/chat/completions
+Authorization: Bearer YOUR_API_KEY
+Content-Type: application/json
 ```
 
-### Paramètres par défaut de requête (optionnels)
-
-```java
-OpenAiOfficialResponsesChatRequestParameters.builder()
-    .maxOutputTokens(c.getMaxTokens())     // 0 = aucun token, null = aucune limite
-```
-
----
-
-## 2️⃣ Structure `messages` — Détails complets
-
-### Format attendu (JSON)
+### Body Schema (JSON)
 
 ```json
 {
-  "role": "string",
-  "content": "string|array"
+  "model": string,                      // Obligatoire (ex: "gpt-4o", "o1", "o3-mini")
+  "messages": Array[Message],           // Obligatoire (≥ 1 message)
+  "temperature": number,                // Optionnel [0.0, 2.0], default 1.0
+  "top_p": number,                      // Optionnel (nucleus sampling), default 1.0
+  "max_tokens": integer,                // Optionnel (> 0 = limite, 0 = sans limite), default auto
+  "frequency_penalty": number,          // Optionnel [-2.0, 2.0], default 0.0
+  "presence_penalty": number,           // Optionnel [-2.0, 2.0], default 0.0
+  "stream": boolean,                    // Optionnel [false, true], default false
+  "tools": Array[ToolDefinition],       // Optionnel (voir §3)
+  "tool_choice": ToolChoice,            // Optionnel ("auto", "none", {"type":"function",...})
+  "response_format": ResponseFormat,    // Optionnel (JSON mode: {"type":"json_object"})
+  "reasoning_effort": string,           // OpenAI o1/o3 only: null|"low"|"medium"|"high"|"xhigh"
+  "top_logprobs": integer,              // Optionnel pour debug
 }
 ```
 
-### Champ `role` — Domaines de valeurs (exhaustif)**
+### Validation client-side avant envoi
 
-~~~
-| Valeur | Description | langchain4j Class | Position typique |
-|--------|-------------|-------------------|------------------|
-| `system` | Instructions système, contexte global | `SystemMessage.from(...)` | **En premier**, avant tout dialogue |
-| `user` | Message utilisateur final (texte, images, fichiers) | `UserMessage.from(...)` | Après system/assistant/tool_response |
-| `assistant` | Réponse de l'assistant (texte ou appel d'outil) | `AssistantMessage.from(...)` | Après user/system |
-| `tool` | Résultat retourné par un outil exécuté | `ToolResponseMessage.from(name, result)` | **Après** assistant/tool_call |
-~~~
+| Paramètre | Contrainte |
+|-----------|------------|
+| `model` | Non vide, connu (gpt-4o, o1, etc.) |
+| `messages` | Liste ≥ 1, ordre: system → user/assistant/tool_response |
+| `temperature` | ∈ [0.0, 2.0] si fourni |
+| `max_tokens` | > 0 ou 0 (sans limite) |
+| `stream` | boolean valide |
 
-### Champ `content` — Types de contenu
+---
 
-```java
-// Type 1: Texte simple (le plus courant)
-String text = "Bonjour";
+## §2 Message Structure — `messages` Array
 
-// Type 2: Array mixte (recommandé pour multi-modalité GPT-4V/o3)
-List<Object> mixed = Arrays.asList(
-    TextContentPart.from("Quel est le prix ?"),
-    ImageContentPart.from(base64Image),        // optionnel, images (PNG/JPG)
-    DocumentContentPart.from(fileUrl, MediaType.IMAGE)  // optionnel, fichiers PDF/TXT
-);
-```
+### Format JSON (rôle → type)
 
-### Construction du UserMessage (Modèle llmpeon)
-Lorsqu'un utilisateur envoie un message avec des fichiers ou que le système injecte du contexte, la requête ne contient pas de pièces jointes séparées au niveau HTTP. Le Core assemble **une seule** `UserMessage` dont le contenu est une liste d'objets agrégés dans cet ordre précis :
+| Role | Type | Position typique | Contenu |
+|------|------|------------------|---------|
+| `system` | système | **En premier** | Instructions, contexte global, règles de comportement |
+| `user` | utilisateur | Après system/assistant/tool | Texte, images (base64), fichiers |
+| `assistant` | assistant | Après user/system | Réponse texte + optional `tool_calls` (avant exécution) |
+| `tool_response` | outil | Après assistant avec `tool_calls` | Résultat de l'exécution d'un outil |
 
-1.  **Context Inputs** : Contenu des éléments sélectionnés (ex: AGENTS.md) rendus via `.toContents()`.
-2.  **Input Text** : Le texte brut saisi par l'utilisateur.
-3.  **Attachments** : Contenu des fichiers joints, également extraits via `.toContents()` et ajoutés à la suite du texte.
-
-Cette approche garantit que toutes les informations nécessaires sont présentes dans le bloc `user` de la requête HTTP, sans dépendre du support "multipart" ou "files" spécifique du fournisseur d'API (plus robuste pour le passage entre différents modèles).
-
-### Appel d'outil (`tool_calls`) — Champ assistant spécial
-
-Quand un assistant **appelle** un outil (avant exécution), le message contient :
+### Schema Message
 
 ```json
 {
-  "role": "assistant",
-  "content": "Pour répondre, je vais utiliser l'outil readFile...",
-  "tool_calls": [
-    {
-      "id": "call_abc123",              // ← identifiant unique généré par OpenAI
-      "type": "function",
-      "function": {
-        "name": "readFile",             // ← nom de l'outil connu
-        "arguments": "{\"path\": \"src/main/agentium/core/client/LlmClient.java\"}"  // ← JSON stringifié !
-      }
-    }
-  ]
+  "role": "system"|"user"|"assistant"|"tool",
+  "content": "string" | Array[ContentPart],
+  "tool_call_id": string,           // Obligatoire pour tool_response
+  "name": string                    // Optionnel (rare, outil externe)
 }
 ```
 
-### Exemple complet de conversation (chat + outils)
+### Schema Content Part (array mixte)
+
+```json
+{
+  "type": "text" | "image_url" | "document",
+  "text": string,                      // Pour type="text"
+  "image_url": {                       // Pour type="image_url"
+    "url": "data:image/jpeg;base64,...",
+    "detail": "auto"|"low"|"high"     // Optionnel (GPT-4V)
+  },
+  "document": {                        // Pour type="document"
+    "file_id": string                  // Ou file_name + context
+  }
+}
+```
+
+### Exemple: Conversation complète avec outil
 
 ```json
 [
-  {
-    "role": "system",
-    "content": "Tu es un assistant technique expert en Java/Eclipse. Utilise readFile pour explorer le code."
-  },
-  {
-    "role": "user",
-    "content": "Quel est le champ 'role' dans les messages OpenAI ?"
-  },
-  // Assistant appelle l'outil (tool_calls)
-  {
-    "role": "assistant",
-    "content": "",
-    "tool_calls": [
-      {
-        "id": "call_x7z9y",
-        "type": "function",
-        "function": {
-          "name": "readFile",
-          "arguments": "{\"path\": \"OPEN-AI.md\", \"project\": \"Agentium\"}"
-        }
-      }
-    ]
-  },
-  // Résultat de l'outil (tool_response) → envoyé par le client après exécution
-  {
-    "role": "tool",
-    "content": "[...contenu du fichier...]",
-    "tool_call_id": "call_x7z9y"       // ← DOIT correspondre au id du tool_call !
-  },
-  {
-    "role": "assistant",
-    "content": "Les rôles valides sont : system, user, assistant, tool."
-  }
+  // 1. Contexte système (UNIQUE au début)
+  {"role":"system","content":"Tu es un assistant technique Java. Utilise readFile pour le code."},
+  
+  // 2. Question utilisateur
+  {"role":"user","content":"Quel est le SRP ?"},
+  
+  // 3. Assistant PLANIFIE (tool_calls) — pas d'exécution ici
+  {"role":"assistant",
+   "content":"Je vais lire le fichier...",
+   "tool_calls":[
+     {
+       "id":"call_abc123",
+       "type":"function",
+       "function":{
+         "name":"readFile",
+         "arguments":"{\"path\":\"/Agentium/docs/OPEN-AI.md\"}"
+       }
+     }
+   ]},
+  
+  // 4. Réponse de l'outil (tool_response) — après exécution client-side
+  {"role":"tool","tool_call_id":"call_abc123",
+   "content":"// contenu du fichier..."},
+  
+  // 5. Assistant répond avec le résultat
+  {"role":"assistant","content":"Le SRP est : Single Responsibility Principle..."}
 ]
 ```
 
-### Exemple simple (chat texte uniquement)
+### Règles critiques
 
-```json
-[
-  {
-    "role": "system",
-    "content": "Tu es un assistant technique expert en Java/Eclipse."
-  },
-  {
-    "role": "user",
-    "content": "Explique-moi l'indentation en Java"
-  },
-  {
-    "role": "assistant",
-    "content": "En Java, on utilise des tabulations (ou 4 espaces)..."
-  }
-]
-```
-
-### Langchain4j : Mapping Rôles → Classes
-
-| OpenAI Role | langchain4j Builder | Exemple de construction |
-|-------------|---------------------|-------------------------|
-| `system` | `ChatRequest.builder().addMessages(SystemMessage.from(...))` | `SystemMessage.from("Tu es un expert...")` |
-| `user` | `.addMessages(UserMessage.from(...))` | `UserMessage.from("Bonjour")` ou `UserMessage.from(text, images...)` |
-| `assistant` | `.addMessages(AssistantMessage.from(...))` | `AssistantMessage.from("Réponse...")` |
-| `tool` | `.addMessages(ToolResponseMessage.from(id, result))` | `ToolResponseMessage.from("call_x7z9y", "contenu")` |
-
----
+- **Système doit être en premier** : sinon erreur `messages[0].role must be 'system'`
+- **tool_response nécessite tool_call_id** : correspond exact au `id` du `tool_calls[n].id` précédent
+- **Order matters** : system → user/assistant → (tool_calls ou text) → tool_response → assistant/text
 
 ## 3️⃣ Structure `tools` — Détails complets
 

@@ -1,11 +1,11 @@
 package agentium.preferences;
 
-import org.eclipse.core.runtime.preferences.InstanceScope;
-import org.eclipse.jface.preference.*;
+import org.eclipse.jface.preference.FieldEditorPreferencePage;
+import org.eclipse.jface.preference.IntegerFieldEditor;
+import org.eclipse.jface.preference.StringFieldEditor;
 import org.eclipse.ui.IWorkbench;
 import org.eclipse.ui.IWorkbenchPreferencePage;
 import org.eclipse.ui.preferences.ScopedPreferenceStore;
-import org.osgi.framework.FrameworkUtil;
 
 import agentium.core.config.Settings;
 
@@ -22,7 +22,8 @@ public class AgentiumPreferencePage
 
 	public AgentiumPreferencePage() {
 		super(GRID);
-		ScopedPreferenceStore store = new ScopedPreferenceStore(InstanceScope.INSTANCE, String.valueOf(FrameworkUtil.getBundle(getClass()).getBundleId()));
+		ScopedPreferenceStore store = new ScopedPreferenceStore(PreferenceConstants.SCOPE,
+				PreferenceConstants.FILE_NAME);
 		setPreferenceStore(store);
 		setDescription("Configuration du client IA (endpoint, clé API et réseau)");
 	}
@@ -31,7 +32,7 @@ public class AgentiumPreferencePage
 	public void createFieldEditors() {
 		addField(new StringFieldEditor(PreferenceConstants.P_ENDPOINT, "Endpoint OpenAI-compatible:", getFieldEditorParent()));
 		addField(new StringFieldEditor(PreferenceConstants.P_API_KEY, "Clé API (Bearer):", 16, getFieldEditorParent()));
-		addField(new StringFieldEditor(PreferenceConstants.P_MODEL, "Modèle:", getFieldEditorParent()));
+//		addField(new StringFieldEditor(PreferenceConstants.P_MODEL, "Modèle:", getFieldEditorParent()));
 
 		addField(new IntegerFieldEditor(PreferenceConstants.P_CONNECT_TIMEOUT_MS, "Timeout de connexion (ms):", getFieldEditorParent()));
 		addField(new IntegerFieldEditor(PreferenceConstants.P_READ_TIMEOUT_MS, "Timeout de lecture (ms):", getFieldEditorParent()));

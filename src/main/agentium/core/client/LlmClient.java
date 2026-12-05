@@ -47,6 +47,7 @@ public class LlmClient {
 		String url = settings.getEndpoint().replaceAll("/+$", "") + "/v1/models";
 		HttpURLConnection conn = openConnection(url);
 		conn.setRequestMethod("GET");
+		conn.setRequestProperty("Authorization", "Bearer " + settings.getApiKey());
 		try {
 			int code = conn.getResponseCode();
 			if (code != 200) throw new IOException("HTTP " + code + ": " + readErrorBody(conn));

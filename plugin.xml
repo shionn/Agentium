@@ -3,7 +3,7 @@
 <plugin>
 
 	<extension point="org.eclipse.ui.preferencePages">
-		<page id="AgentiumPreferencePage" 
+		<page id="agentium.preferences.AgentiumPreferencePage" 
 			name="Agentium"
 			class="agentium.preferences.AgentiumPreferencePage">
 		</page>
@@ -17,13 +17,6 @@
 	<extension point="org.eclipse.ui.views">
 		<category id="Agentium" name="Agentium">
 		</category>
-		<view id="agentium.views.SampleView"
-			name="Sample View"
-			icon="icons/sample.png"
-			class="agentium.views.SampleView"
-			category="Agentium"
-			inject="true">
-		</view>
 		<view id="agentium.views.ChatView"
 			name="Agentium Chat"
 			icon="icons/sample.png"
@@ -47,5 +40,8 @@
 		<contexts file="contexts.xml">
 		</contexts>
 	</extension>
+ <extension
+       point="org.eclipse.ui.perspectives">
+ </extension>
 
 </plugin>

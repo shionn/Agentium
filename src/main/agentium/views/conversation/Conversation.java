@@ -52,6 +52,10 @@ public class Conversation {
 		Display.getDefault().syncExec(() -> view.execute(cmd));
 	}
 
+	public void postError(Exception e) {
+		postMessage(new ConversationMessage("error").message(e.getMessage()));
+	}
+
 	public void handle(Sse event) {
 		event.getChoices().stream().map(Choice::getDelta).forEach(delta -> {
 			if (delta.getReasoningContent() != null) {
@@ -64,7 +68,9 @@ public class Conversation {
 		;
 	}
 
+	public void clear() {
+		postMessage(new ConversationMessage("clear"));
+
+	}
+
 }
-
-
-

@@ -1,6 +1,11 @@
 package agentium.views;
 
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.List;
+
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.events.ModifyEvent;
 import org.eclipse.swt.events.SelectionAdapter;
 import org.eclipse.swt.events.SelectionEvent;
 import org.eclipse.swt.layout.BorderData;
@@ -16,6 +21,8 @@ import org.eclipse.ui.part.ViewPart;
 
 import agentium.core.chat.ChatService;
 import agentium.core.client.stream.Sse;
+import agentium.core.config.Settings;
+import agentium.core.mode.Mode;
 import agentium.views.conversation.Conversation;
 import agentium.views.conversation.ConversationMessage;
 import jakarta.inject.Inject;
@@ -33,13 +40,15 @@ public class ChatView extends ViewPart {
 	private Conversation conversation;
 	private Text inputField;
 	private Button sendButton;
+	private Settings settings;
 
 	private volatile boolean working = false;
 
 	@Inject
-	public void init(ChatService chatService, IWorkbench workbench) {
+	public void init(ChatService chatService, IWorkbench workbench, Settings settings) {
 		this.chatService = chatService;
 		this.workbench = workbench;
+		this.settings = settings;
 	}
 
 	@Override
@@ -49,6 +58,7 @@ public class ChatView extends ViewPart {
 
 		addConversation(contentComposite);
 		addControlPane(contentComposite);
+
 	}
 
 	private void addConversation(Composite parent) {
@@ -97,20 +107,60 @@ public class ChatView extends ViewPart {
 		buttonsPane.setLayoutData(new BorderData(SWT.BOTTOM));
 		buttonsPane.setLayout(new GridLayout(5, false));
 
-		Combo mode = new Combo(buttonsPane, 0);
-		mode.setItems("Ask", "Agent", "Plan");
+		Combo mode = new Combo(buttonsPane, SWT.DEFAULT);
+		mode.setText(settings.getMode().name());
+		mode.addModifyListener((ModifyEvent e) -> {
+			try {
+				settings.setMode(mode.getText());
+			} catch (IOException e1) {
+				conversation.postError(e1);
+			}
+		});
+		mode.setItems(Arrays.stream(Mode.values()).map(Mode::name).toArray(s -> new String[s]));
 
-		Combo model = new Combo(buttonsPane, 0);
-		model.setItems("Model 1", "Model 2");
+		Combo model = new Combo(buttonsPane, SWT.DEFAULT);
+		model.addModifyListener((ModifyEvent e) -> {
+			try {
+				settings.setModel(model.getText());
+			} catch (IOException e1) {
+				conversation.postError(e1);
+			}
+		});
+		refreshModels(model);
 
+		
+		
 		Button btnNew = new Button(buttonsPane, SWT.PUSH);
 		btnNew.setText(Icons.WASTEBASKET);
+		btnNew.addSelectionListener(new SelectionAdapter() {
+			@Override
+			public void widgetSelected(SelectionEvent e) {
+				chatService.stopCurrentRequest();
+				chatService.clearHistory();
+				conversation.clear();
+				onEndWorking();
+			}
+		});
 
 		Button btnCompress = new Button(buttonsPane, SWT.PUSH);
 		btnCompress.setText("Compresser");
 
 		Button btnHistory = new Button(buttonsPane, SWT.PUSH);
 		btnHistory.setText("Historique");
+	}
+
+	private void refreshModels(Combo model) {
+		new Thread(() -> {
+			try {
+				List<String> models = chatService.listModels();
+				Display.getDefault().syncExec(() -> {
+					model.setItems(models.toArray(s -> new String[s]));
+					model.setText(settings.getModel());
+				});
+			} catch (IOException | InterruptedException e) {
+				conversation.postError(e);
+			}
+		}).start();
 	}
 
 	private void runChat() {
@@ -126,7 +176,7 @@ public class ChatView extends ViewPart {
 			try {
 				chatService.chat(query, this::onSse);
 			} catch (Exception ex) {
-				conversation.postMessage(new ConversationMessage("error").message(ex.getMessage()));
+				conversation.postError(ex);
 			} finally {
 				onEndWorking();
 			}

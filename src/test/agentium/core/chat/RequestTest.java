@@ -11,7 +11,7 @@ import com.google.gson.Gson;
 
 import agentium.core.model.Request;
 
-/** Tests unitaires Request (T1..T6). */
+/** Tests unitaires Request (T1..T6, T7). */
 class RequestTest {
 
 	private final Gson gson = new Gson();
@@ -84,5 +84,43 @@ class RequestTest {
 		Request.Message msg = new Request.Message("system", new Request.TextContent("Initialisation"));
 		String json = gson.toJson(msg);
 		assertEquals("{\"role\":\"system\",\"content\":[{\"text\":\"Initialisation\",\"type\":\"text\"}]}", json);
+	}
+
+	// T7a
+	@Test
+	void testToolsSerializeWithFunctionMetadata() {
+		Request req = Request.builder()
+			.model("gpt-4o")
+			.messages(java.util.List.of(new Request.Message("user", new Request.TextContent("Test"))))
+			.tools(java.util.List.of(new Request.Tool("function", new Request.Tool.Function("readFile", "Lit un fichier", java.util.Map.of("type", "object")))))
+			.build();
+
+		String json = gson.toJson(req).trim();
+		assertEquals("{\"model\":\"gpt-4o\",\"messages\":[{\"role\":\"user\",\"content\":[{\"text\":\"Test\",\"type\":\"text\"}]},\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"readFile\",\"description\":\"Lit un fichier\",\"parameters\":{\"type\":\"object\"}}\"]}", json);
+	}
+
+	// T7b
+	@Test
+	void testToolsOmittedWhenNull() {
+		Request req = Request.builder()
+			.model("gpt-4o")
+			.messages(java.util.List.of(new Request.Message("user", new Request.TextContent("Test"))))
+			.build();
+
+		String json = gson.toJson(req).trim();
+		assertFalse(json.contains("\"tools\""));
+	}
+
+	// T7c
+	@Test
+	void testBuilderStoresToolsAndBuildAssignsField() {
+		java.util.List<Request.Tool> tools = java.util.List.of(new Request.Tool("function", new Request.Tool.Function("test", "Test tool", java.util.Map.of("x", "y"))));
+		Request req = Request.builder()
+			.model("gpt-4o")
+			.messages(java.util.List.of(new Request.Message("user", new Request.TextContent("Test"))))
+			.tools(tools)
+			.build();
+
+		assertEquals(tools, req.getTools());
 	}
 }

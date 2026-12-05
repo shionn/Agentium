@@ -71,7 +71,9 @@ public class LlmClient {
 		conn.setRequestProperty("Connection", "close");
 
 		try {
-			streamingBody(conn, gson.toJson(request).getBytes(StandardCharsets.UTF_8));
+			String reqStr = gson.toJson(request);
+			System.out.println(reqStr);
+			streamingBody(conn, reqStr.getBytes(StandardCharsets.UTF_8));
 
 			int code = conn.getResponseCode();
 			if (code != 200) throw new IOException("HTTP " + code + ": " + readErrorBody(conn));

@@ -15,8 +15,8 @@ import org.osgi.framework.FrameworkUtil;
 
 import com.google.gson.Gson;
 
-import agentium.core.client.stream.Sse;
-import agentium.core.client.stream.Sse.Choice;
+import agentium.core.model.response.sse.Sse;
+import agentium.core.model.response.sse.Sse.Choice;
 
 public class Conversation {
 

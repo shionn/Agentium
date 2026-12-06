@@ -7,10 +7,10 @@ import java.util.function.Consumer;
 import org.eclipse.e4.core.di.annotations.Creatable;
 
 import agentium.core.client.LlmClient;
-import agentium.core.client.stream.Response;
-import agentium.core.client.stream.Sse;
 import agentium.core.config.Settings;
-import agentium.core.model.builder.RequestBuilder;
+import agentium.core.model.request.builder.RequestBuilder;
+import agentium.core.model.response.Response;
+import agentium.core.model.response.sse.Sse;
 import jakarta.inject.Inject;
 
 /**

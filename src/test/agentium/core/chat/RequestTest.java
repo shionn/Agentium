@@ -9,10 +9,10 @@ import org.junit.jupiter.api.Test;
 
 import com.google.gson.Gson;
 
-import agentium.core.model.Content.TextContent;
-import agentium.core.model.Message;
-import agentium.core.model.Request;
-import agentium.core.model.Tool;
+import agentium.core.model.request.Message;
+import agentium.core.model.request.Request;
+import agentium.core.model.request.Tool;
+import agentium.core.model.request.Content.TextContent;
 
 /** Tests unitaires Request (T1..T6, T7). */
 class RequestTest {

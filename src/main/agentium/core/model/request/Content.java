@@ -1,4 +1,4 @@
-package agentium.core.model;
+package agentium.core.model.request;
 
 import com.google.gson.annotations.SerializedName;
 

@@ -1,11 +1,13 @@
-package agentium.core.client.stream;
+package agentium.core.model.response.builder;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import agentium.core.client.stream.Sse.Choice;
-import agentium.core.client.stream.Sse.Choice.Delta;
-import agentium.core.client.stream.Sse.Choice.Delta.ToolCall;
+import agentium.core.model.response.Response;
+import agentium.core.model.response.sse.Sse;
+import agentium.core.model.response.sse.Sse.Choice;
+import agentium.core.model.response.sse.Sse.Choice.Delta;
+import agentium.core.model.response.sse.Sse.Choice.Delta.ToolCall;
 
 /**
  * Agrège les fragments SSE OpenAI en une liste de réponses concaténées : chaque

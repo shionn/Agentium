@@ -9,10 +9,10 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import agentium.core.client.stream.Sse;
-import agentium.core.model.Content.TextContent;
-import agentium.core.model.Message;
-import agentium.core.model.Request;
+import agentium.core.model.request.Message;
+import agentium.core.model.request.Request;
+import agentium.core.model.request.Content.TextContent;
+import agentium.core.model.response.sse.Sse;
 
 public class LlmClientStreamTest {
 

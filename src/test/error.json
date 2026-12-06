@@ -23,6 +23,7 @@
 			"role": "assistant",
 			"content": [
 				{
+					"text": "Thinking Process:\n\n1.  **Analyze the Request:** The user asked, \"Quel outils sont mis à ta disposition?\" (What tools are available to you?).\n2.  **Examine Available Tools:** I have access to:\n    *   `readFile`: Reads a file from the project. (Relevant for project interaction).\n    *   `foo`: A placeholder function (`fait un truc.`) that takes a `bar` string. (A specific, but potentially limited, action tool).\n3.  **Formulate the Answer:** I need to list these tools clearly and explain what they do.\n4.  **Constraint Check:** I must present this information accurately based *only* on the provided tool definitions.\n5.  **Refine Output:** State the available tools (`readFile`, `foo`) and their purposes.",
 					"type": "text"
 				}
 			]
@@ -31,7 +32,7 @@
 			"role": "assistant",
 			"content": [
 				{
-					"text": "Je dispose des outils suivants :\n\n1. **`readFile`**: Permet de lire le contenu d\u0027un fichier dans le projet. Il nécessite un chemin de fichier relatif (`path`).\n2. **`foo`**: Exécute une action générique nécessitant une chaîne de caractères (`bar`) en argument.\n\nCes outils me permettent d\u0027interagir avec le système de fichiers du projet et d\u0027exécuter des fonctions spécifiques.",
+					"text": "Je dispose des outils suivants :\n\n1.  **`readFile`** : Permet de lire le contenu d\u0027un fichier à partir du projet. Vous devez spécifier le chemin relatif du fichier (`path`).\n2.  **`foo`** : Une fonction de test simple qui prend une variable `bar` en entrée.\n\nJe suis un développeur agent, donc je peux utiliser ces outils pour naviguer dans le projet, lire des fichiers, et effectuer des actions spécifiques si elles sont définies par ces fonctions.",
 					"type": "text"
 				}
 			]
@@ -40,7 +41,35 @@
 			"role": "user",
 			"content": [
 				{
-					"text": "appel readFile sur \"/truc.txt\"",
+					"text": "Appel l\u0027outil readFile sur /truc.txt",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"role": "assistant",
+			"content": [
+				{
+					"text": "The user wants me to call the `readFile` tool with the path `/truc.txt`. I need to use the `readFile` function declaration.",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"role": "assistant",
+			"tool_execution_requests": [
+				{
+					"id": "WNqkF5kvG7j2F0q2xlsFDWn2XMXBwdqY",
+					"name": "readFile",
+					"arguments": "{\"path\":\"/truc.txt\"}"
+				}
+			]
+		},
+		{
+			"role": "user",
+			"content": [
+				{
+					"text": "truc",
 					"type": "text"
 				}
 			]

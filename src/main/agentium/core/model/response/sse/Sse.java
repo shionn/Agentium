@@ -1,4 +1,4 @@
-package agentium.core.client.stream;
+package agentium.core.model.response.sse;
 
 import java.util.List;
 

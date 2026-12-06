@@ -11,6 +11,8 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonSyntaxException;
 
+import agentium.core.model.response.sse.Sse;
+
 /**
  * Tests unitaires pour la désérialisation stricte des événements SSE OpenAI.
  */

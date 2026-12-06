@@ -1,4 +1,4 @@
-package agentium.core.model.builder;
+package agentium.core.model.request.builder;
 
 import java.util.Arrays;
 import java.util.HashMap;
@@ -9,13 +9,13 @@ import org.eclipse.e4.core.di.annotations.Creatable;
 
 import agentium.core.chat.History;
 import agentium.core.config.Settings;
-import agentium.core.model.Content.TextContent;
-import agentium.core.model.Message;
-import agentium.core.model.Request;
-import agentium.core.model.Tool;
-import agentium.core.model.Tool.Function;
-import agentium.core.model.Tool.Function.Parameters;
-import agentium.core.model.Tool.Function.Parameters.Parameter;
+import agentium.core.model.request.Message;
+import agentium.core.model.request.Request;
+import agentium.core.model.request.Tool;
+import agentium.core.model.request.Content.TextContent;
+import agentium.core.model.request.Tool.Function;
+import agentium.core.model.request.Tool.Function.Parameters;
+import agentium.core.model.request.Tool.Function.Parameters.Parameter;
 import jakarta.inject.Inject;
 
 @Creatable

@@ -8,6 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
+import agentium.core.model.response.Response;
+import agentium.core.model.response.builder.ResponseBuilder;
+import agentium.core.model.response.sse.Sse;
+
 /**
  * Tests unitaires de l'agrégation SSE en liste de réponses concaténées. Tous non liés à un UC existant.
  */

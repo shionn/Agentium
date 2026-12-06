@@ -15,12 +15,12 @@ import org.eclipse.e4.core.di.annotations.Creatable;
 
 import com.google.gson.Gson;
 
-import agentium.core.client.stream.Response;
-import agentium.core.client.stream.ResponseBuilder;
-import agentium.core.client.stream.Sse;
-import agentium.core.client.stream.SseReader;
 import agentium.core.config.Settings;
-import agentium.core.model.Request;
+import agentium.core.model.request.Request;
+import agentium.core.model.response.Response;
+import agentium.core.model.response.builder.ResponseBuilder;
+import agentium.core.model.response.sse.Sse;
+import agentium.core.model.response.sse.SseReader;
 import jakarta.inject.Inject;
 
 /**

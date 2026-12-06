@@ -9,6 +9,9 @@ import java.io.IOException;
 
 import org.junit.jupiter.api.Test;
 
+import agentium.core.model.response.sse.Sse;
+import agentium.core.model.response.sse.SseParser;
+
 public class SseParserTest {
 
 	private final SseParser parser = new SseParser();

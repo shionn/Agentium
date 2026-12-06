@@ -20,9 +20,9 @@ import org.eclipse.ui.IWorkbench;
 import org.eclipse.ui.part.ViewPart;
 
 import agentium.core.chat.ChatService;
-import agentium.core.client.stream.Sse;
 import agentium.core.config.Settings;
 import agentium.core.mode.Mode;
+import agentium.core.model.response.sse.Sse;
 import agentium.views.conversation.Conversation;
 import agentium.views.conversation.ConversationMessage;
 import jakarta.inject.Inject;

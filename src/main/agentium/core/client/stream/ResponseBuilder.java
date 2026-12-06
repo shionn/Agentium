@@ -43,7 +43,7 @@ public class ResponseBuilder {
 			if (choice.getDelta().getReasoningContent() != null) {
 				appendReasoningContent(choice.getDelta());
 			}
-			if (choice.getDelta().getContent() != null) {
+			if (choice.getDelta().getToolCalls() != null) {
 				appendToolCalls(choice.getDelta());
 			}
 

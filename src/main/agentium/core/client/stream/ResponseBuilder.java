@@ -51,7 +51,7 @@ public class ResponseBuilder {
 	}
 
 	private void appendContent(Delta delta) {
-		if (responses.isEmpty() || responses.getLast().getType() == Response.Type.CONTENT) {
+		if (responses.isEmpty() || responses.getLast().getType() != Response.Type.CONTENT) {
 			Response response = new Response(Response.Type.CONTENT);
 			response.setContent(delta.getContent());
 			responses.add(response);
@@ -62,7 +62,7 @@ public class ResponseBuilder {
 	}
 
 	private void appendReasoningContent(Delta delta) {
-		if (responses.isEmpty() || responses.getLast().getType() == Response.Type.REASONING) {
+		if (responses.isEmpty() || responses.getLast().getType() != Response.Type.REASONING) {
 			Response response = new Response(Response.Type.REASONING);
 			response.setReasoningContent(delta.getReasoningContent());
 			responses.add(response);
@@ -73,7 +73,7 @@ public class ResponseBuilder {
 	}
 
 	private void appendToolCalls(Sse.Choice.Delta delta) {
-		if (responses.isEmpty() || responses.getLast().getType() == Response.Type.TOOL_CALL) {
+		if (responses.isEmpty() || responses.getLast().getType() != Response.Type.TOOL_CALL) {
 			Response response = new Response(Response.Type.TOOL_CALL);
 			response.setToolCall(delta.getToolCalls().get(0));
 			responses.add(response);

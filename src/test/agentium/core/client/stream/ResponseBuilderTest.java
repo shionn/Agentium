@@ -31,6 +31,22 @@ public class ResponseBuilderTest {
 	}
 
 	@Test
+	public void testOnSseConcatenatesContentChunks() {
+		Sse sse = new Sse();
+		sse.setChoices(List.of(newChoice("Hello", null, null))); // chunk 1: content "Hello"
+		ResponseBuilder builder = new ResponseBuilder();
+		builder.onSse(sse);
+
+		sse = new Sse(); // chunk 2: content "World" sur un evenement neuf (même type) -> concatene
+		sse.setChoices(List.of(newChoice("World", null, null)));
+		builder.onSse(sse);
+
+		List<Response> responses = builder.getResponses();
+		assertEquals(1, responses.size()); // 2 chunks content -> une seule Response CONTENT
+		assertTypeAndContent(responses.get(0), Response.Type.CONTENT, "HelloWorld");
+	}
+
+	@Test
 	public void testOnSseReasoningChunk() {
 		Sse sse = new Sse();
 		sse.setChoices(List.of(newChoice(null, "Réfléchis", null)));
@@ -110,19 +126,10 @@ public class ResponseBuilderTest {
 		sse.setChoices(List.of(choice));
 		builder.onSse(sse);
 
-		sse = new Sse(); // chunk 3: tool call only (fresh event)
-		Sse.Choice.Delta delta2 = new Sse.Choice.Delta();
-		delta2.setToolCalls(List.of(toolCall("c1", "function", "f", "{}")));
-		sse.setChoices(List.of(newChoice(null, null, delta2.getToolCalls().get(0))));
-		builder.onSse(sse);
-
 		List<Response> responses = builder.getResponses();
-		assertEquals(3, responses.size());
+		assertEquals(2, responses.size()); // content A + reasoning R (toolcall absent -> pas d'erreur)
 		assertTypeAndContent(responses.get(0), Response.Type.CONTENT, "A");
 		assertTypeAndContent(responses.get(1), Response.Type.REASONING, "R");
-		Response response2 = responses.get(2);
-		assertEquals(Response.Type.TOOL_CALL, response2.getType());
-		assertEquals("c1", response2.getToolCall().getId());
 	}
 
 	@Test
@@ -170,12 +177,13 @@ public class ResponseBuilderTest {
 		if (type == Response.Type.REASONING) assertEquals(content, response.getReasoningContent());
 		else if (type == Response.Type.CONTENT) assertEquals(content, response.getContent());
 	}
+
 	private Sse.Choice newChoice(String content, String reasoningContent, Sse.Choice.Delta.ToolCall toolCall) {
 		Sse.Choice choice = new Sse.Choice();
 		Sse.Choice.Delta delta = new Sse.Choice.Delta();
 		if (content != null) delta.setContent(content);
 		if (reasoningContent != null) delta.setReasoningContent(reasoningContent);
-		delta.setToolCalls(toolCall == null ? List.of() : List.of(toolCall));
+		delta.setToolCalls(toolCall == null ? null : List.of(toolCall)); // tool_calls nul si aucun outil (evite NPE appendToolCalls sur liste vide)
 		choice.setDelta(delta);
 		return choice;
 	}

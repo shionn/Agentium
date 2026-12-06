@@ -15,6 +15,8 @@ import org.eclipse.e4.core.di.annotations.Creatable;
 
 import com.google.gson.Gson;
 
+import agentium.core.client.stream.Response;
+import agentium.core.client.stream.ResponseBuilder;
 import agentium.core.client.stream.Sse;
 import agentium.core.client.stream.SseReader;
 import agentium.core.config.Settings;
@@ -60,8 +62,13 @@ public class LlmClient {
 		}
 	}
 
-	/** Rendu incrémental : émet chaque chunk reçu (SSE) au caller via onEvent, jusqu'à `[DONE]` ou interruption. */
-	public void stream(Request request, Consumer<Sse> onEvent) throws IOException, InterruptedException {
+	/**
+	 * Rendu incrémental : émet chaque chunk reçu (SSE) au caller via onEvent,
+	 * jusqu'à `[DONE]` ou interruption.
+	 * 
+	 * @return
+	 */
+	public List<Response> stream(Request request, Consumer<Sse> onEvent) throws IOException, InterruptedException {
 		String url = settings.getEndpoint().replaceAll("/+$", "") + "/v1/chat/completions";
 		HttpURLConnection conn = openConnection(url);
 		conn.setRequestMethod("POST");
@@ -79,11 +86,12 @@ public class LlmClient {
 			if (code != 200) throw new IOException("HTTP " + code + ": " + readErrorBody(conn));
 
 			currentConnection = conn;
-
+			ResponseBuilder responses = new ResponseBuilder();
 			try(BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
 				SseReader sseReader = new SseReader(reader);
 				Sse event;
 				while ((event = sseReader.read()) != null) {
+					responses.onSse(event);
 					onEvent.accept(event);
 				}
 			} catch (Exception e) {
@@ -91,6 +99,7 @@ public class LlmClient {
 			} finally {
 				currentConnection = null;
 			}
+			return responses.getResponses();
 		} finally {
 			conn.disconnect();
 		}

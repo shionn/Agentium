@@ -154,22 +154,21 @@ public class ResponseBuilderTest {
 	@Test
 	public void testOnSseSkipsEmptyChunks() {
 		Sse sse = new Sse();
-		sse.setChoices(List.of(newChoice("A", null, null))); // chunk 1: content A
+		sse.setChoices(List.of(newChoice("A", null, null))); // chunk 1: content A -> [CONTENT "A"]
 		ResponseBuilder builder = new ResponseBuilder();
 		builder.onSse(sse);
 
-		Sse emptyChunk = new Sse(); // chunk 2: delta vide (aucun champ renseigné) -> rien ajouté
+		Sse emptyChunk = new Sse(); // chunk 2: delta vide (aucun champ) -> rien ajouté (ne crée pas de response fantome)
 		emptyChunk.setChoices(List.of(newChoice(null, null, null)));
 		builder.onSse(emptyChunk);
 
-		sse = new Sse(); // chunk 3: content B sur un evenement neuf
+		sse = new Sse(); // chunk 3: content B sur un evenement neuf -> concatene car meme type que la derniere (CONTENT "A")
 		sse.setChoices(List.of(newChoice("B", null, null)));
 		builder.onSse(sse);
 
 		List<Response> responses = builder.getResponses();
-		assertEquals(2, responses.size()); // le chunk vide n'ajoute rien ; l'ordre A puis B est préservé
-		assertTypeAndContent(responses.get(0), Response.Type.CONTENT, "A");
-		assertTypeAndContent(responses.get(1), Response.Type.CONTENT, "B");
+		assertEquals(1, responses.size()); // le chunk vide n'ajoute rien ; A et B sont concatenes en une seule CONTENT "AB" (regle de concatenation par type)
+		assertTypeAndContent(responses.get(0), Response.Type.CONTENT, "AB");
 	}
 
 	private void assertTypeAndContent(Response response, Response.Type type, String content) {
@@ -188,14 +187,4 @@ public class ResponseBuilderTest {
 		return choice;
 	}
 
-	private Sse.Choice.Delta.ToolCall toolCall(String id, String type, String name, String arguments) {
-		Sse.Choice.Delta.ToolCall call = new Sse.Choice.Delta.ToolCall();
-		call.setId(id);
-		call.setType(type);
-		Sse.Choice.Delta.ToolCall.Function function = new Sse.Choice.Delta.ToolCall.Function();
-		function.setName(name);
-		function.setArguments(arguments);
-		call.setFunction(function);
-		return call;
-	}
 }

@@ -1,0 +1,91 @@
+{
+	"model": "Nemotron-3.5-Bolt-E4B-Q8",
+	"messages": [
+		{
+			"role": "system",
+			"content": [
+				{
+					"text": "Tu es un développeur agent. Crée et modifie directement les fichiers du projet demandés. Utilise les outils de création/modification de fichiers disponibles pour appliquer tes changements. Sois précis sur les chemins relatifs au workspace ; respecte les conventions du projet.",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"role": "user",
+			"content": [
+				{
+					"text": "Quel outils sont mis à ta disposition ?",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"role": "assistant",
+			"content": [
+				{
+					"type": "text"
+				}
+			]
+		},
+		{
+			"role": "assistant",
+			"content": [
+				{
+					"text": "Je dispose des outils suivants :\n\n1. **`readFile`**: Permet de lire le contenu d\u0027un fichier dans le projet. Il nécessite un chemin de fichier relatif (`path`).\n2. **`foo`**: Exécute une action générique nécessitant une chaîne de caractères (`bar`) en argument.\n\nCes outils me permettent d\u0027interagir avec le système de fichiers du projet et d\u0027exécuter des fonctions spécifiques.",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"role": "user",
+			"content": [
+				{
+					"text": "appel readFile sur \"/truc.txt\"",
+					"type": "text"
+				}
+			]
+		}
+	],
+	"stream": true,
+	"tools": [
+		{
+			"type": "function",
+			"function": {
+				"name": "readFile",
+				"description": "Reads a file from the project and returns its formatted content.",
+				"parameters": {
+					"type": "object",
+					"properties": {
+						"path": {
+							"type": "string",
+							"description": "Relative file path",
+							"pattern": "^[A-Za-z0-9_/.\\-$]+$"
+						}
+					},
+					"required": [
+						"path"
+					]
+				}
+			}
+		},
+		{
+			"type": "function",
+			"function": {
+				"name": "foo",
+				"description": "fait un truc.",
+				"parameters": {
+					"type": "object",
+					"properties": {
+						"bar": {
+							"type": "string",
+							"description": "une variable utilisé par foo"
+						}
+					},
+					"required": [
+						"bar"
+					]
+				}
+			}
+		}
+	]
+}

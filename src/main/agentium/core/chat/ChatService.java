@@ -7,6 +7,7 @@ import java.util.function.Consumer;
 import org.eclipse.e4.core.di.annotations.Creatable;
 
 import agentium.core.client.LlmClient;
+import agentium.core.client.stream.Response;
 import agentium.core.client.stream.Sse;
 import agentium.core.config.Settings;
 import agentium.core.model.builder.RequestBuilder;
@@ -36,12 +37,14 @@ public class ChatService {
 		return client.listModels();
 	}
 
-	public void chat(String userMessage, Consumer<Sse> onDelta) throws Exception {
-		client.stream(requestBuilder.build(userMessage), sse -> onDelta(sse, onDelta));
+	public List<Response> chat(String userMessage, Consumer<Sse> onDelta) throws Exception {
+		List<Response> responses = client.stream(requestBuilder.build(userMessage), sse -> onDelta(sse, onDelta));
+		history.addToHistory(responses);
+		return responses;
 	}
 
 	public void onDelta(Sse sse, Consumer<Sse> delegate) {
-		history.onDelta(sse);
+//		history.onDelta(sse);
 		delegate.accept(sse);
 	}
 

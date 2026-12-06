@@ -36,17 +36,18 @@ public class ResponseBuilder {
 	 * puis les ajoute.
 	 */
 	public void onSse(Sse sse) {
-		for (Choice choice : sse.getChoices()) {
-			if (choice.getDelta().getContent() != null) {
-				appendContent(choice.getDelta());
+		if (!sse.isDone()) {
+			for (Choice choice : sse.getChoices()) {
+				if (choice.getDelta().getContent() != null) {
+					appendContent(choice.getDelta());
+				}
+				if (choice.getDelta().getReasoningContent() != null) {
+					appendReasoningContent(choice.getDelta());
+				}
+				if (choice.getDelta().getToolCalls() != null) {
+					appendToolCalls(choice.getDelta());
+				}
 			}
-			if (choice.getDelta().getReasoningContent() != null) {
-				appendReasoningContent(choice.getDelta());
-			}
-			if (choice.getDelta().getToolCalls() != null) {
-				appendToolCalls(choice.getDelta());
-			}
-
 		}
 	}
 

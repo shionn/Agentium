@@ -23,6 +23,7 @@ public class SearchFilesTool implements ITool {
 	public String doTooling(Map<String, Object> parameters) throws Exception {
 		String projectName = (String) parameters.get("project");
 		StringMatcher query = new StringMatcher((String) parameters.get("query"), true, false);
+		int limit = (int) parameters.get("limit");
 		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
 		IProject project = root.getProject(projectName);
 		List<String> results = new ArrayList<>();
@@ -35,7 +36,7 @@ public class SearchFilesTool implements ITool {
 				if (resource.getType() == IResource.FILE) {
 					IPath path = resource.getFullPath();
 					String pathName = path.toString();
-					if (query.match(pathName)) {
+					if (query.match(pathName) && results.size() < limit) {
 						results.add(pathName);
 					}
 				}

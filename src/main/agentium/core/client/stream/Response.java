@@ -8,18 +8,19 @@ package agentium.core.client.stream;
  */
 public class Response {
 
-	public enum Type { REASONING, CONTENT, TOOL_CALL }
+	public static enum Type {
+		REASONING,
+		CONTENT,
+		TOOL_CALL
+	}
 
 	// EXACTEMENT UN champ non-null par réponse :
 	private String reasoningContent; // type = REASONNING  → seule cette ligne remplie
 	private String content;          // type = CONTENU     → seule cette ligne remplie
 	private Sse.Choice.Delta.ToolCall toolCall;       // type = OUTIL        → seul cet objet présent
 
-	public Response(Type type, String reasoningContent, String content, Sse.Choice.Delta.ToolCall toolCall) {
+	public Response(Type type) {
 		this.type = type;
-		this.reasoningContent = reasoningContent;
-		this.content = content;
-		this.toolCall = toolCall;
 	}
 
 	private Type type;

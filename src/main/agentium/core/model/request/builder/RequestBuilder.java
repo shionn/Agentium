@@ -1,9 +1,7 @@
 package agentium.core.model.request.builder;
 
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import org.eclipse.e4.core.di.annotations.Creatable;
 
@@ -15,9 +13,7 @@ import agentium.core.model.request.Request;
 import agentium.core.model.request.Tool;
 import agentium.core.model.request.Tool.Function;
 import agentium.core.model.request.Tool.Function.Parameters;
-import agentium.core.model.request.Tool.Function.Parameters.Parameter;
 import agentium.core.tool.ITool;
-import agentium.core.tool.ReadFileTool;
 import jakarta.inject.Inject;
 
 @Creatable
@@ -36,7 +32,9 @@ public class RequestBuilder {
 		if (history.isEmpty()) {
 			history.add(new Message("system", new TextContent(settings.getMode().getPrompt())));
 		}
-		history.add(new Message("user", new TextContent(userMessage)));
+		if (userMessage != null) {
+			history.add(new Message("user", new TextContent(userMessage)));
+		}
 		return Request
 				.builder()
 				.model(settings.getModel())
@@ -47,7 +45,7 @@ public class RequestBuilder {
 	}
 
 	private List<Tool> buildTools() {
-		return Arrays.asList(buildTool(new ReadFileTool()), buildTool2());
+		return Arrays.stream(agentium.core.tool.Tool.values()).map(this::buildTool).toList();
 	}
 
 	private Tool buildTool(ITool source) {
@@ -55,9 +53,4 @@ public class RequestBuilder {
 				new Parameters(source.getParameters(), source.getRequiredParameters())));
 	}
 
-	private Tool buildTool2() {
-		Map<String, Parameter> properties = new HashMap<>();
-		properties.put("bar", Parameter.builder().string().description("une variable utilisé par foo").build());
-		return new Tool("function", new Function("foo", "fait un truc.", new Parameters(properties)));
-	}
 }

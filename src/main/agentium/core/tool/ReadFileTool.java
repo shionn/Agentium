@@ -1,5 +1,8 @@
 package agentium.core.tool;
 
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -10,31 +13,33 @@ import org.eclipse.core.resources.IWorkspaceRoot;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.Path;
 
-import com.google.gson.Gson;
-
 import agentium.core.model.request.Tool.Function.Parameters.Parameter;
-import agentium.core.model.response.sse.Sse.Choice.Delta.ToolCall;
 
 public class ReadFileTool implements ITool {
 
 	@Override
-	public String doTooling(ToolCall call) throws Exception {
-		@SuppressWarnings("unchecked")
-		Map<String, Object> parameters = new Gson().fromJson(call.getFunction().getArguments(), HashMap.class);
+	public String doTooling(Map<String, Object> parameters) throws Exception {
 		String filePath = (String) parameters.get("filePath");
-		int start = (int) parameters.getOrDefault("startLine", 0);
+		int start = (int) parameters.getOrDefault("startLine", 1);
 		int end = (int) parameters.getOrDefault("endLine", -1);
-			
+
 		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
-		
+
 		IFile file = root.getFile(new Path(filePath));
 
-		return "";
-	}
-
-	@Override
-	public String getName() {
-		return "readFile";
+		StringBuilder response = new StringBuilder();
+		try (InputStream in = file.getContents(true);
+				BufferedReader reader = new BufferedReader(new InputStreamReader(in, file.getCharset()))) {
+			String line;
+			int currrent = 1;
+			while ((line = reader.readLine()) != null) {
+				if (currrent >= start && (currrent <= end || end == -1)) {
+					response.append(line).append('\n');
+				}
+				currrent++;
+			}
+		}
+		return response.toString();
 	}
 
 	@Override
@@ -54,10 +59,9 @@ public class ReadFileTool implements ITool {
 								.build());
 		parameters
 				.put("startLine",
-						Parameter.builder().integer().description("first line, 0-based; 0 = first line").build());
+						Parameter.builder().integer().description("first line, 1-based; 1 = first line").build());
 		parameters
-				.put("endLine",
-						Parameter.builder().integer().description("last line, 0-based; -1 = end file").build());
+				.put("endLine", Parameter.builder().integer().description("last line, 1-based; -1 = end file").build());
 		return parameters;
 	}
 

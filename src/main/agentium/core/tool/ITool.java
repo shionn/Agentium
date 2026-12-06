@@ -4,13 +4,14 @@ import java.util.List;
 import java.util.Map;
 
 import agentium.core.model.request.Tool.Function.Parameters.Parameter;
-import agentium.core.model.response.sse.Sse.Choice.Delta.ToolCall;
 
 public interface ITool {
 
-	String doTooling(ToolCall call) throws Exception;
+	String doTooling(Map<String, Object> parameters) throws Exception;
 
-	String getName();
+	default String getName() {
+		return getClass().getSimpleName().replace("Tool", "");
+	}
 
 	String getDescription();
 

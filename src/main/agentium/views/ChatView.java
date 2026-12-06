@@ -16,7 +16,6 @@ import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Text;
-import org.eclipse.ui.IWorkbench;
 import org.eclipse.ui.part.ViewPart;
 
 import agentium.core.chat.ChatService;
@@ -34,7 +33,6 @@ import jakarta.inject.Inject;
  */
 public class ChatView extends ViewPart {
 
-	private IWorkbench workbench;
 	private ChatService chatService;
 
 	private Conversation conversation;
@@ -45,9 +43,8 @@ public class ChatView extends ViewPart {
 	private volatile boolean working = false;
 
 	@Inject
-	public void init(ChatService chatService, IWorkbench workbench, Settings settings) {
+	public void init(ChatService chatService, Settings settings) {
 		this.chatService = chatService;
-		this.workbench = workbench;
 		this.settings = settings;
 	}
 
@@ -189,9 +186,7 @@ public class ChatView extends ViewPart {
 	}
 
 	private void onSse(Sse event) {
-		if (event.isDone()) {
-			onEndWorking();
-		} else {
+		if (!event.isDone()) {
 			conversation.handle(event);
 		}
 	}

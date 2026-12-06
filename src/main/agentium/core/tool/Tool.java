@@ -1,5 +1,69 @@
 package agentium.core.tool;
 
-public enum Tool {
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
+import agentium.core.model.request.Tool.Function.Parameters.Parameter;
+
+public enum Tool implements ITool {
+	// AskUser
+	// BuildProject(),
+	// CopyFile
+	// DeleteFile(),
+	// EditFile(),
+	// FindJavaType
+	// FindReferences(),
+	// FindResource
+	// GrepFiles
+	// ListProject()
+	// ReadConsoleLog
+	ReadFile(new ReadFileTool()),
+	// ReadProjectProblems
+	// ReplaceLines()
+	// RefreshProject
+	// RunTests()
+	SearchFiles(new SearchFilesTool()),
+	// WriteFile()
+	;
+
+	private ITool tool;
+
+	Tool(ITool tool) {
+		this.tool = tool;
+	}
+
+	public static ITool fromName(String name) {
+		return Arrays
+				.stream(values())
+				.filter(t -> t.getName().equals(name))
+				.findAny()
+				.orElseThrow(() -> new IllegalArgumentException("Unknown tool: " + name));
+	}
+
+	@Override
+	public String doTooling(Map<String, Object> parameters) throws Exception {
+		return tool.doTooling(parameters);
+	}
+
+	@Override
+	public String getName() {
+		return tool.getName();
+	}
+
+	@Override
+	public String getDescription() {
+		return tool.getDescription();
+	}
+
+	@Override
+	public Map<String, Parameter> getParameters() {
+		return tool.getParameters();
+	}
+
+	@Override
+	public List<String> getRequiredParameters() {
+		return tool.getRequiredParameters();
+	}
 
 }

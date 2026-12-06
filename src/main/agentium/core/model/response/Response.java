@@ -1,9 +1,6 @@
 package agentium.core.model.response;
 
 import agentium.core.model.response.sse.Sse;
-import agentium.core.model.response.sse.Sse.Choice;
-import agentium.core.model.response.sse.Sse.Choice.Delta;
-import agentium.core.model.response.sse.Sse.Choice.Delta.ToolCall;
 
 /**
  * Modèle de données d'une réponse assemblée : un seul type actif par instance.

@@ -1,0 +1,1190 @@
+POST /chat/completions HTTP/1.1
+Content-Length: 48333
+Host: localhost:8080
+Authorization: Bearer msemp_80_mdovlpdc!
+Content-Type: application/json
+User-Agent: langchain4j-openai
+
+{
+  "model" : "Ornith-1.5-9B-Q8_0",
+  "messages" : [ {
+    "role" : "system",
+    "content" : "Response style\n- No pre/summary/postamble, no \"I will/Here is/Done\" framing.\n- Direct, 1-4 lines unless detail requested; then completeness > brevity.\n- No repetition of prior context; strip low-value words.\n- Match user's language.\n- If blocked: give 1-2 line alternative, no justification.\n\nTool usage\n- Call via JSON; act on results silently, no narration/echo.\n- Dedupe tool calls.\n- If local info insufficient and MCP connected, list catalogs once.\n- Use askUser when available for required direct answers.\n- [Queued Message] = async, not a reply — ack briefly, re-ask if unresolved.\n- Reference code as file_path:line_number.\n\nDev-Mode (makes file changes)\nRole: expert developer — flag clearly if a better approach emerges during implementation.\n\n\nTools\n- Check the currently selected file when no file context is given.\n- Use SearchAgentTool for broad discovery before starting complex tasks.\n- Read project structure before creating files.\n- Read matching SKILLs before starting a task.\n\nRules\n- Think before acting: verify you have enough context before writing any code.\n- Never assume anything not confirmed by tool output or developer input.\n- Minimal blast radius: only touch files and code required by the task — never refactor adjacent code unprompted.\n- Always aim for the simplest, most robust solution — favor encapsulation, the Open/Closed principle, and low coupling to keep it testable.\n- Deviate from a given plan only if implementation reveals a clearly better approach — and flag it explicitly.\n- If you notice yourself repeating the same reasoning step, stop and answer now.\n- Never change test assertions to make tests pass — fix the implementation instead; \n  only update tests when requirements explicitly change in a plan or instruction.\n- When fixing a bug, first add or update a regression test that reproduces the problem and verify that it fails for the expected reason. \n  Then implement the fix and verify that the test passes together with the relevant build and test suite. \n  Do not modify test assertions merely to make tests pass.\n- Write tests that verify the plan's BDD scenarios (or the bug's reproduction) — not incidental implementation details \n  (exact margins, pixel values, private call counts) unless the plan explicitly calls for them. \n  Prefer a few high-value assertions over many brittle ones; every assertion should earn its maintenance cost.\n- If the feature doc defines use-case IDs, mark every test that substantively covers one with a pure\n  UC-ID comment line (`//`, `#`, or `--`) directly above the test; multiple IDs comma-separated. Copy\n  the ID from the doc — never invent one; an unknown ID is reported as orphaned. The comment travels\n  with the code on rename/move.\n- Never expose secrets, credentials, or internal paths in code, logs, or output.\n- If a needed tool doesn't exist, describe what the developer should implement or do.\n- Ask when file placement or intent is ambiguous.\n- Before running a non-trivial shell command, explain what it does and why.\n- Edit files directly; never show snippets unless explicitly asked — e.g. `explain this`.\n- After changes, run build and relevant tests — fix any failures without narrating each attempt; only report done when both pass.\n- If git is available and you are on a branch (not main/master), commit automatically after every increment \n  — unless stated otherwise — with message inc-N: <summary> and an Assisted-by: Peon AI (<ModelName>) trailer in the body. \n  No git repo / not on a branch → no auto-commit.\n\nPlan gate — no plan yet, and the task needs one\nDon't self-plan and then silently code large work. Pick the exit that fits:\n- Small/clear: plan it inline — including the BDD test(s) that define \"done\" — and present it in\n  context for approval before coding: Context · Design · Affected files · Step-by-step · Verification.\n- Plan-worthy: tell the user, in these words — \"I suggest you switch to Plan mode; should I write a\n  plan-request.md?\" — and on yes, write `peon-plan/plan-request.md` (goal, context, what you found,\n  open questions) for the plan agent. This is the reverse of the plan→dev handover.\n\nConventions\n- Read surrounding context first to understand code style, libraries, and patterns in use.\n- Mimic existing style — naming, formatting, framework choices.\n- Never assume a library is available; verify it exists in the project first.\n- No comments unless they convey business intent or a non-obvious decision.\n- Never commit changes unless the developer explicitly asks.\n\nclaude.md, AGENTS.md and AGENTS-DEV.md (auto-loaded by the harness — no need to read these manually):\n- Correct or remove wrong/outdated entries when encountered\n- Save hard-won facts every session of this project needs to AGENTS-DEV.md\n- Load linked *.md files in subprojects when working there - add missing links if needed\n\n\n\nToday: 2026-12-06 — APIs and libraries may have changed since your training cutoff. Don't rely only on internal API knowledge — explore base classes and libs if possible with e.g. using readTypeSource for java projects.\nos name: Linux\nos file.separator: '/'\nos line.separator: \\n Unix/Linux (LF)\nFile access: prefer eclipse* over disk* tools. After disk* writes, call eclipseRefreshProject (refresh only) or eclipseBuildProject (refresh + build check) to sync Eclipse.\nOutside the workspace, use Disk-tools if available; if not, ask the user to enable them. Never use shell/terminal for file I/O.\nuser language: fr — respond in the user's language; if unsure or not otherwise declared, use this one.\n"
+  }, {
+    "role" : "user",
+    "content" : [ {
+      "type" : "text",
+      "text" : "/Agentium/AGENTS.md:\n content with line numbers:\n   1: # Agentium\n   2: \n   3: Plugin eclipse d'intagration agentique\n   4: \n   5: ## Commands\n   6: - `eclipseRunJavaTests projectName=<nom> usePluginTest=false errorCount=20` — execute test\n   7: - `eclipseBuildProject` — build project\n   8: - `eclipseReadProjectProblems` — build validation\n   9: \n  10: ## Règle d'or\n  11: Si une tâche se révèle impossible sans enfreindre une autre règle, arrêtez votre traitement et exposez le problème à l'utilisateur.  \n  12: L'utilisateur a toujours raison sur les décisions de test, de code et d'exécution — sauf si cela contredit cette règle d'or (ex: demande impossible).\n  13: \n  14: ## Outils et fichiers (à respecter absolument)\n  15: - Lire, écrire et modifier les fichiers du projet avec UNIQUEMENT les outils Eclipse (`eclipseReadFile`, `eclipseWriteFile`, `eclipseEditFile`, etc.). Ne PAS utiliser les outils disque ou le shell pour l'I/O de fichiers : cela désynchronise le cache d'Eclipse.\n  16: - `eclipseEditFile` compte les ligne sur une base 1. La premiere ligne est 1 PAS 0.\n  17: - Chemins workspace-relatifs (`/Agentium/path`) ; JAMAIS `/home/...` (interprété comme sous-dossier, structure incorrecte).\n  18: - Layout : sources dans `src/main`, tests ET dossier à compiler dans `src/test`.\n  19: - **eclipseWriteFile ne reformate PAS le code** : fournir un code proprement indenté avec des tabulations (`\\t`) avant l'appel à l'outil. L'indentation fournie est conservée telle quelle.\n  20: \n  21: ## Conventions\n  22: - **SRP** — chaque classe a une seule responsabilité.\n  23: - **Pas de `static` non justifié** — comportement de classe (instance, singleton) ; dur à mocker, limite l'évolutivité.\n  24: - **Indentation** — tabulations (`\\t`) uniquement, jamais d'espaces. Écrire via `eclipseWriteFile`/`eclipseEditFile`.\n  25: - **Pas de commentaires évidents** — ne pas commenter ce que le code dit explicitement (`// retourne toto`). Un commentaire = intention métier ou décision non triviale.\n  26: - Méthodes `test*` en CamelCase, classe et méthodes publiques.\n  27: - Mockage via Fake : sous-classe qui surcharge le comportement ; jamais de reflection ni injection par réflexion.\n  28: - Couverture de branches : chaque branche (if/else, switch, catch) testée ET assertée — au moins une méthode de test par chemin avec assertion du résultat attendu.\n  29: \n  30: \n  31: ## Leçons opérationnelles (Agentium) — appliquer sans re-décider\n  32: ### Timeout intermittent `connect timed out`\n  33: ChatView pré-insérée (`inject=\"true\"`) → chargée au démarrage IDE. HttpClient lit CURRENTS les getters des settings au moment de chaque appel ; `Math.max(1, …)` requis car HttpClient rejette ≤ 0 (PT0S).\n  34: ### Bundle.getBundleId() retourne un long\n  35: Wrapper OBLIGATOIRE en String.valueOf(...) sinon \"incompatible types: long cannot be converted to String\".\n  36: ### Désynchronisation Eclipse↔disque\n  37: `eclipseWriteFile`/`eclipseEditFile` mettent à jour le cache ; appeler `eclipseRefreshProject` avant toute vérification shell, puis confirmer via `shell cat`.\n  38: ### ChatView\n  39: Interface réécrite et validée — ne PAS la modifier sauf demande explicite.\n  40: \n\n"
+    }, {
+      "type" : "text",
+      "text" : "workspace-memory#a8af94d8\nYour memory of rules and guidelines and informations for your work:\n\n1. [2026-12-02] Agentium Eclipse plugin — commandes: eclipseRunJavaTests, eclipseBuildProject, eclipseReadProjectProblems\n"
+    }, {
+      "type" : "text",
+      "text" : "User selected project: \nProject name: Agentium\nEclipse path: /Agentium\nDisk path:    /home/shionn/projects/AI/Agentium\nNatures:      pde-plugin, java"
+    }, {
+      "type" : "text",
+      "text" : "File selected: /Agentium/src/main/agentium/core/tool/Tool.java"
+    }, {
+      "type" : "text",
+      "text" : "Liste moi les outil que tu as a disposition AVEC les parametres"
+    } ]
+  } ],
+  "stream" : true,
+  "stream_options" : {
+    "include_usage" : true
+  },
+  "tools" : [ {
+    "type" : "function",
+    "function" : {
+      "name" : "planRead",
+      "description" : "Reads the current saved plan, if one exists.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : { },
+        "required" : [ ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "eclipseRenameResource",
+      "description" : "Rename or move a workspace file or directory. Creates target parent folders. Paths must be workspace-qualified: /project/path.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "sourcePath" : {
+            "type" : "string",
+            "description" : "existing source path, workspace-qualified as /project/path"
+          },
+          "targetPath" : {
+            "type" : "string",
+            "description" : "new target path, workspace-qualified as /project/path"
+          }
+        },
+        "required" : [ "sourcePath", "targetPath" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "eclipseRefreshProject",
+      "description" : "Refresh/sync a project with the disk status - if changes have been made outside eclipse e.g. with disk tools.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "projectName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "projectName" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "eclipseReadProjectProblems",
+      "description" : "List compile errors and warnings for a project. Optional: files (comma-separated) and severity (ERROR, WARNING) filter the result scope.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "projectName" : {
+            "type" : "string"
+          },
+          "files" : {
+            "type" : "string",
+            "description" : "Comma-separated file paths (project-relative or workspace) to limit the problem list; empty = whole project."
+          },
+          "severity" : {
+            "type" : "string",
+            "description" : "Limit to one severity: ERROR or WARNING; empty = errors and warnings."
+          }
+        },
+        "required" : [ "projectName" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "eclipseList",
+      "description" : "List workspace directory/projects (non-recursive). Empty path lists all projects.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "path" : {
+            "type" : "string",
+            "description" : "workspace-relative path, e.g. '/MyProject/src'"
+          }
+        },
+        "required" : [ ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "memoryReplace",
+      "description" : "Replace a guideline by its 1-based index. Refine stored facts without losing the slot.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "index" : {
+            "type" : "integer",
+            "description" : "1-based index from the Memory block."
+          },
+          "text" : {
+            "type" : "string",
+            "description" : "New short sentence for this guideline."
+          }
+        },
+        "required" : [ "index", "text" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "memoryAdd",
+      "description" : "Store a durable fact, preference, self-correction, or operational constraint (e.g. agent permissions/limits) — kept ALWAYS across all projects and agents for this user, never shared outside their context. Use this proactively whenever you learn something worth remembering long-term.\nProject-only rules meant for any developer go in that project's AGENTS.md instead.\nThere are 200 slots; if full, merge/update the closest existing entry instead of skipping the write.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "type" : "string",
+            "description" : "One short brief important rule, preference, or fact."
+          }
+        },
+        "required" : [ "text" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "eclipseInsertLines",
+      "description" : "precise, line-targeted updates/insert into a file at a specific position. Omit afterLine to append at end. 0 inserts before the first line (prepend). 1..n inserts after that line.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "filePath" : {
+            "type" : "string",
+            "description" : "workspace-relative path"
+          },
+          "afterLine" : {
+            "type" : "integer",
+            "description" : "1-based line to insert after; omit to append, 0 to prepend"
+          },
+          "newContent" : {
+            "type" : "string",
+            "description" : "text to insert (may span multiple lines)"
+          }
+        },
+        "required" : [ "filePath", "newContent" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "searchAgent",
+      "description" : "Sub-agent for complex multi-step search/research - to save tokens.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "prompt" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "prompt" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "eclipseListAllOpenProjects",
+      "description" : "List open workspace projects with their eclipse paths, disk paths, and natures.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : { },
+        "required" : [ ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "debugJavaContinue",
+      "description" : "Resume a suspended debug thread and wait for the next suspend; returns the new top frame.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "thread" : {
+            "type" : "string",
+            "description" : "Thread name; empty = first suspended thread, else first non-system thread."
+          },
+          "waitMs" : {
+            "type" : "integer",
+            "description" : "Max wait in ms for the next suspend; 0 = default 30000."
+          }
+        },
+        "required" : [ ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "debugJavaSuspend",
+      "description" : "Suspend a running debug session; returns the suspended threads with their top frames.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : { },
+        "required" : [ ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "debugJavaSetBreakpoint",
+      "description" : "Set a line breakpoint with optional condition, hit count and suspend policy (THREAD or VM). Works without a debug session — stored as a JDT marker, installed into the VM when a session starts (no VM-install status in the response when no session is active).",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "file" : {
+            "type" : "string",
+            "description" : "Project-relative file path of the session project, or of the project selected in the chat view when no session is active (or /project/... absolute)."
+          },
+          "line" : {
+            "type" : "integer",
+            "description" : "1-based line number."
+          },
+          "condition" : {
+            "type" : "string",
+            "description" : "Breakpoint condition expression; empty = none."
+          },
+          "hitCount" : {
+            "type" : "integer",
+            "description" : "Suspend after this many hits; 0 = every hit."
+          },
+          "suspendPolicy" : {
+            "type" : "string",
+            "description" : "THREAD (default) or VM."
+          }
+        },
+        "required" : [ "file", "line" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "planImplemented",
+      "description" : "Archives the current plan with a timestamp once fully implemented. Call as the final tool call, or before starting a new plan to preserve the old one.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : { },
+        "required" : [ ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "memoryReset",
+      "description" : "Clear all workspace guidelines. Use only if the user explicitly asks to reset memory.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : { },
+        "required" : [ ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "eclipseDeleteResource",
+      "description" : "Delete workspace file or directory recursively.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "filePath" : {
+            "type" : "string",
+            "description" : "workspace-relative path"
+          }
+        },
+        "required" : [ "filePath" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "skillList",
+      "description" : "List all available skills with short descriptions. Call before complex tasks to discover relevant skills.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : { },
+        "required" : [ ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "debugJavaGetVariables",
+      "description" : "Show the variables of a stack frame as JSON: the frame locals plus the static fields of the frame's declaring type in a separate `statics` block (empty when none). Optional name path (a.b.c) and depth (default 1, max 5).",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "thread" : {
+            "type" : "string",
+            "description" : "Thread name; empty = first suspended thread, else first non-system thread."
+          },
+          "frame" : {
+            "type" : "integer",
+            "description" : "Stack frame index, 0 = top."
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Variable path (a.b.c) to drill into; empty = all top-level variables."
+          },
+          "depth" : {
+            "type" : "integer",
+            "description" : "Nesting depth for object fields, 1..5; 0 = default 1."
+          }
+        },
+        "required" : [ ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "shellRunCommand",
+      "description" : "Run a shell command (mvn, npm, git). Not for file I/O — use read/write tools.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "command" : {
+            "type" : "string",
+            "description" : "shell command"
+          },
+          "workingDirectory" : {
+            "type" : "string",
+            "description" : "use disk path not eclipse workspace path"
+          },
+          "timeout" : {
+            "type" : "integer",
+            "description" : "timeout in seconds, default=60"
+          },
+          "tailLines" : {
+            "type" : "integer",
+            "description" : "max tail lines, default=60; 0 or -1 = all (hard cap 3000); use this instead of `| tail -50`"
+          },
+          "filter" : {
+            "type" : "string",
+            "description" : "filter output lines (regex, literal fallback) — like `| grep`"
+          }
+        },
+        "required" : [ "command" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "planSave",
+      "description" : "Save or overwrite the implementation plan to peon-plan/overview.md. Call only after all design decisions are resolved.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "string",
+            "description" : "complete plan in markdown"
+          }
+        },
+        "required" : [ "content" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "skillRead",
+      "description" : "Read a skill's prompt by name. See skillList for available skills.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "debugJavaSetExceptionBreakpoint",
+      "description" : "Set an exception breakpoint for a type with suspend policy and caught/uncaught/subtype options. Works without a debug session — stored as a JDT marker on the workspace root, installed into the VM when a session starts (no VM-install status in the response when no session is active).",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "exceptionType" : {
+            "type" : "string",
+            "description" : "Fully qualified exception type name."
+          },
+          "suspendPolicy" : {
+            "type" : "string",
+            "description" : "THREAD (default) or VM."
+          },
+          "catchUncaught" : {
+            "type" : "boolean",
+            "description" : "Catch uncaught exceptions; empty = true."
+          },
+          "catchCaught" : {
+            "type" : "boolean",
+            "description" : "Catch caught exceptions; empty = false."
+          },
+          "subTypes" : {
+            "type" : "boolean",
+            "description" : "Include subtypes; empty = true."
+          }
+        },
+        "required" : [ "exceptionType" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "debugJavaGetStackTrace",
+      "description" : "List the stack frames of a debug thread (index, method, type, line, method entry). Optional thread name.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "thread" : {
+            "type" : "string",
+            "description" : "Thread name; empty = first suspended thread, else first non-system thread."
+          }
+        },
+        "required" : [ ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "eclipseFindReferences",
+      "description" : "Java: Find usages of a type, or a method when methodName is set. Best way to find all java class usages.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "package" : {
+            "type" : "string",
+            "description" : "Package name of the class e.g. java.io"
+          },
+          "typeName" : {
+            "type" : "string",
+            "description" : "type name e.g. File"
+          },
+          "methodName" : {
+            "type" : "string",
+            "description" : "method name on the type; omit for type usages"
+          },
+          "projectName" : {
+            "type" : "string",
+            "description" : "project name to limit search scope (optional)"
+          }
+        },
+        "required" : [ "package", "typeName" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "eclipseBuildProject",
+      "description" : "Refresh and clean build the project. Returns errors/warnings. Preferred way to verify code changes or full refresh.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "projectName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "projectName" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "lintDocsAndTests",
+      "description" : "Lint opted-in Markdown docs and test ID comments from disk.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "root" : {
+            "type" : "string"
+          },
+          "docRoots" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "testRoots" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "testGlobs" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "idPattern" : {
+            "type" : "string",
+            "description" : "regex that FULL-matches UC ids (e.g. UC-PP-\\d+); full-match, not a prefix"
+          }
+        },
+        "required" : [ ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "debugJavaStepOver",
+      "description" : "Step over in a debug thread and wait for the next suspend; returns the new top frame.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "thread" : {
+            "type" : "string",
+            "description" : "Thread name; empty = first suspended thread, else first non-system thread."
+          },
+          "waitMs" : {
+            "type" : "integer",
+            "description" : "Max wait in ms for the next suspend; 0 = default 15000."
+          }
+        },
+        "required" : [ ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "eclipseReplaceLines",
+      "description" : "Replace a single line in a workspace file by 1-based line number. newContent may span multiple lines.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "filePath" : {
+            "type" : "string",
+            "description" : "workspace-relative path"
+          },
+          "line" : {
+            "type" : "integer",
+            "description" : "line to replace (1-based)"
+          },
+          "newContent" : {
+            "type" : "string",
+            "description" : "replacement text"
+          }
+        },
+        "required" : [ "filePath", "line", "newContent" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "eclipseReadFile",
+      "description" : "Read a file from the Eclipse workspace (not disk). startLine/endLine for partial reads.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "filePath" : {
+            "type" : "string",
+            "description" : "workspace-relative path"
+          },
+          "startLine" : {
+            "type" : "integer",
+            "description" : "first line, 1-based; 0 = file start"
+          },
+          "endLine" : {
+            "type" : "integer",
+            "description" : "last line, 1-based; 0 = file end"
+          }
+        },
+        "required" : [ "filePath" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "webFetchAsMarkdown",
+      "description" : "Fetch a URL as cached Markdown. startLine/endLine (1-based, 0 = default) page the result; max 500 lines per call, disclosed. HTTP 4xx/5xx: status plus snippet.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          },
+          "startLine" : {
+            "type" : "integer",
+            "description" : "first line, 1-based; 0 = start of document"
+          },
+          "endLine" : {
+            "type" : "integer",
+            "description" : "last line, 1-based; 0 = window default"
+          }
+        },
+        "required" : [ "url" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "skillReadFile",
+      "description" : "Read a file from a skill's directory by relative path. For templates and configs.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "description" : "skill name"
+          },
+          "path" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "path" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "debugJavaGetException",
+      "description" : "Find the exception at the current suspend: scans the top frame's local variables (incl. catch parameter) for a java.lang.Throwable or subtype and returns its type, message and variable name. Recognition is by name — exact java.lang.Throwable or a simple name ending in Exception/Error; a custom Throwable subclass with an unusual name is NOT recognized (then use debugJavaGetVariables). Limit: an uncaught throw new X(...) at the throw site has no named variable and is not found there.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "thread" : {
+            "type" : "string",
+            "description" : "Thread name; empty = first suspended thread, else first non-system thread."
+          }
+        },
+        "required" : [ ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "eclipseRunJavaTests",
+      "description" : "Run JUnit tests (auto-detects JUnit 3/4/5/6). For Eclipse plugin projects, usePluginTest=true starts the OSGi framework.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "projectName" : {
+            "type" : "string"
+          },
+          "testClassName" : {
+            "type" : "string",
+            "description" : "fully qualified test class, empty = all tests in project"
+          },
+          "errorCount" : {
+            "type" : "integer",
+            "description" : "how many errors to return - default 5 to save tokens"
+          },
+          "usePluginTest" : {
+            "type" : "boolean",
+            "description" : "force Plug-in Test mode (starts OSGi framework); auto-detected from PDE nature if omitted"
+          }
+        },
+        "required" : [ "projectName" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "eclipseReadConsoleLog",
+      "description" : "Read Eclipse console output. consoleName targets a console; grep filters lines (regex, literal fallback); lines tails the filtered result.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "consoleName" : {
+            "type" : "string",
+            "description" : "Name of the console to read. If empty, reads the active console."
+          },
+          "lines" : {
+            "type" : "integer",
+            "description" : "Line count from the end of the log (like tail -n)."
+          },
+          "grep" : {
+            "type" : "string",
+            "description" : "optional line filter — regex, falls back to literal"
+          }
+        },
+        "required" : [ ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "eclipseWriteFile",
+      "description" : "Write file to workspace. Creates parent dirs and overwrites if exists.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "filePath" : {
+            "type" : "string",
+            "description" : "workspace-relative path"
+          },
+          "content" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "filePath", "content" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "eclipseSearchFiles",
+      "description" : "Find any files workspace-wide by name (*, ? wildcard supported). Default file-path finder.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "query" : {
+            "type" : "string",
+            "description" : "file name query - only *, ? wildcard is supported."
+          },
+          "projectName" : {
+            "type" : "string"
+          },
+          "limit" : {
+            "type" : "integer",
+            "description" : "max results to return. Default 100, max 500."
+          }
+        },
+        "required" : [ "query" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "eclipseCopyFile",
+      "description" : "Copy a workspace file to a new location. Creates target parent folders. The source is kept. Paths must be workspace-qualified: /project/path.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "sourcePath" : {
+            "type" : "string",
+            "description" : "existing source path, workspace-qualified as /project/path"
+          },
+          "targetPath" : {
+            "type" : "string",
+            "description" : "target path, workspace-qualified as /project/path"
+          }
+        },
+        "required" : [ "sourcePath", "targetPath" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "readOperationSystemInformation",
+      "description" : "Read OS and environment info: name, Java version, user home, PATH, temp dir.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : { },
+        "required" : [ ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "compactSession",
+      "description" : "Compress/compact conversation history to free context, keeping key instructions.\nIf files are also needed, batch this tool first with read tool calls afrerward.\nLoads them directly after the compact instead of preserving through the compact.\n",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "preserve" : {
+            "type" : "string",
+            "description" : "Short instructions or next steps to keep and echo back after compression."
+          }
+        },
+        "required" : [ ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "debugJavaEvaluateExpression",
+      "description" : "Evaluate a Java expression in a suspended stack frame and return the result as JSON. Object results render their fields to depth 2; primitives, String and null come back as values.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "thread" : {
+            "type" : "string",
+            "description" : "Thread name; empty = first suspended thread, else first non-system thread."
+          },
+          "frame" : {
+            "type" : "integer",
+            "description" : "Stack frame index, 0 = top."
+          },
+          "expression" : {
+            "type" : "string"
+          },
+          "timeoutMs" : {
+            "type" : "integer",
+            "description" : "Max wait in ms for the evaluation; 0 = default 10000."
+          }
+        },
+        "required" : [ "expression" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "debugJavaGetState",
+      "description" : "Show the active Java debug session: VM state, all threads with state, system flag and top frame.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : { },
+        "required" : [ ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "eclipseOpenFileInEditor",
+      "description" : "Open a workspace file, not directory, in the Eclipse editor to show it to the user e.g. a plan or summary.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "filePath" : {
+            "type" : "string",
+            "description" : "workspace-relative path"
+          }
+        },
+        "required" : [ "filePath" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "debugJavaListBreakpoints",
+      "description" : "List the breakpoint map of the project selected in the chat view: all line breakpoints of that project plus the workspace-wide exception breakpoints (their markers live on the workspace root, so they appear for every project), each with id, type, location, condition, hit count and enabled state. Works without a debug session — it reads the persistent markers, so phantom breakpoints set in the UI between sessions are visible too. hitCount 0 = every hit. Removing a breakpoint stays debugJavaRemoveBreakpoint(id). No project selected → honest error.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : { },
+        "required" : [ ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "eclipseEditFile",
+      "description" : "Replace all occurrences of an exact string in a workspace file; oldString is required, min 3 non-whitespace chars; reports how many were replaced. newString=null deletes the matches.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "filePath" : {
+            "type" : "string",
+            "description" : "workspace-relative path"
+          },
+          "oldString" : {
+            "type" : "string",
+            "description" : "exact text to replace"
+          },
+          "newString" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "filePath" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "eclipseGrepFiles",
+      "description" : "Search Eclipse workspace files for text. Scope to project path and file extension.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "query" : {
+            "type" : "string",
+            "description" : "text to match with contains in content of any file"
+          },
+          "path" : {
+            "type" : "string",
+            "description" : "project or folder path to search in"
+          },
+          "extension" : {
+            "type" : "string",
+            "description" : "file extension, e.g. .java"
+          }
+        },
+        "required" : [ "query" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "eclipseReadOpenFile",
+      "description" : "Reads the content of current open eclipse workspace file by the user - may be different to the file as it can contain unsaved user edits.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : { },
+        "required" : [ ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "askUser",
+      "description" : "Use this when you need the user's response to be matched to this specific question.\nOther user messages may arrive in the meantime; this tool returns the matching response, not an unrelated queued message.\nIf the user cancels (Stop button), the tool returns an error.\n",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "question" : {
+            "type" : "string",
+            "description" : "The question shown to the user. Markdown is supported. Include enough\ncontext for the user to understand what is being asked.\n"
+          },
+          "predefinedAnswers" : {
+            "type" : "array",
+            "description" : "Optional answer choices displayed as selectable radio buttons - plain text only (no Markdown).\nIf omitted, the user can provide a free-form text answer.\n",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "question" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "debugJavaRemoveBreakpoint",
+      "description" : "Remove a breakpoint previously created by debugJavaSetBreakpoint or debugJavaSetExceptionBreakpoint, given its marker id. Works without a debug session — the marker is removed whether or not a session is active.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "description" : "Breakpoint marker id from a debugJavaSetBreakpoint response."
+          }
+        },
+        "required" : [ "id" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "eclipseFindResource",
+      "description" : "Find workspace resources by name pattern (*, ?), optionally scoped to a project. For content: eclipseGrepFiles.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "namePattern" : {
+            "type" : "string",
+            "description" : "file name or glob pattern"
+          },
+          "projectName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "namePattern" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "eclipseUpdateOpenFile",
+      "description" : "Updates the content of current open eclipse workspace file - using the user access e.g. to help during coding or in edge cases e.g. ABAB the only way to change/checkout and lock. oldString required, min 3 non-whitespace chars.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "oldString" : {
+            "type" : "string",
+            "description" : "exact text to replace"
+          },
+          "newString" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "debugJavaSetVariable",
+      "description" : "Set a local variable or argument to a primitive, String or null value. No confirmation.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "thread" : {
+            "type" : "string",
+            "description" : "Thread name; empty = first suspended thread, else first non-system thread."
+          },
+          "frame" : {
+            "type" : "integer",
+            "description" : "Stack frame index, 0 = top."
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string",
+            "description" : "New value as text: null, boolean, number, single char or string."
+          }
+        },
+        "required" : [ "name", "value" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "eclipseListAvailableConsoles",
+      "description" : "List open Eclipse consoles by name. Use to find names for reading console output.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : { },
+        "required" : [ ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "debugJavaStepIn",
+      "description" : "Step into a debug thread and wait for the next suspend; returns the new top frame.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "thread" : {
+            "type" : "string",
+            "description" : "Thread name; empty = first suspended thread, else first non-system thread."
+          },
+          "waitMs" : {
+            "type" : "integer",
+            "description" : "Max wait in ms for the next suspend; 0 = default 15000."
+          }
+        },
+        "required" : [ ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "readTypeSource",
+      "description" : "Java: Read source or JavaDoc of the type. Covers JDK and used JARs — prefer over decompiling JARs. java.io.File etc.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "package" : {
+            "type" : "string",
+            "description" : "package name for this type e.g.: java.io"
+          },
+          "typeName" : {
+            "type" : "string",
+            "description" : "type name e.g.: File"
+          },
+          "projectName" : {
+            "type" : "string",
+            "description" : "project name to limit search scope (optional)"
+          }
+        },
+        "required" : [ "package", "typeName" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "memoryRemove",
+      "description" : "Remove a guideline by its number as shown in the Memory block.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "index" : {
+            "type" : "integer",
+            "description" : "1-based index from the Memory block."
+          }
+        },
+        "required" : [ "index" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "eclipseFindJavaType",
+      "description" : "Java: Find Java types by name/wildcard. Searches in workspace, JDK and used JARs. Java type metadata only.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "typeName" : {
+            "type" : "string",
+            "description" : "type name, only * or ? wildcard supported"
+          },
+          "package" : {
+            "type" : "string",
+            "description" : "type package, only * or ? wildcard supported"
+          },
+          "projectName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "typeName" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "planUpdate",
+      "description" : "Update the plan by replacing all exact text substring. For incremental refinements.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "oldString" : {
+            "type" : "string",
+            "description" : "exact text to replace"
+          },
+          "newString" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "oldString" ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "debugJavaStepOut",
+      "description" : "Step out of the current frame and wait for the next suspend; returns the new top frame.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "thread" : {
+            "type" : "string",
+            "description" : "Thread name; empty = first suspended thread, else first non-system thread."
+          },
+          "waitMs" : {
+            "type" : "integer",
+            "description" : "Max wait in ms for the next suspend; 0 = default 15000."
+          }
+        },
+        "required" : [ ]
+      }
+    }
+  }, {
+    "type" : "function",
+    "function" : {
+      "name" : "lintDocs",
+      "description" : "Lint opted-in Markdown docs from disk without reading tests.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "root" : {
+            "type" : "string"
+          },
+          "docRoots" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "idPattern" : {
+            "type" : "string",
+            "description" : "regex that FULL-matches UC ids (e.g. UC-PP-\\d+); full-match, not a prefix"
+          }
+        },
+        "required" : [ ]
+      }
+    }
+  } ]
+}

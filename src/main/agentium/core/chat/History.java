@@ -33,6 +33,10 @@ public class History {
 		}
 	}
 
+	public void addToolMessage(String toolCallId, String content) {
+		history.add(new Message("tool", toolCallId, new Content.TextContent(content)));
+	}
+
 	public void add(Message message) {
 		this.history.add(message);
 	}
@@ -48,6 +52,7 @@ public class History {
 	public List<Message> list() {
 		return this.history;
 	}
+
 
 
 }

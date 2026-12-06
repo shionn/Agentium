@@ -90,10 +90,16 @@ public class Tool {
 			@SerializedName("required")
 			private List<String> required;
 
+			public Parameters(Map<String, Parameter> properties, List<String> required) {
+				this.type = "object";
+				this.properties = properties;
+				this.required = required;
+			}
+
 			public Parameters(Map<String, Parameter> properties) {
 				this.type = "object";
 				this.properties = properties;
-				this.required = new ArrayList<>(properties.keySet());
+				this.required = new ArrayList<String>(properties.keySet());
 			}
 
 			public static class Parameter {
@@ -144,6 +150,10 @@ public class Tool {
 						return type("string");
 					}
 
+					public Builder integer() {
+						return type("integer");
+					}
+
 					public Builder description(String description) {
 						parameter.description = description;
 						return this;
@@ -157,6 +167,7 @@ public class Tool {
 					public Parameter build() {
 						return parameter;
 					}
+
 				}
 
 			}

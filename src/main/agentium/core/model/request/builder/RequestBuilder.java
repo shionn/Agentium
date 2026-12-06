@@ -9,13 +9,15 @@ import org.eclipse.e4.core.di.annotations.Creatable;
 
 import agentium.core.chat.History;
 import agentium.core.config.Settings;
+import agentium.core.model.request.Content.TextContent;
 import agentium.core.model.request.Message;
 import agentium.core.model.request.Request;
 import agentium.core.model.request.Tool;
-import agentium.core.model.request.Content.TextContent;
 import agentium.core.model.request.Tool.Function;
 import agentium.core.model.request.Tool.Function.Parameters;
 import agentium.core.model.request.Tool.Function.Parameters.Parameter;
+import agentium.core.tool.ITool;
+import agentium.core.tool.ReadFileTool;
 import jakarta.inject.Inject;
 
 @Creatable
@@ -45,20 +47,12 @@ public class RequestBuilder {
 	}
 
 	private List<Tool> buildTools() {
-		return Arrays.asList(buildTool(), buildTool2());
+		return Arrays.asList(buildTool(new ReadFileTool()), buildTool2());
 	}
 
-	private Tool buildTool() {
-		Map<String, Parameter> properties = new HashMap<>();
-		properties.put("path", Parameter
-				.builder()
-				.string()
-				.description("Relative file path")
-				.pattern("^[A-Za-z0-9_/.\\-$]+$")
-				.build());
-		return new Tool("function",
-				new Function("readFile", "Reads a file from the project and returns its formatted content.",
-						new Parameters(properties)));
+	private Tool buildTool(ITool source) {
+		return new Tool("function", new Function(source.getName(), source.getDescription(),
+				new Parameters(source.getParameters(), source.getRequiredParameters())));
 	}
 
 	private Tool buildTool2() {

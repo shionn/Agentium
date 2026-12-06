@@ -13,6 +13,7 @@ L'utilisateur a toujours raison sur les décisions de test, de code et d'exécut
 
 ## Outils et fichiers (à respecter absolument)
 - Lire, écrire et modifier les fichiers du projet avec UNIQUEMENT les outils Eclipse (`eclipseReadFile`, `eclipseWriteFile`, `eclipseEditFile`, etc.). Ne PAS utiliser les outils disque ou le shell pour l'I/O de fichiers : cela désynchronise le cache d'Eclipse.
+- `eclipseEditFile` compte les ligne sur une base 1. La premiere ligne est 1 PAS 0.
 - Chemins workspace-relatifs (`/Agentium/path`) ; JAMAIS `/home/...` (interprété comme sous-dossier, structure incorrecte).
 - Layout : sources dans `src/main`, tests ET dossier à compiler dans `src/test`.
 - **eclipseWriteFile ne reformate PAS le code** : fournir un code proprement indenté avec des tabulations (`\t`) avant l'appel à l'outil. L'indentation fournie est conservée telle quelle.

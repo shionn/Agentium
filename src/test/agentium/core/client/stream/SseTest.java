@@ -1,11 +1,15 @@
 package agentium.core.client.stream;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import org.junit.jupiter.api.Test;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonSyntaxException;
-import org.junit.jupiter.api.Test;
 
 /**
  * Tests unitaires pour la désérialisation stricte des événements SSE OpenAI.
@@ -101,13 +105,13 @@ public class SseTest {
 		Sse original = new Sse();
 		original.setId("resp-test");
 		Sse.Choice choice = new Sse.Choice();
-		Sse.Delta delta = new Sse.Delta();
+		Sse.Choice.Delta delta = new Sse.Choice.Delta();
 		delta.setContent("Test content");
 		delta.setReasoningContent("Test reasoning");
 		choice.setDelta(delta);
 		choice.setFinishReason("stop");
 		original.setChoices(java.util.List.of(choice));
-		original.setFinishReason("stop");
+//		original.setFinishReason("stop");
 
 		String json = GSON_STRICT.toJson(original);
 		Sse deserialized = GSON_STRICT.fromJson(json, Sse.class);

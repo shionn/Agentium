@@ -195,8 +195,10 @@ public class ChatView extends ViewPart {
 			if (event.getTimings() != null) {
 				Display
 						.getDefault()
-						.syncExec(() -> newButton
-								.setText(event.getTimings().getCacheN() / 1000 + "k " + Icons.WASTEBASKET));
+						.syncExec(() -> {
+							newButton.setText(event.getTimings().getCacheN() / 1000 + "k " + Icons.WASTEBASKET);
+							newButton.requestLayout();
+						});
 			}
 		}
 	}

@@ -15,7 +15,7 @@ public enum Tool implements ITool {
 	// FindJavaType
 	// FindReferences(),
 	// FindResource
-	// GrepFiles
+	GrepFiles(new GrepFileTool()),
 	// ListProject()
 	// ReadConsoleLog
 	ReadFile(new ReadFileTool()),

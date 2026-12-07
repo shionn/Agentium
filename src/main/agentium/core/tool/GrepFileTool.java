@@ -25,19 +25,16 @@ public class GrepFileTool implements ITool {
 
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
-		String queryText = (String) parameters.get("query");
-		queryText = "*" + queryText + "*";
-		StringMatcher query = new StringMatcher(queryText, true, false);
-		query.usePrefixMatch();
+		StringMatcher query = new StringMatcher("*" + parameters.get("query") + "*", true, false);
 		String path = (String) parameters.get("path");
 		String extension = (String) parameters.getOrDefault("extension", "");
 
 		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
 		IResource folder = null;
 		try {
-			folder = root.getFolder(new Path(path));
-		} catch (Exception e) {
 			folder = root.getProject(path.replaceAll("/", ""));
+		} catch (Exception e) {
+			folder = root.getFolder(new Path(path));
 		}
 
 		List<String> results = new ArrayList<>();
@@ -55,12 +52,12 @@ public class GrepFileTool implements ITool {
 								BufferedReader reader = new BufferedReader(
 										new InputStreamReader(in, file.getCharset()))) {
 							String line;
-							boolean found = false;
-							while ((line = reader.readLine()) != null && !found) {
+							int current = 1;
+							while ((line = reader.readLine()) != null) {
 								if (query.match(line)) {
-									results.add(file.getFullPath().toString());
-									found = true;
+									results.add(file.getFullPath().toString()+":"+current+":"+line);
 								}
+								current++;
 							}
 						} catch (IOException e) {
 							throw new IllegalStateException(e);

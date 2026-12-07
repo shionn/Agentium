@@ -3,6 +3,11 @@ package agentium.core.tool;
 import java.util.List;
 import java.util.Map;
 
+import org.eclipse.core.resources.IResource;
+import org.eclipse.core.resources.IWorkspaceRoot;
+import org.eclipse.core.resources.ResourcesPlugin;
+import org.eclipse.core.runtime.Path;
+
 import agentium.core.model.request.Tool.Function.Parameters.Parameter;
 
 public interface ITool {
@@ -19,5 +24,17 @@ public interface ITool {
 
 	List<String> getRequiredParameters();
 
+
+
+	default IResource openProjectOrFolder(String path) {
+		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
+		IResource folder = null;
+		try {
+			folder = root.getProject(path.replaceAll("/", ""));
+		} catch (RuntimeException e) {
+			folder = root.getFolder(new Path(path));
+		}
+		return folder;
+	}
 
 }

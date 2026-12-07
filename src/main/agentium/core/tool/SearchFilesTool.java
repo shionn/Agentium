@@ -6,11 +6,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.IResourceVisitor;
-import org.eclipse.core.resources.IWorkspaceRoot;
-import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.text.StringMatcher;
@@ -21,13 +18,14 @@ public class SearchFilesTool implements ITool {
 
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
-		String projectName = (String) parameters.get("project");
 		StringMatcher query = new StringMatcher((String) parameters.get("query"), true, false);
-		int limit = (int) parameters.get("limit");
-		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
-		IProject project = root.getProject(projectName);
+		String path = (String) parameters.get("path");
+		int limit = (int) parameters.getOrDefault("limit",100);
+
+		IResource folder = openProjectOrFolder(path);
+
 		List<String> results = new ArrayList<>();
-		project.accept(new IResourceVisitor() {
+		folder.accept(new IResourceVisitor() {
 			@Override
 			public boolean visit(IResource resource) throws CoreException {
 				if (resource.isDerived()) {
@@ -61,7 +59,7 @@ public class SearchFilesTool implements ITool {
 								.string()
 								.description("file name query - only *, ? wildcard is supported.")
 								.build());
-		parameters.put("project", Parameter.builder().string().build());
+		parameters.put("path", Parameter.builder().string().description("workspace-relative path to search in (ex: /Project/subfolder/)").build());
 		parameters
 				.put("limit",
 						Parameter
@@ -74,7 +72,7 @@ public class SearchFilesTool implements ITool {
 
 	@Override
 	public List<String> getRequiredParameters() {
-		return Arrays.asList("query", "project");
+		return Arrays.asList("query", "path");
 	}
 
 }

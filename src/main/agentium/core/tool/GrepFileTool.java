@@ -13,10 +13,7 @@ import java.util.Map;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.IResourceVisitor;
-import org.eclipse.core.resources.IWorkspaceRoot;
-import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
-import org.eclipse.core.runtime.Path;
 import org.eclipse.core.text.StringMatcher;
 
 import agentium.core.model.request.Tool.Function.Parameters.Parameter;
@@ -29,13 +26,7 @@ public class GrepFileTool implements ITool {
 		String path = (String) parameters.get("path");
 		String extension = (String) parameters.getOrDefault("extension", "");
 
-		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
-		IResource folder = null;
-		try {
-			folder = root.getProject(path.replaceAll("/", ""));
-		} catch (Exception e) {
-			folder = root.getFolder(new Path(path));
-		}
+		IResource folder = openProjectOrFolder(path);
 
 		List<String> results = new ArrayList<>();
 		folder.accept(new IResourceVisitor() {

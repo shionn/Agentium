@@ -105,6 +105,7 @@ public class ChatView extends ViewPart {
 		buttonsPane.setLayout(new GridLayout(5, false));
 
 		Combo mode = new Combo(buttonsPane, SWT.DEFAULT);
+		mode.setItems(Arrays.stream(Mode.values()).map(Mode::name).toArray(s -> new String[s]));
 		mode.setText(settings.getMode().name());
 		mode.addModifyListener((ModifyEvent e) -> {
 			try {
@@ -113,9 +114,9 @@ public class ChatView extends ViewPart {
 				conversation.postError(e1);
 			}
 		});
-		mode.setItems(Arrays.stream(Mode.values()).map(Mode::name).toArray(s -> new String[s]));
 
 		Combo model = new Combo(buttonsPane, SWT.DEFAULT);
+		model.setText(settings.getModel());
 		model.addModifyListener((ModifyEvent e) -> {
 			try {
 				settings.setModel(model.getText());
@@ -125,8 +126,8 @@ public class ChatView extends ViewPart {
 		});
 		refreshModels(model);
 
-		
-		
+
+
 		Button btnNew = new Button(buttonsPane, SWT.PUSH);
 		btnNew.setText(Icons.WASTEBASKET);
 		btnNew.addSelectionListener(new SelectionAdapter() {
@@ -173,6 +174,7 @@ public class ChatView extends ViewPart {
 			try {
 				chatService.chat(query, this::onSse);
 			} catch (Exception ex) {
+				ex.printStackTrace();
 				conversation.postError(ex);
 			} finally {
 				onEndWorking();

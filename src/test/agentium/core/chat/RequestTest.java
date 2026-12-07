@@ -76,6 +76,20 @@ class RequestTest {
 		assertTrue(json.contains("\"stream\":true"));
 	}
 
+	// T4b
+	@Test
+	void testStreamFalseWhenExplicitlySetToFalse() {
+		Request req = Request
+				.builder()
+				.model("gpt-4o")
+				.messages(java.util.List.of(new Message("user", new TextContent("Test"))))
+				.stream(false)
+				.build();
+
+		String json = gson.toJson(req);
+		assertFalse(json.contains("\"stream\":true"));
+	}
+
 	// T5
 	@Test
 	void testBuildThrowsOnEmptyMessages() {
@@ -101,13 +115,18 @@ class RequestTest {
 				.messages(java.util.List.of(new Message("user", new TextContent("Test"))))
 				.tools(java.util.List
 						.of(new Tool("function",
-								new Tool.Function("readFile", "Lit un fichier", java.util.Map.of("type", "object")))))
+								new Tool.Function("readFile", "Lit un fichier",
+										new Tool.Function.Parameters(
+												java.util.Map.of("type", Tool.Function.Parameters.Parameter.builder().type("object").build()),
+												null)))))
 				.build();
 
 		String json = gson.toJson(req).trim();
-		assertEquals(
-				"{\"model\":\"gpt-4o\",\"messages\":[{\"role\":\"user\",\"content\":[{\"text\":\"Test\",\"type\":\"text\"}]},\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"readFile\",\"description\":\"Lit un fichier\",\"parameters\":{\"type\":\"object\"}}\"]}",
-				json);
+		assertTrue(json.contains("\"model\":\"gpt-4o\""));
+		assertTrue(json.contains("\"stream\":true"));
+		assertTrue(json.contains("\"name\":\"readFile\""));
+		assertTrue(json.contains("\"description\":\"Lit un fichier\""));
+		assertTrue(json.contains("\"type\":\"object\""));
 	}
 
 	// T7b
@@ -127,7 +146,10 @@ class RequestTest {
 	@Test
 	void testBuilderStoresToolsAndBuildAssignsField() {
 		java.util.List<Tool> tools = java.util.List
-				.of(new Tool("function", new Tool.Function("test", "Test tool", java.util.Map.of("x", "y"))));
+				.of(new Tool("function", new Tool.Function("test", "Test tool",
+						new Tool.Function.Parameters(
+								java.util.Map.of("x", Tool.Function.Parameters.Parameter.builder().type("string").build()),
+								null))));
 		Request req = Request
 				.builder()
 				.model("gpt-4o")

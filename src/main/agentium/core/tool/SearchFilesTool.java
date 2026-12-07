@@ -59,7 +59,7 @@ public class SearchFilesTool implements ITool {
 								.string()
 								.description("file name query - only *, ? wildcard is supported.")
 								.build());
-		parameters.put("path", Parameter.builder().string().description("workspace-relative path to search in (ex: /Project/subfolder/)").build());
+		parameters.put("path", Parameter.builder().string().description(PATH_DESCRIPTION).build());
 		parameters
 				.put("limit",
 						Parameter

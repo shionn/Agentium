@@ -19,6 +19,9 @@ public class Sse {
 	@SerializedName("choices")
 	private List<Choice> choices;
 
+	@SerializedName("timings")
+	private Timings timings;
+
 	private boolean done;
 
 	public String getId() {
@@ -43,6 +46,10 @@ public class Sse {
 
 	public boolean isDone() {
 		return done;
+	}
+
+	public Timings getTimings() {
+		return timings;
 	}
 
 	/**
@@ -163,6 +170,16 @@ public class Sse {
 				}
 			}
 		}
+	}
+
+	public class Timings {
+		@SerializedName("cache_n")
+		private int cacheN;
+
+		public int getCacheN() {
+			return cacheN;
+		}
+
 	}
 
 }

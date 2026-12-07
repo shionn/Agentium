@@ -38,9 +38,11 @@ public class ChatView extends ViewPart {
 	private Conversation conversation;
 	private Text inputField;
 	private Button sendButton;
+	private Button newButton;
 	private Settings settings;
 
 	private volatile boolean working = false;
+
 
 	@Inject
 	public void init(ChatService chatService, Settings settings) {
@@ -128,9 +130,9 @@ public class ChatView extends ViewPart {
 
 
 
-		Button btnNew = new Button(buttonsPane, SWT.PUSH);
-		btnNew.setText(Icons.WASTEBASKET);
-		btnNew.addSelectionListener(new SelectionAdapter() {
+		newButton = new Button(buttonsPane, SWT.PUSH);
+		newButton.setText(Icons.WASTEBASKET);
+		newButton.addSelectionListener(new SelectionAdapter() {
 			@Override
 			public void widgetSelected(SelectionEvent e) {
 				chatService.stopCurrentRequest();
@@ -190,6 +192,12 @@ public class ChatView extends ViewPart {
 	private void onSse(Sse event) {
 		if (!event.isDone()) {
 			conversation.handle(event);
+			if (event.getTimings() != null) {
+				Display
+						.getDefault()
+						.syncExec(() -> newButton
+								.setText(event.getTimings().getCacheN() / 1000 + "k " + Icons.WASTEBASKET));
+			}
 		}
 	}
 

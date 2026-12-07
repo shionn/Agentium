@@ -71,3 +71,9 @@
 ## ⏭️ Prochaine étape
 
 Définir l'**ordre exact** dans Itération 1 avec un use-case concret → planifier via `planWithPlanAgent` → implémenter via `buildWithDev`.
+
+## Autre idée 
+- Analyse de Dépendances : Un outil capable de générer ou d'analyser un graphe de dépendances entre les classes ou les modules. Cela permet à l'agent de comprendre l'architecture globale et l'impact des changements (au-delà des références simples). (peut etre avec JDepend)
+- Analyse de Métriques de Code : Calculer des métriques (complexité cyclomatique, nombre de lignes de code, etc.). Ceci aide l'agent à prioriser les zones critiques ou les points chauds (hotspots) du code.
+- Analyse des Fichiers de Configuration : Un outil spécifique pour parser les fichiers de build (pom.xml, build.gradle). Cela permet de connaître les dépendances externes et l'environnement de compilation sans avoir à utiliser un GrepFile sur un format complexe.
+- Rapport de Couverture de Tests : Un outil pour lire et interpréter les rapports de couverture de tests. Cela permet à l'agent d'analyser non seulement ce qui est codé, mais ce qui est testé.

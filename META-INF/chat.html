@@ -16,7 +16,7 @@ body.dark {
 	background: #1e1e1e;
 }
 
-div.query, div.reasoning, div.content, div.error {
+div.query, div.reasoning, div.content, div.error, div.tool-call {
 	border-left-style: solid;
 	border-left-width: 3px;
 	margin-left: 2px;
@@ -34,7 +34,7 @@ div.query::before {
 	display: block;
 }
 
-div.reasoning {
+div.reasoning, div.tool-call {
 	border-left-color: gray;
 	font-size: small;
 	font-style: italic;
@@ -42,6 +42,12 @@ div.reasoning {
 
 div.reasoning::before {
 	content: 'REASONING';
+	color: gray;
+	display: block;
+}
+
+div.tool-call::before {
+	content: 'TOOL-CALL';
 	color: gray;
 	display: block;
 }
@@ -122,6 +128,9 @@ div.error::before {
 			break;
 		case "error":
 			appendChunk(event.data.message, 'error');
+			break;
+		case "tool-call":
+			appendChunk(event.data.message, 'tool-call');
 			break;
 		}
 	});

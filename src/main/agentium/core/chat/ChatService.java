@@ -74,7 +74,6 @@ public class ChatService {
 	}
 
 	public void onDelta(Sse sse, Consumer<Sse> delegate) {
-//		history.onDelta(sse);
 		delegate.accept(sse);
 	}
 

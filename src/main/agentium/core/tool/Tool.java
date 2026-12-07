@@ -7,19 +7,19 @@ import java.util.Map;
 import agentium.core.model.request.Tool.Function.Parameters.Parameter;
 
 public enum Tool implements ITool {
-	// AskUser
+	// AskUser //4
 	// BuildProject(),
 	// CopyFile
 	// DeleteFile(),
 	// EditFile(),
-	// FindJavaType
-	// FindReferences(),
-	// FindResource
+	// FindJavaType //2
+	// FindReferences(), //1
+	// FindResource //2
 	GrepFiles(new GrepFileTool()),
-	// ListProject()
+	ListProject(new ListProjectTool()),
 	// ReadConsoleLog
 	ReadFile(new ReadFileTool()),
-	// ReadProjectProblems
+	// ReadProjectProblems //3
 	// ReplaceLines()
 	// RefreshProject
 	// RunTests()

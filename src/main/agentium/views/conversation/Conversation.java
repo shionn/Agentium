@@ -17,6 +17,7 @@ import com.google.gson.Gson;
 
 import agentium.core.model.response.sse.Sse;
 import agentium.core.model.response.sse.Sse.Choice;
+import agentium.core.model.response.sse.Sse.Choice.Delta.ToolCall;
 
 public class Conversation {
 
@@ -63,6 +64,18 @@ public class Conversation {
 			}
 			if (delta.getContent() != null) {
 				postMessage(new ConversationMessage("content").message(delta.getContent()));
+			}
+			if (delta.getToolCalls() != null) {
+				for (ToolCall call : delta.getToolCalls()) {
+					String message = "";
+					if (call.getFunction().getName() != null) {
+						message += call.getFunction().getName() + " :: ";
+					}
+					if (call.getFunction().getArguments() != null) {
+						message += call.getFunction().getArguments();
+					}
+					postMessage(new ConversationMessage("tool-call").message(message));
+				}
 			}
 		});
 		;

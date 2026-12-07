@@ -19,7 +19,7 @@ public class SseReader {
 			if (line.isEmpty()) {
 				return read();
 			}
-			System.out.println(line);
+//			System.out.println(line);
 			return sseEventParser.parse(line);
 		}
 		return null;

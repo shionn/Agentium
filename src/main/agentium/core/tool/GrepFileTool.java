@@ -20,9 +20,11 @@ import agentium.core.model.request.Tool.Function.Parameters.Parameter;
 
 public class GrepFileTool implements ITool {
 
+	private static final int MAX_RESULT = 100;
+
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
-		StringMatcher query = new StringMatcher("*" + parameters.get("query") + "*", true, false);
+		StringMatcher query = readQuery(parameters);
 		String path = (String) parameters.get("path");
 		String extension = (String) parameters.getOrDefault("extension", "");
 
@@ -44,9 +46,9 @@ public class GrepFileTool implements ITool {
 										new InputStreamReader(in, file.getCharset()))) {
 							String line;
 							int current = 1;
-							while ((line = reader.readLine()) != null) {
+							while ((line = reader.readLine()) != null && results.size() < MAX_RESULT) {
 								if (query.match(line)) {
-									results.add(file.getFullPath().toString()+":"+current+":"+line);
+									results.add(file.getFullPath().toString() + ":" + current + " - " + line);
 								}
 								current++;
 							}
@@ -62,9 +64,17 @@ public class GrepFileTool implements ITool {
 		return results.toString();
 	}
 
+	private StringMatcher readQuery(Map<String, Object> parameters) {
+		String parameter = (String) parameters.get("query");
+		if (parameter.matches("[*?]*")) {
+			throw new IllegalArgumentException(String.format("`%s` is not allowed for `query`", parameter));
+		}
+		return new StringMatcher("*" + parameter + "*", true, false);
+	}
+
 	@Override
 	public String getDescription() {
-		return "Search into projet files for text.";
+		return "Searches for text within project files, limited to the first " + MAX_RESULT + " results.";
 	}
 
 	@Override
@@ -72,10 +82,12 @@ public class GrepFileTool implements ITool {
 		Map<String, Parameter> parameters = new HashMap<>();
 		parameters.put("query",
 				Parameter.builder().string()
-						.description("text to match with contains in content of any file (*, ? wildcard supported).")
+						.description(
+								"The text string to search for, which must be contained in the content of any file. Wildcards (*, ?) are supported.")
 						.build());
 		parameters.put("path", Parameter.builder().string()
-				.description("workspace-relative path to search in (ex: /Project/subfolder/)").build());
+				.description(PATH_DESCRIPTION)
+				.build());
 		parameters.put("extension",
 				Parameter.builder().string().description("file extension, ex `java`.").build());
 		return parameters;

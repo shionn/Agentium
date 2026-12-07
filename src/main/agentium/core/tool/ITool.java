@@ -12,6 +12,8 @@ import agentium.core.model.request.Tool.Function.Parameters.Parameter;
 
 public interface ITool {
 
+	static final String PATH_DESCRIPTION = "workspace-relative path to search in. `/`=in all workspace, `/Project/`=in project, `/Project/subfolder/`=in project subfolder";
+
 	String doTooling(Map<String, Object> parameters) throws Exception;
 
 	default String getName() {
@@ -23,8 +25,6 @@ public interface ITool {
 	Map<String, Parameter> getParameters();
 
 	List<String> getRequiredParameters();
-
-
 
 	default IResource pathToRessource(String path) {
 		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();

@@ -22,7 +22,7 @@ public class SearchFilesTool implements ITool {
 		String path = (String) parameters.get("path");
 		int limit = (int) parameters.getOrDefault("limit",100);
 
-		IResource folder = openProjectOrFolder(path);
+		IResource folder = pathToRessource(path);
 
 		List<String> results = new ArrayList<>();
 		folder.accept(new IResourceVisitor() {

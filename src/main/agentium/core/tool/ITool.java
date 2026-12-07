@@ -26,13 +26,17 @@ public interface ITool {
 
 
 
-	default IResource openProjectOrFolder(String path) {
+	default IResource pathToRessource(String path) {
 		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
 		IResource folder = null;
-		try {
-			folder = root.getProject(path.replaceAll("/", ""));
-		} catch (RuntimeException e) {
-			folder = root.getFolder(new Path(path));
+		if ("/".equals(path)) {
+			folder = root;
+		} else {
+			try {
+				folder = root.getProject(path.replaceAll("/", ""));
+			} catch (RuntimeException e) {
+				folder = root.getFolder(new Path(path));
+			}
 		}
 		return folder;
 	}

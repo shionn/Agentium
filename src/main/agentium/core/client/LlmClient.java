@@ -71,16 +71,21 @@ public class LlmClient {
 	public List<Response> stream(Request request, Consumer<Sse> onEvent) throws IOException, InterruptedException {
 		String url = settings.getEndpoint().replaceAll("/+$", "") + "/v1/chat/completions";
 		HttpURLConnection conn = openConnection(url);
-		conn.setRequestMethod("POST");
-		conn.setDoOutput(true);
-		conn.setRequestProperty("Authorization", "Bearer " + settings.getApiKey());
-		conn.setRequestProperty("stream", "true");
-		conn.setRequestProperty("Connection", "close");
 
 		try {
 			String reqStr = gson.toJson(request);
 			System.out.println(reqStr);
-			streamingBody(conn, reqStr.getBytes(StandardCharsets.UTF_8));
+			byte[] bytes = reqStr.getBytes(StandardCharsets.UTF_8);
+
+			conn.setRequestMethod("POST");
+			conn.setDoOutput(true);
+			conn.setRequestProperty("Authorization", "Bearer " + settings.getApiKey());
+			conn.setRequestProperty("stream", "true");
+			conn.setRequestProperty("Connection", "close");
+			conn.setRequestProperty("Content-Type", "application/json");
+			conn.setRequestProperty("Content-Length", Integer.toString(bytes.length));
+
+			streamingBody(conn, bytes);
 
 			int code = conn.getResponseCode();
 			if (code != 200) throw new IOException("HTTP " + code + ": " + readErrorBody(conn));

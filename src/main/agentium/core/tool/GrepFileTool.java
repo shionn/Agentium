@@ -26,7 +26,7 @@ public class GrepFileTool implements ITool {
 		String path = (String) parameters.get("path");
 		String extension = (String) parameters.getOrDefault("extension", "");
 
-		IResource folder = openProjectOrFolder(path);
+		IResource folder = pathToRessource(path);
 
 		List<String> results = new ArrayList<>();
 		folder.accept(new IResourceVisitor() {

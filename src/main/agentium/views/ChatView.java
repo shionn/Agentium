@@ -122,7 +122,8 @@ public class ChatView extends ViewPart {
 		model.addModifyListener((ModifyEvent e) -> {
 			try {
 				settings.setModel(model.getText());
-			} catch (IOException e1) {
+				model.requestLayout();
+			} catch (IOException | RuntimeException e1) {
 				conversation.postError(e1);
 			}
 		});
@@ -139,6 +140,7 @@ public class ChatView extends ViewPart {
 				chatService.clearHistory();
 				conversation.clear();
 				onEndWorking();
+				refreshModels(model);
 			}
 		});
 

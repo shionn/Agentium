@@ -20,8 +20,8 @@ public class ReadFileTool implements ITool {
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
 		String filePath = (String) parameters.get("filePath");
-		int start = (int) (double) parameters.getOrDefault("startLine", 1);
-		int end = (int) (double) parameters.getOrDefault("endLine", -1);
+		int start = (int) (double) parameters.getOrDefault("startLine", 1.0);
+		int end = (int) (double) parameters.getOrDefault("endLine", -1.0);
 
 		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
 

@@ -20,7 +20,7 @@ public class SearchFilesTool implements ITool {
 	public String doTooling(Map<String, Object> parameters) throws Exception {
 		StringMatcher query = new StringMatcher((String) parameters.get("query"), true, false);
 		String path = (String) parameters.get("path");
-		int limit = (int) (double) parameters.getOrDefault("limit", 100);
+		int limit = (int) (double) parameters.getOrDefault("limit", 100.0);
 
 		IResource folder = pathToRessource(path);
 

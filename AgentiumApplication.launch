@@ -16,6 +16,10 @@
     <booleanAttribute key="includeOptional" value="true"/>
     <stringAttribute key="location" value="/home/shionn/.eclipse-workspace/Agentium"/>
     <booleanAttribute key="org.eclipse.debug.core.ATTR_FORCE_SYSTEM_CONSOLE_ENCODING" value="false"/>
+    <mapAttribute key="org.eclipse.debug.core.environmentVariables">
+        <mapEntry key="WEBKIT_DISABLE_COMPOSITING_MODE" value="1"/>
+        <mapEntry key="XDG_SESSION_TYPE" value="x11"/>
+    </mapAttribute>
     <stringAttribute key="org.eclipse.debug.core.terminate.timestamp" value="1796160113661"/>
     <booleanAttribute key="org.eclipse.jdt.launching.ATTR_ATTR_USE_ARGFILE" value="false"/>
     <booleanAttribute key="org.eclipse.jdt.launching.ATTR_SHOW_CODEDETAILS_IN_EXCEPTION_MESSAGES" value="true"/>

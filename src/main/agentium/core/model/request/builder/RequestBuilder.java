@@ -4,11 +4,17 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IProject;
-import org.eclipse.core.resources.IWorkspaceRoot;
-import org.eclipse.core.resources.ResourcesPlugin;
+import org.eclipse.core.resources.IResource;
+import org.eclipse.core.runtime.Adapters;
 import org.eclipse.e4.core.di.annotations.Creatable;
+import org.eclipse.jface.viewers.ISelection;
+import org.eclipse.jface.viewers.IStructuredSelection;
+import org.eclipse.swt.widgets.Display;
+import org.eclipse.ui.IEditorInput;
+import org.eclipse.ui.IEditorPart;
+import org.eclipse.ui.ISelectionService;
+import org.eclipse.ui.IWorkbenchPage;
 import org.eclipse.ui.IWorkbenchWindow;
 import org.eclipse.ui.PlatformUI;
 
@@ -43,7 +49,12 @@ public class RequestBuilder {
 		if (userMessage != null) {
 			history.add(buildUserMessage(userMessage));
 		}
-		return Request.builder().model(settings.getModel()).messages(history.list()).tools(buildTools()).stream(true)
+		return Request
+				.builder()
+				.model(settings.getModel())
+				.messages(history.list())
+				.tools(buildTools())
+				.stream(true)
 				.build();
 	}
 
@@ -60,15 +71,7 @@ public class RequestBuilder {
 	// eclipseContext.getFile() + "]"
 	private Message buildUserMessage(String userMessage) {
 		List<Content> messages = new ArrayList<Content>();
-		IProject project = null;
-		IWorkbenchWindow window = PlatformUI.getWorkbench().getActiveWorkbenchWindow();
-		if (window != null && window.getActivePage() != null && window.getActivePage().getActiveEditor() != null
-				&& window.getActivePage().getActiveEditor().getEditorInput() != null) {
-			IFile file = window.getActivePage().getActiveEditor().getEditorInput().getAdapter(IFile.class);
-			if (file != null) {
-				project = file.getProject();
-			}
-		}
+		IProject project = Display.getDefault().syncCall(() -> reitreiveProject());
 		if (project != null) {
 			messages.add(new TextContent("context:[PROJECT:" + project.getName() + "]"));
 		}
@@ -76,4 +79,51 @@ public class RequestBuilder {
 		return new Message("user", messages, null);
 	}
 
+	private IProject reitreiveProject() {
+		IWorkbenchWindow window = PlatformUI.getWorkbench().getActiveWorkbenchWindow();
+
+		IProject project = null;
+		ISelectionService selectionService = window.getSelectionService();
+		if (selectionService != null) {
+			ISelection selection = selectionService.getSelection();
+			project = extractProject(selection);
+		}
+		if (project == null) {
+			IWorkbenchPage page = window.getActivePage();
+			if (page != null) {
+				IEditorPart editor = page.getActiveEditor();
+				if (editor != null) {
+					IEditorInput input = editor.getEditorInput();
+					project = Adapters.adapt(input, IProject.class);
+					if (project == null) {
+						IResource resource = Adapters.adapt(input, IResource.class);
+						project = resource.getProject();
+					}
+				}
+			}
+		}
+		return project;
+	}
+
+	private IProject extractProject(ISelection selection) {
+		if (!(selection instanceof IStructuredSelection)) {
+			return null;
+		}
+		Object firstElement = ((IStructuredSelection) selection).getFirstElement();
+		if (firstElement == null) {
+			return null;
+		}
+
+		IProject project = Adapters.adapt(firstElement, IProject.class);
+		if (project != null) {
+			return project;
+		}
+
+		IResource resource = Adapters.adapt(firstElement, IResource.class);
+		if (resource != null) {
+			return resource.getProject();
+		}
+
+		return null;
+	}
 }

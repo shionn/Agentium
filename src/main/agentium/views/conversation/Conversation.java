@@ -2,6 +2,8 @@ package agentium.views.conversation;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
@@ -54,7 +56,9 @@ public class Conversation {
 	}
 
 	public void postError(Exception e) {
-		postMessage(new ConversationMessage("error").message(e.getMessage()));
+		StringWriter writer = new StringWriter();
+		e.printStackTrace(new PrintWriter(writer));
+		postMessage(new ConversationMessage("error").message(e.getMessage() + "\n" + writer.toString()));
 	}
 
 	public void handle(Sse event) {

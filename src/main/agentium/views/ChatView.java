@@ -215,7 +215,6 @@ public class ChatView extends ViewPart {
 			try {
 				chatService.chat(query, this::onSse);
 			} catch (Exception ex) {
-				ex.printStackTrace();
 				conversation.postError(ex);
 			} finally {
 				onEndWorking();

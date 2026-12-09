@@ -41,4 +41,12 @@ public interface ITool {
 		return folder;
 	}
 
+	default String readRequiredStringParam(Map<String, Object> parameters, String parameter) {
+		String value = (String) parameters.get(parameter);
+		if (value == null) {
+			throw new IllegalArgumentException(parameter + " is required");
+		}
+		return value;
+	}
+
 }

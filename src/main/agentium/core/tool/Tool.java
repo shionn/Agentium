@@ -13,7 +13,7 @@ public enum Tool implements ITool {
 	// DeleteFile(),
 	// EditFile(),
 	// FindJavaType //2
-	// FindReferences(), //1
+	FindReferences(new FindReferencesTool()), // 1
 	// FindResource //2
 	GrepFiles(new GrepFileTool()),
 	ListProject(new ListProjectTool()),

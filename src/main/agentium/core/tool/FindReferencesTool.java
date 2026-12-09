@@ -10,7 +10,6 @@ import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.NullProgressMonitor;
-import org.eclipse.jdt.core.IJavaElement;
 import org.eclipse.jdt.core.IJavaProject;
 import org.eclipse.jdt.core.IType;
 import org.eclipse.jdt.core.JavaCore;
@@ -36,7 +35,7 @@ public class FindReferencesTool implements ITool {
 		SearchEngine engine = new SearchEngine();
 		engine
 				.search(pattern, new SearchParticipant[] { SearchEngine.getDefaultSearchParticipant() },
-						SearchEngine.createJavaSearchScope(new IJavaElement[] { project }), 
+						SearchEngine.createWorkspaceScope(), 
 						new SearchRequestor() {
 							@Override
 							public void acceptSearchMatch(SearchMatch match) throws CoreException {
@@ -67,7 +66,7 @@ public class FindReferencesTool implements ITool {
 
 	@Override
 	public String getDescription() {
-		return "Find all references/usages of a Java class across the project.";
+		return "Find all references/usages of a Java class across the whole workspace.";
 	}
 
 	@Override
@@ -86,14 +85,14 @@ public class FindReferencesTool implements ITool {
 						Parameter
 								.builder()
 								.string()
-								.description("Project that contains the class and where its references are searched.")
+								.description("Name of the project that contains the class.")
 								.build());
 		return parameters;
 	}
 
 	@Override
 	public List<String> getRequiredParameters() {
-		return Arrays.asList("project", "class");
+		return Arrays.asList("class", "project");
 	}
 
 }

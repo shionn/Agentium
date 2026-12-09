@@ -81,6 +81,7 @@ public class ChatService {
 
 	public void clearHistory() {
 		this.history.clear();
+		this.requestBuilder.clear();
 	}
 
 

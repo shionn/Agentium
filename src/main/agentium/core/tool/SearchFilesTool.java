@@ -34,7 +34,8 @@ public class SearchFilesTool implements ITool {
 				if (resource.getType() == IResource.FILE) {
 					IPath path = resource.getFullPath();
 					String pathName = path.toString();
-					if (query.match(pathName) && results.size() < limit) {
+					String filename = resource.getName();
+					if (query.match(filename) && results.size() < limit) {
 						results.add(pathName);
 					}
 				}
@@ -46,7 +47,7 @@ public class SearchFilesTool implements ITool {
 
 	@Override
 	public String getDescription() {
-		return "Find any files  by name in project (*, ? wildcard supported). Default file-path finder.";
+		return "Find any files by name in project (*, ? wildcard supported). Default file-path finder.";
 	}
 
 	@Override

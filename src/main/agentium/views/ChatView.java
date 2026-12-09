@@ -3,8 +3,12 @@ package agentium.views;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
+import org.eclipse.core.resources.IProject;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.events.KeyAdapter;
+import org.eclipse.swt.events.KeyEvent;
 import org.eclipse.swt.events.ModifyEvent;
 import org.eclipse.swt.events.SelectionAdapter;
 import org.eclipse.swt.events.SelectionEvent;
@@ -20,6 +24,7 @@ import org.eclipse.ui.part.ViewPart;
 
 import agentium.core.chat.ChatService;
 import agentium.core.config.Settings;
+import agentium.core.context.Context;
 import agentium.core.mode.Mode;
 import agentium.core.model.response.sse.Sse;
 import agentium.views.conversation.Conversation;
@@ -76,8 +81,17 @@ public class ChatView extends ViewPart {
 		Composite inputPane = new Composite(parent, 0);
 		inputPane.setLayoutData(new BorderData(SWT.TOP));
 		inputPane.setLayout(new BorderLayout());
-		inputField = new Text(inputPane, SWT.BORDER | SWT.MULTI);
+
+		inputField = new Text(inputPane, SWT.BORDER | SWT.MULTI | SWT.WRAP);
 		inputField.setLayoutData(new BorderData(SWT.CENTER));
+		inputField.addKeyListener(new KeyAdapter() {
+			@Override
+			public void keyPressed(KeyEvent e) {
+				if ((e.stateMask & SWT.CTRL) != 0 && e.keyCode == 13) {
+					runChat();
+				}
+			}
+		});
 
 		Composite inputButtonPane = new Composite(inputPane, 0);
 		inputButtonPane.setLayoutData(new BorderData(SWT.RIGHT));
@@ -149,6 +163,23 @@ public class ChatView extends ViewPart {
 
 		Button btnHistory = new Button(buttonsPane, SWT.PUSH);
 		btnHistory.setText("Historique");
+
+		Button btnProject = new Button(buttonsPane, SWT.PUSH);
+		btnProject.setText(Optional.ofNullable(Context.getInstance().getProjectName()).orElse("None"));
+		Context.getInstance().addProjectChangeListener((IProject project, Boolean pinned)-> {
+			if (pinned) {
+				btnProject.setText(project.getName() + " "+Icons.PIN);
+			} else {
+				btnProject.setText(project.getName());
+			}
+			btnProject.requestLayout();
+		});
+		btnProject.addSelectionListener(new SelectionAdapter() {
+			@Override
+			public void widgetSelected(SelectionEvent e) {
+				Context.getInstance().togglePin();
+			}
+		});
 	}
 
 	private void refreshModels(Combo model) {

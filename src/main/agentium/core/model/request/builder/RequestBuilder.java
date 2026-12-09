@@ -58,13 +58,10 @@ public class RequestBuilder {
 				new Parameters(source.getParameters(), source.getRequiredParameters())));
 	}
 
-	// "context :[PROJET:" + eclipseContext.getProject() + "]" + " [FICHIER:" +
-	// eclipseContext.getFile() + "]"
 	private Message buildUserMessage(String userMessage) {
 		List<Content> messages = new ArrayList<Content>();
-//		IProject project = Display.getDefault().syncCall(() -> reitreiveProject());
 		String project = Context.getInstance().getProjectName();
-		String file = Context.getInstance().retreiveCurrentFile();
+		String file = Context.getInstance().getResourcePath();
 		if (project != previousProject || file != previousFile) {
 			StringBuilder text = new StringBuilder().append("context:[");
 			if (project != null) {

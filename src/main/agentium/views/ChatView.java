@@ -180,6 +180,12 @@ public class ChatView extends ViewPart {
 				Context.getInstance().togglePin();
 			}
 		});
+		Button btnResource = new Button(buttonsPane, SWT.PUSH);
+		btnResource.setText(Icons.CLIP);
+		Context.getInstance().addResourceChangeListener((ressource) -> {
+			btnResource.setText(ressource.getName() + " " + Icons.CLIP);
+			btnResource.requestLayout();
+		});
 	}
 
 	private void refreshModels(Combo model) {

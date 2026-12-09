@@ -4,10 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.Adapters;
+import org.eclipse.core.runtime.IPath;
 import org.eclipse.e4.core.di.annotations.Creatable;
 import org.eclipse.jface.viewers.ISelection;
 import org.eclipse.jface.viewers.IStructuredSelection;
@@ -33,8 +35,10 @@ public class Context implements ISelectionListener {
 	}
 
 	private IProject project = null;
+	private IResource resource = null;
 	private boolean pinned = false;
-	private List<BiConsumer<IProject, Boolean>> listeners = new ArrayList<>();
+	private List<BiConsumer<IProject, Boolean>> projectChangeListeners = new ArrayList<>();
+	private List<Consumer<IResource>> resourceChangeListeners = new ArrayList<>();
 
 	public void bind() {
 		Display.getDefault().asyncExec(() -> {
@@ -47,58 +51,74 @@ public class Context implements ISelectionListener {
 	@Override
 	public void selectionChanged(IWorkbenchPart arg0, ISelection selection) {
 		if (!pinned) {
-			IProject selected = searchSelectedProject(selection);
-			if (selected != null && project != selected) {
-				project = selected;
-				listeners.forEach(l -> l.accept(project, pinned));
+			IProject selectedProject = searchSelectedProject(selection);
+			IResource selectedResource = searchSelectedRessource();
+			if (selectedProject == null && selectedResource != null) {
+				selectedProject = selectedResource.getProject();
+			}
+			if (selectedProject != null && project != selectedProject) {
+				project = selectedProject;
+				projectChangeListeners.forEach(l -> l.accept(project, pinned));
+			}
+			if (selectedResource != null && resource != selectedResource) {
+				resource = selectedResource;
+				resourceChangeListeners.forEach(l -> l.accept(resource));
 			}
 		}
 	}
 
 	private IProject searchSelectedProject(ISelection selection) {
-		Object firstElement = ((IStructuredSelection) selection).getFirstElement();
-		if (firstElement != null) {
-			IProject project = Adapters.adapt(firstElement, IProject.class);
-			if (project != null) {
-				return project;
-			}
-			IResource resource = Adapters.adapt(firstElement, IResource.class);
-			if (resource != null) {
-				return resource.getProject();
+		IStructuredSelection structuredSelection = Adapters.adapt(selection, IStructuredSelection.class);
+		if (structuredSelection != null) {
+			Object firstElement = structuredSelection.getFirstElement();
+			if (firstElement != null) {
+				IProject project = Adapters.adapt(firstElement, IProject.class);
+				if (project != null) {
+					return project;
+				}
+				IResource resource = Adapters.adapt(firstElement, IResource.class);
+				if (resource != null) {
+					return resource.getProject();
+				}
 			}
 		}
 		return null;
 	}
 
-	public String retreiveCurrentFile() {
-		return Display.getDefault().syncCall(() -> {
-			IWorkbenchWindow window = PlatformUI.getWorkbench().getActiveWorkbenchWindow();
-			String fileName = null;
-			IWorkbenchPage page = window.getActivePage();
-			if (page != null) {
-				IEditorPart editor = page.getActiveEditor();
-				if (editor != null) {
-					IEditorInput input = editor.getEditorInput();
-					IResource resource = Adapters.adapt(input, IResource.class);
-					fileName = resource.getFullPath().toString();
-				}
+	private IResource searchSelectedRessource() {
+		IWorkbenchWindow window = PlatformUI.getWorkbench().getActiveWorkbenchWindow();
+		IWorkbenchPage page = window.getActivePage();
+		if (page != null) {
+			IEditorPart editor = page.getActiveEditor();
+			if (editor != null) {
+				IEditorInput input = editor.getEditorInput();
+				IResource resource = Adapters.adapt(input, IResource.class);
+				return resource;
 			}
-			return fileName;
-		});
+		}
+		return null;
 	}
 
 	public String getProjectName() {
 		return Optional.ofNullable(project).map(IProject::getName).orElse(null);
 	}
 
+	public String getResourcePath() {
+		return Optional.ofNullable(resource).map(IResource::getFullPath).map(IPath::toString).orElse(null);
+	}
+
 	public void addProjectChangeListener(BiConsumer<IProject, Boolean> listener) {
-		this.listeners.add(listener);
+		this.projectChangeListeners.add(listener);
+	}
+
+	public void addResourceChangeListener(Consumer<IResource> listener) {
+		this.resourceChangeListeners.add(listener);
 	}
 
 	public void togglePin() {
 		if (project != null) {
 			pinned = !pinned;
-			listeners.forEach(l -> l.accept(project, pinned));
+			projectChangeListeners.forEach(l -> l.accept(project, pinned));
 		}
 	}
 }

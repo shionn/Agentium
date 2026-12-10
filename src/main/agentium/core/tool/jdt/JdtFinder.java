@@ -37,34 +37,29 @@ public class JdtFinder {
 				.stream(methodeRef.substring(methodeRef.indexOf('(') + 1, methodeRef.indexOf(')')).split(","))
 				.map(String::trim)
 				.filter(s -> !s.isEmpty())
-				.map(s->Signature.getSimpleName(s))
-				.map(s->Signature.createTypeSignature(s, false))
+				.map(s -> Signature.getSimpleName(s))
+				.map(s -> Signature.createTypeSignature(s, false))
 				.toArray(s -> new String[s]);
 		IType type = retreiveType(project, typeName);
 		IMethod method = type.getMethod(methodeName, args);
 		if (!method.exists()) {
 			IMethod[] methods = type.getMethods();
-			method = Arrays
-				.stream(methods)
-					.filter(m -> {
-						boolean match = m.getElementName().equals(methodeName)
-								&& m.getNumberOfParameters() == args.length;
-						if (match) {
-							for (int i = 0; i < args.length; i++) {
-								try {
-									ILocalVariable iLocalVariable = m.getParameters()[i];
-									String typeSignature = iLocalVariable.getTypeSignature();
-									typeSignature = typeSignature.replaceAll("<.*>", "");
-									match = match && typeSignature.equals(args[i]);
-								} catch (JavaModelException e) {
-									throw new IllegalStateException(e);
-								}
-							}
+			method = Arrays.stream(methods).filter(m -> {
+				boolean match = m.getElementName().equals(methodeName) && m.getNumberOfParameters() == args.length;
+				if (match) {
+					for (int i = 0; i < args.length; i++) {
+						try {
+							ILocalVariable iLocalVariable = m.getParameters()[i];
+							String typeSignature = iLocalVariable.getTypeSignature();
+							typeSignature = typeSignature.replaceAll("<.*>", "");
+							match = match && typeSignature.equals(args[i]);
+						} catch (JavaModelException e) {
+							throw new IllegalStateException(e);
 						}
-						return match;
-					})
-				.findAny()
-				.orElse(null);
+					}
+				}
+				return match;
+			}).findAny().orElse(null);
 		}
 		if (method == null) {
 			throw new IllegalStateException("method " + methodeRef + " not found");

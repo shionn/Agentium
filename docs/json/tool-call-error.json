@@ -1,0 +1,244 @@
+{
+	"model": "Ornith-1.5-9B-Q8_0",
+	"messages": [
+		{
+			"role": "system",
+			"content": [
+				{
+					"text": "Tu es un assistant IA de conseil technique, style Copilot. Réponds par des explications claires et concises.Tu n\u0027édites ni ne crées aucun fichier : tes réponses sont du conseil uniquement. Si l\u0027utilisateur demande une modification de code, propose la sous forme d\u0027étapes à suivre plutôt que de les appliquer.",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"role": "user",
+			"content": [
+				{
+					"text": "context:[PROJECT:Agentium,FILE:/Agentium/src/main/agentium/core/tool/SearchFilesTool.java]",
+					"type": "text"
+				},
+				{
+					"text": "trouve ou est appeller cette méthode",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"role": "assistant",
+			"content": [
+				{
+					"text": "The user wants to find where a method in SearchFilesTool.java is called. Let me first read the file to understand which methods it contains, then find references.\n\nLet me start by reading the file and finding references to its classes/methods.",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"role": "assistant",
+			"content": [
+				{
+					"text": "Je vais d\u0027abord examiner le fichier pour identifier les méthodes qu\u0027il contient, puis localiser leurs appels.",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"role": "assistant",
+			"tool_calls": [
+				{
+					"id": "glFFINhCS4NMKe8pcoSqfhByCVCqa2aQ",
+					"type": "function",
+					"function": {
+						"name": "ReadFile",
+						"arguments": "{\"filePath\":\"/Agentium/src/main/agentium/core/tool/SearchFilesTool.java\"}"
+					}
+				}
+			]
+		},
+		{
+			"role": "tool",
+			"content": [
+				{
+					"text": "package agentium.core.tool;\n\nimport java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\n\nimport org.eclipse.core.resources.IResource;\nimport org.eclipse.core.resources.IResourceVisitor;\nimport org.eclipse.core.runtime.CoreException;\nimport org.eclipse.core.runtime.IPath;\nimport org.eclipse.core.text.StringMatcher;\n\nimport agentium.core.model.request.Tool.Function.Parameters.Parameter;\n\npublic class SearchFilesTool implements ITool {\n\n\t@Override\n\tpublic String doTooling(Map\u003cString, Object\u003e parameters) throws Exception {\n\t\tStringMatcher query \u003d new StringMatcher((String) parameters.get(\"query\"), true, false);\n\t\tString path \u003d (String) parameters.get(\"path\");\n\t\tint limit \u003d (int) (double) parameters.getOrDefault(\"limit\", 100.0);\n\n\t\tIResource folder \u003d pathToRessource(path);\n\n\t\tList\u003cString\u003e results \u003d new ArrayList\u003c\u003e();\n\t\tfolder.accept(new IResourceVisitor() {\n\t\t\t@Override\n\t\t\tpublic boolean visit(IResource resource) throws CoreException {\n\t\t\t\tif (resource.isDerived()) {\n\t\t\t\t\treturn false;\n\t\t\t\t}\n\t\t\t\tif (resource.getType() \u003d\u003d IResource.FILE) {\n\t\t\t\t\tIPath path \u003d resource.getFullPath();\n\t\t\t\t\tString pathName \u003d path.toString();\n\t\t\t\t\tString filename \u003d resource.getName();\n\t\t\t\t\tif (query.match(filename) \u0026\u0026 results.size() \u003c limit) {\n\t\t\t\t\t\tresults.add(pathName);\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\treturn true;\n\t\t\t}\n\t\t});\n\t\treturn results.toString();\n\t}\n\n\t@Override\n\tpublic String getDescription() {\n\t\treturn \"Find any files by name in project (*, ? wildcard supported). Default file-path finder.\";\n\t}\n\n\t@Override\n\tpublic Map\u003cString, Parameter\u003e getParameters() {\n\t\tMap\u003cString, Parameter\u003e parameters \u003d new HashMap\u003c\u003e();\n\t\tparameters\n\t\t\t\t.put(\"query\",\n\t\t\t\t\t\tParameter\n\t\t\t\t\t\t\t\t.builder()\n\t\t\t\t\t\t\t\t.string()\n\t\t\t\t\t\t\t\t.description(\"file name query - only *, ? wildcard is supported.\")\n\t\t\t\t\t\t\t\t.build());\n\t\tparameters.put(\"path\", Parameter.builder().string().description(PATH_DESCRIPTION).build());\n\t\tparameters\n\t\t\t\t.put(\"limit\",\n\t\t\t\t\t\tParameter\n\t\t\t\t\t\t\t\t.builder()\n\t\t\t\t\t\t\t\t.integer()\n\t\t\t\t\t\t\t\t.description(\"max results to return. Default 100, max 500.\")\n\t\t\t\t\t\t\t\t.build());\n\t\treturn parameters;\n\t}\n\n\t@Override\n\tpublic List\u003cString\u003e getRequiredParameters() {\n\t\treturn Arrays.asList(\"query\", \"path\");\n\t}\n\n}\n",
+					"type": "text"
+				}
+			],
+			"tool_call_id": "glFFINhCS4NMKe8pcoSqfhByCVCqa2aQ"
+		},
+		{
+			"role": "assistant",
+			"content": [
+				{
+					"text": "The user asks to find where this method is called. The class `SearchFilesTool` implements `ITool`. Let me find references to the class and also check how tools are registered/used. Let me search for references to `SearchFilesTool` in the project.\n\nLet me look at:\n1. References to SearchFilesTool class\n2. How it\u0027s instantiated / used (likely via a registry of tools)\n\nLet me do both searches in parallel.",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"role": "assistant",
+			"content": [
+				{
+					"text": "Je vais rechercher les appels à cette classe et ses méthodes dans le projet.",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"role": "assistant",
+			"tool_calls": [
+				{
+					"id": "OGtBQko1ip9fW4rH4xdAFjCpTzkIMd4Z",
+					"type": "function",
+					"function": {
+						"name": "FindReferences",
+						"arguments": "{\"project\":\"Agentium\",\"target\":\"agentium.core.tool.SearchFilesTool\"}{\"query\":\"SearchFilesTool\",\"path\":\"/Agentium\"}"
+					}
+				}
+			]
+		},
+		{
+			"role": "tool",
+			"content": [
+				{
+					"text": "com.google.gson.stream.MalformedJsonException: Use JsonReader.setStrictness(Strictness.LENIENT) to accept malformed JSON at line 1 column 70 path $\nSee https://github.com/google/gson/blob/main/Troubleshooting.md#malformed-json",
+					"type": "text"
+				}
+			],
+			"tool_call_id": "OGtBQko1ip9fW4rH4xdAFjCpTzkIMd4Z"
+		},
+		{
+			"role": "user",
+			"content": [
+				{
+					"text": "context:[PROJECT:Agentium,FILE:/Agentium/src/main/agentium/core/tool/SearchFilesTool.java]",
+					"type": "text"
+				},
+				{
+					"text": "recommence",
+					"type": "text"
+				}
+			]
+		}
+	],
+	"stream": true,
+	"tools": [
+		{
+			"type": "function",
+			"function": {
+				"name": "FindReferences",
+				"description": "Find every file and line that uses a given class or method.",
+				"parameters": {
+					"type": "object",
+					"properties": {
+						"project": {
+							"type": "string",
+							"description": "Name of the project that contains the class."
+						},
+						"target": {
+							"type": "string",
+							"description": "Fully-qualified class or method whose references to find. \u0027com.example.Foo\u0027 for all usages, or \u0027com.example.Foo#bar(java.lang.String)\u0027 for one method."
+						}
+					},
+					"required": [
+						"class",
+						"project"
+					]
+				}
+			}
+		},
+		{
+			"type": "function",
+			"function": {
+				"name": "GrepFile",
+				"description": "Searches for text within project files, limited to the first 100 results.",
+				"parameters": {
+					"type": "object",
+					"properties": {
+						"path": {
+							"type": "string",
+							"description": "workspace-relative path to search in. `/`\u003din all workspace, `/Project/`\u003din project, `/Project/subfolder/`\u003din project subfolder"
+						},
+						"extension": {
+							"type": "string",
+							"description": "file extension, ex `java`."
+						},
+						"query": {
+							"type": "string",
+							"description": "The text string to search for, which must be contained in the content of any file. Wildcards (*, ?) are supported."
+						}
+					},
+					"required": [
+						"query",
+						"path"
+					]
+				}
+			}
+		},
+		{
+			"type": "function",
+			"function": {
+				"name": "ListProject",
+				"description": "List all project from workspace",
+				"parameters": {
+					"type": "object",
+					"properties": {},
+					"required": []
+				}
+			}
+		},
+		{
+			"type": "function",
+			"function": {
+				"name": "ReadFile",
+				"description": "Read a file from the Eclipse workspace.",
+				"parameters": {
+					"type": "object",
+					"properties": {
+						"endLine": {
+							"type": "integer",
+							"description": "last line, 1-based; -1 \u003d end file"
+						},
+						"filePath": {
+							"type": "string",
+							"description": "workspace-relative path (ex: /Project/subfolder/filename.ext)"
+						},
+						"startLine": {
+							"type": "integer",
+							"description": "first line, 1-based; 1 \u003d first line"
+						}
+					},
+					"required": [
+						"filePath"
+					]
+				}
+			}
+		},
+		{
+			"type": "function",
+			"function": {
+				"name": "SearchFiles",
+				"description": "Find any files by name in project (*, ? wildcard supported). Default file-path finder.",
+				"parameters": {
+					"type": "object",
+					"properties": {
+						"path": {
+							"type": "string",
+							"description": "workspace-relative path to search in. `/`\u003din all workspace, `/Project/`\u003din project, `/Project/subfolder/`\u003din project subfolder"
+						},
+						"query": {
+							"type": "string",
+							"description": "file name query - only *, ? wildcard is supported."
+						},
+						"limit": {
+							"type": "integer",
+							"description": "max results to return. Default 100, max 500."
+						}
+					},
+					"required": [
+						"query",
+						"path"
+					]
+				}
+			}
+		}
+	]
+}

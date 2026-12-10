@@ -58,6 +58,7 @@ public class Conversation {
 	public void postError(Exception e) {
 		StringWriter writer = new StringWriter();
 		e.printStackTrace(new PrintWriter(writer));
+		e.printStackTrace();
 		postMessage(new ConversationMessage("error").message(e.getMessage() + "\n" + writer.toString()));
 	}
 

@@ -1,0 +1,181 @@
+{
+	"model": "Ornith-1.5-9B-Q8_0",
+	"messages": [
+		{
+			"role": "system",
+			"content": [
+				{
+					"text": "Tu es un assistant IA de conseil technique, style Copilot. Réponds par des explications claires et concises.Tu n\u0027édites ni ne crées aucun fichier : tes réponses sont du conseil uniquement. Si l\u0027utilisateur demande une modification de code, propose la sous forme d\u0027étapes à suivre plutôt que de les appliquer.",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"role": "user",
+			"content": [
+				{
+					"text": "context:[PROJECT:Agentium,FILE:/Agentium/src/main/agentium/core/tool/ITool.java]",
+					"type": "text"
+				},
+				{
+					"text": "trouve ou est utilisé la methode pathToRessource de cette classe",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"role": "assistant",
+			"content": [
+				{
+					"text": "The user wants me to find where the method `pathToRessource` is used in this class. Let me use FindReferences and also look at the file itself.\n\nLet me first read the file and find references. I need the project name - it\u0027s \"Agentium\". The tool parameter seems to require both a project and target, but the function signature shows `FindReferences(project, target)` with required being [\"class\", \"project\"]. Wait, let me re-read.\n\nThe FindReferences function has parameters: class (required) and project (required). But in the description it says \"target\". Let me look again... The schema is:\n- \"class\" (required): fully-qualified class or method\n- \"project\" (required): name of the project\n\nBut the example uses \u0027com.example.Foo#bar(java.lang.String)\u0027. So I think the parameter named \"class\" actually takes the target string. Let me call it with the full path and project name.\n\nLet me do both in parallel: read the file and find references.",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"role": "assistant",
+			"tool_calls": [
+				{
+					"id": "NP5YA0M2sgFkvk2OQX3frf6JLvbkwo01",
+					"type": "function",
+					"function": {
+						"name": "ReadFile",
+						"arguments": "{\"filePath\":\""
+					}
+				}
+			]
+		},
+		{
+			"role": "tool",
+			"content": [
+				{
+					"text": "com.google.gson.stream.MalformedJsonException: Unterminated string at line 1 column 14 path $.\nSee https://github.com/google/gson/blob/main/Troubleshooting.md#malformed-json",
+					"type": "text"
+				}
+			],
+			"tool_call_id": "NP5YA0M2sgFkvk2OQX3frf6JLvbkwo01"
+		}
+	],
+	"stream": true,
+	"tools": [
+		{
+			"type": "function",
+			"function": {
+				"name": "FindReferences",
+				"description": "Find every file and line that uses a given class or method.",
+				"parameters": {
+					"type": "object",
+					"properties": {
+						"project": {
+							"type": "string",
+							"description": "Name of the project that contains the class."
+						},
+						"target": {
+							"type": "string",
+							"description": "Fully-qualified class or method whose references to find. \u0027com.example.Foo\u0027 for all usages, or \u0027com.example.Foo#bar(java.lang.String)\u0027 for one method."
+						}
+					},
+					"required": [
+						"class",
+						"project"
+					]
+				}
+			}
+		},
+		{
+			"type": "function",
+			"function": {
+				"name": "GrepFile",
+				"description": "Searches for text within project files, limited to the first 100 results.",
+				"parameters": {
+					"type": "object",
+					"properties": {
+						"path": {
+							"type": "string",
+							"description": "workspace-relative path to search in. `/`\u003din all workspace, `/Project/`\u003din project, `/Project/subfolder/`\u003din project subfolder"
+						},
+						"extension": {
+							"type": "string",
+							"description": "file extension, ex `java`."
+						},
+						"query": {
+							"type": "string",
+							"description": "The text string to search for, which must be contained in the content of any file. Wildcards (*, ?) are supported."
+						}
+					},
+					"required": [
+						"query",
+						"path"
+					]
+				}
+			}
+		},
+		{
+			"type": "function",
+			"function": {
+				"name": "ListProject",
+				"description": "List all project from workspace",
+				"parameters": {
+					"type": "object",
+					"properties": {},
+					"required": []
+				}
+			}
+		},
+		{
+			"type": "function",
+			"function": {
+				"name": "ReadFile",
+				"description": "Read a file from the Eclipse workspace.",
+				"parameters": {
+					"type": "object",
+					"properties": {
+						"endLine": {
+							"type": "integer",
+							"description": "last line, 1-based; -1 \u003d end file"
+						},
+						"filePath": {
+							"type": "string",
+							"description": "workspace-relative path (ex: /Project/subfolder/filename.ext)"
+						},
+						"startLine": {
+							"type": "integer",
+							"description": "first line, 1-based; 1 \u003d first line"
+						}
+					},
+					"required": [
+						"filePath"
+					]
+				}
+			}
+		},
+		{
+			"type": "function",
+			"function": {
+				"name": "SearchFiles",
+				"description": "Find any files by name in project (*, ? wildcard supported). Default file-path finder.",
+				"parameters": {
+					"type": "object",
+					"properties": {
+						"path": {
+							"type": "string",
+							"description": "workspace-relative path to search in. `/`\u003din all workspace, `/Project/`\u003din project, `/Project/subfolder/`\u003din project subfolder"
+						},
+						"query": {
+							"type": "string",
+							"description": "file name query - only *, ? wildcard is supported."
+						},
+						"limit": {
+							"type": "integer",
+							"description": "max results to return. Default 100, max 500."
+						}
+					},
+					"required": [
+						"query",
+						"path"
+					]
+				}
+			}
+		}
+	]
+}

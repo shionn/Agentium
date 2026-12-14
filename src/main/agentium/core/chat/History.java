@@ -18,6 +18,9 @@ public class History {
 	public void addToHistory(List<Response> responses) {
 		for (Response response : responses) {
 			switch (response.getType()) {
+			case FINISH:
+				// Nothing to DO
+				break;
 			case CONTENT:
 				history.add(new Message("assistant", new Content.TextContent(response.getContent())));
 				break;

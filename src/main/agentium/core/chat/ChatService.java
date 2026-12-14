@@ -14,6 +14,7 @@ import agentium.core.client.LlmClient;
 import agentium.core.config.Settings;
 import agentium.core.model.request.builder.RequestBuilder;
 import agentium.core.model.response.Response;
+import agentium.core.model.response.Response.FinishReason;
 import agentium.core.model.response.Response.Type;
 import agentium.core.model.response.sse.Sse;
 import agentium.core.tool.ITool;
@@ -49,6 +50,8 @@ public class ChatService {
 		history.addToHistory(responses);
 		if (callTool(responses)) {
 			responses.addAll(chat(null, onDelta));
+		} else if (responses.getLast().getFinishReason() == FinishReason.STOP) {
+//			responses.addAll(chat("continu", onDelta));
 		}
 		return responses;
 	}

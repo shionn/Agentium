@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import agentium.core.model.response.Response;
+import agentium.core.model.response.Response.FinishReason;
 import agentium.core.model.response.sse.Sse;
 import agentium.core.model.response.sse.Sse.Choice;
 import agentium.core.model.response.sse.Sse.Choice.Delta;
@@ -41,9 +42,10 @@ public class ResponseBuilder {
 		if (!sse.isDone()) {
 			for (Choice choice : sse.getChoices()) {
 				if (choice.getFinishReason() != null) {
-					// TODO
-					// data:
-					// {"choices":[{"finish_reason":"stop","index":0,"delta":{}}],"created":1796663618,"id":"chatcmpl-ZISqH218brd1fwD8KHjL6G5GkEBzRbsr","model":"Nemotron-3.5-Bolt-E4B-Q8","system_fingerprint":"b13004-a105b1924","object":"chat.completion.chunk","timings":{"cache_n":11002,"prompt_n":1797,"prompt_ms":663.109,"prompt_per_token_ms":0.3690089037284363,"prompt_per_second":2709.961710668985,"predicted_n":1913,"predicted_ms":12244.841,"predicted_per_token_ms":6.404205543933054,"predicted_per_second":156.14739301228983,"draft_n":3031,"draft_n_accepted":1479}}
+					System.out.println(choice.getFinishReason());
+					Response response = new Response(Response.Type.FINISH);
+					response.setFinishReason(FinishReason.valueOf(choice.getFinishReason().toUpperCase()));
+					responses.add(response);
 				}
 				if (choice.getDelta().getContent() != null) {
 					appendContent(choice.getDelta());

@@ -24,6 +24,7 @@ public enum Tool implements ITool {
 	// RefreshProject
 	// RunTests()
 	SearchFiles(new SearchFilesTool()),
+	// SearchWeb(),
 	// WriteFile()
 	;
 

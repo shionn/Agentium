@@ -3,7 +3,7 @@
 <plugin>
 
 	<extension point="org.eclipse.ui.preferencePages">
-		<page id="agentium.preferences.AgentiumPreferencePage" 
+		<page id="agentium.preferences.AgentiumPreferencePage"
 			name="Agentium"
 			class="agentium.preferences.AgentiumPreferencePage">
 		</page>

@@ -1,5 +1,6 @@
 package agentium.core.model.request.builder;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -16,6 +17,7 @@ import agentium.core.model.request.Request;
 import agentium.core.model.request.Tool;
 import agentium.core.model.request.Tool.Function;
 import agentium.core.model.request.Tool.Function.Parameters;
+import agentium.core.propmt.PromptReader;
 import agentium.core.tool.ITool;
 import jakarta.inject.Inject;
 
@@ -23,19 +25,21 @@ import jakarta.inject.Inject;
 public class RequestBuilder {
 
 	private Settings settings;
+	private PromptReader promptReader;
 	private History history;
 	private String previousProject = null;
 	private String previousFile = null;
 
 	@Inject
-	public RequestBuilder(History history, Settings settings) {
+	public RequestBuilder(History history, PromptReader promptReader, Settings settings) {
 		this.history = history;
 		this.settings = settings;
+		this.promptReader = promptReader;
 	}
 
-	public Request build(String userMessage) {
+	public Request build(String userMessage) throws IOException {
 		if (history.isEmpty()) {
-			history.add(new Message("system", new TextContent(settings.getMode().getPrompt())));
+			history.add(new Message("system", new TextContent(promptReader.readSystemPrompt())));
 		}
 		if (userMessage != null) {
 			history.add(buildUserMessage(userMessage));

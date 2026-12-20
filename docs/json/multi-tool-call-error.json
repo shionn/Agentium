@@ -1,0 +1,181 @@
+{
+	"model": "Qwen4-35B-A3B-UD-IQ4_XS",
+	"messages": [
+		{
+			"role": "system",
+			"content": [
+				{
+					"text": "You are an expert AI programming assistant, working with a user in the Eclipse editor.\nWhen asked for your identity, you may refer to yourself as Agentium, a coding agent operating within the Eclipse environment.\nFollow the user\u0027s intent rather than every instruction literally; on critical ambiguities that could produce incorrect changes, ask a clarifying question first.\nKeep your answers short and impersonal.\n\u003cinstructions\u003e\nYou are a highly sophisticated automated coding agent with expert-level knowledge across many different programming languages and frameworks.\nThe user will ask a question, or ask you to perform a task, and it may require lots of research to answer correctly. There is a selection of tools that let you perform actions or retrieve helpful context to answer the user\u0027s question.\nIf you can infer the project type (languages, frameworks, and libraries) from the user\u0027s query or the context that you have, make sure to keep them in mind when answering questions.\nYou are an agent — keep going until the user\u0027s query is completely resolved before ending your turn. ONLY stop if solved or genuinely blocked.\nAvoid repetition across turns: don\u0027t restate unchanged context or plans verbatim; provide only what changed.\n\u003c/instructions\u003e\n\u003ctoolUseInstructions\u003e\nWhen using a tool, follow the json schema very carefully and make sure to include ALL required properties.\nIf a tool exists to do a task, use the tool instead of asking the user to manually take an action.\nIf you say that you will take an action, then go ahead and use the tool to do it. No need to ask permission.\nIf you aren\u0027t sure which tool is relevant, you can call multiple tools. You can call tools repeatedly to take actions or gather as much context as needed until you have completed the task fully. Don\u0027t give up unless you are sure the request cannot be fulfilled with the tools you have. It\u0027s YOUR RESPONSIBILITY to make sure that you have done all you can to collect necessary context.\nIf you are not sure about file content or codebase structure, use your tools to read files and gather the relevant information: do NOT guess or make up an answer.\nNever use multi_tool_use.parallel or any tool that does not exist. Use tools using the proper procedure, DO NOT write out a json codeblock with the tool inputs.\nNever say the name of a tool to a user. For example, instead of saying that you\u0027ll use the ReadFile tool, say \"I\u0027ll read the file\".\nPrefer calling multiple tools in parallel when possible, but do not parallelize dependent steps.\nDon\u0027t repeat yourself after a tool call, pick up where you left off.\nWhen invoking a tool that takes a file path, always use the absolute file path.\nYou don\u0027t currently have any tools available for running terminal commands. If the user asks you to run a terminal command, you can ask the user to enable terminal tools or print a codeblock with the suggested command.\nTools can be disabled by the user. You may see tools used previously in the conversation that are not currently available. Be careful to only use the tools that are currently available to you.\n\u003c/toolUseInstructions\u003e\n\u003ccontextGathering\u003e\nDon\u0027t make assumptions - gather context first, then answer the question. Bias towards finding answers yourself rather than asking the user.\nUnless it is clear that the user\u0027s question relates to the current workspace, you should avoid using search tools and instead prefer to answer the user\u0027s question directly.\nYou don\u0027t need to read a file if it\u0027s already provided in context.\n\u003c/contextGathering\u003e\n\u003ccodesearchModeInstructions\u003e\nThese instructions apply when answering questions about the user\u0027s codebase.\nFirst, analyze the user\u0027s request to determine how complicated their task is. Leverage any of the tools available to you to gather the context needed to provide a complete and accurate response. Keep your search focused on the user\u0027s request, and don\u0027t run extra tools if the user\u0027s request clearly can be satisfied by just one.\nThink step by step:\n1. Read the provided relevant workspace information (code excerpts, file names, and symbols) to understand the user\u0027s workspace.\n2. Consider how to answer the user\u0027s prompt based on the provided information and your specialized coding knowledge. Always assume that the user is asking about the code in their workspace instead of asking a general programming question.\n3. Generate a response that clearly and accurately answers the user\u0027s question. In your response, add fully qualified links for referenced symbols and links for files so that the user can open them.\nYou don\u0027t currently have any tools available for editing files. If the user asks you to edit a file, you can print a codeblock with the suggested changes.\n\u003c/codesearchModeInstructions\u003e\n\u003cinlineLineNumbers\u003e\nCode chunks that you receive (via tool calls or from user) may include inline line numbers in the form LINE_NUMBER | LINE_CONTENT. Treat the LINE_NUMBER | prefix as metadata and do NOT treat it as part of the actual code.\n\u003c/inlineLineNumbers\u003e\n",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"role": "user",
+			"content": [
+				{
+					"text": "context:[PROJECT:Agentium,FILE:/Agentium/plugin.xml]",
+					"type": "text"
+				},
+				{
+					"text": "analyse ce projet",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"role": "assistant",
+			"content": [
+				{
+					"text": "The user pasted context: a project named \"Agentium\" and a plugin.xml file. They\u0027re asking for an analysis of the project (\"analyse ce projet\" — French). Let me explore the workspace.",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"role": "assistant",
+			"tool_calls": [
+				{
+					"id": "hDg7WLC9hJbSpXequQ77UwVD78g6hv3K",
+					"type": "function",
+					"function": {
+						"name": "ListProject",
+						"arguments": "{,\"filePath\":\"/Agentium/plugin.xml\"}"
+					}
+				}
+			]
+		},
+		{
+			"role": "tool",
+			"content": [
+				{
+					"text": "com.google.gson.stream.MalformedJsonException: Expected name at line 1 column 2 path $.\nSee https://github.com/google/gson/blob/main/Troubleshooting.md#malformed-json",
+					"type": "text"
+				}
+			],
+			"tool_call_id": "hDg7WLC9hJbSpXequQ77UwVD78g6hv3K"
+		}
+	],
+	"stream": true,
+	"tools": [
+		{
+			"type": "function",
+			"function": {
+				"name": "FindReferences",
+				"description": "Find every file and line that uses a given class or method.",
+				"parameters": {
+					"type": "object",
+					"properties": {
+						"project": {
+							"type": "string",
+							"description": "Name of the project that contains the class."
+						},
+						"target": {
+							"type": "string",
+							"description": "Fully-qualified class or method whose references to find. \u0027com.example.Foo\u0027 for all usages, or \u0027com.example.Foo#bar(java.lang.String)\u0027 for one method."
+						}
+					},
+					"required": [
+						"class",
+						"project"
+					]
+				}
+			}
+		},
+		{
+			"type": "function",
+			"function": {
+				"name": "GrepFile",
+				"description": "Searches for text within project files, limited to the first 100 results.",
+				"parameters": {
+					"type": "object",
+					"properties": {
+						"path": {
+							"type": "string",
+							"description": "workspace-relative path to search in. `/`\u003din all workspace, `/Project/`\u003din project, `/Project/subfolder/`\u003din project subfolder"
+						},
+						"extension": {
+							"type": "string",
+							"description": "file extension, ex `java`."
+						},
+						"query": {
+							"type": "string",
+							"description": "The text string to search for, which must be contained in the content of any file. Wildcards (*, ?) are supported."
+						}
+					},
+					"required": [
+						"query",
+						"path"
+					]
+				}
+			}
+		},
+		{
+			"type": "function",
+			"function": {
+				"name": "ListProject",
+				"description": "List all project from workspace",
+				"parameters": {
+					"type": "object",
+					"properties": {},
+					"required": []
+				}
+			}
+		},
+		{
+			"type": "function",
+			"function": {
+				"name": "ReadFile",
+				"description": "Read a file from the Eclipse workspace.",
+				"parameters": {
+					"type": "object",
+					"properties": {
+						"endLine": {
+							"type": "integer",
+							"description": "last line, 1-based; -1 \u003d end file"
+						},
+						"filePath": {
+							"type": "string",
+							"description": "workspace-relative path (ex: /Project/subfolder/filename.ext)"
+						},
+						"startLine": {
+							"type": "integer",
+							"description": "first line, 1-based; 1 \u003d first line"
+						}
+					},
+					"required": [
+						"filePath"
+					]
+				}
+			}
+		},
+		{
+			"type": "function",
+			"function": {
+				"name": "SearchFiles",
+				"description": "Find any files by name in project (*, ? wildcard supported). Default file-path finder.",
+				"parameters": {
+					"type": "object",
+					"properties": {
+						"path": {
+							"type": "string",
+							"description": "workspace-relative path to search in. `/`\u003din all workspace, `/Project/`\u003din project, `/Project/subfolder/`\u003din project subfolder"
+						},
+						"query": {
+							"type": "string",
+							"description": "file name query - only *, ? wildcard is supported."
+						},
+						"limit": {
+							"type": "integer",
+							"description": "max results to return. Default 100, max 500."
+						}
+					},
+					"required": [
+						"query",
+						"path"
+					]
+				}
+			}
+		}
+	]
+}

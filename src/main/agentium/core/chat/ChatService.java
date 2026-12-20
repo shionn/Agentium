@@ -14,7 +14,6 @@ import agentium.core.client.LlmClient;
 import agentium.core.config.Settings;
 import agentium.core.model.request.builder.RequestBuilder;
 import agentium.core.model.response.Response;
-import agentium.core.model.response.Response.FinishReason;
 import agentium.core.model.response.Response.Type;
 import agentium.core.model.response.sse.Sse;
 import agentium.core.tool.ITool;
@@ -50,8 +49,6 @@ public class ChatService {
 		history.addToHistory(responses);
 		if (callTool(responses)) {
 			responses.addAll(chat(null, onDelta));
-		} else if (responses.getLast().getFinishReason() == FinishReason.STOP) {
-//			responses.addAll(chat("continu", onDelta));
 		}
 		return responses;
 	}
@@ -61,13 +58,19 @@ public class ChatService {
 		for (Response response : responses) {
 			if (response.getType() == Type.TOOL_CALL) {
 				haveTool = true;
+				String rawArguments = response.getToolCall().getFunction().getArguments();
 				try {
 					@SuppressWarnings("unchecked")
 					Map<String, Object> parameters = new Gson()
-							.fromJson(response.getToolCall().getFunction().getArguments(), HashMap.class);
+							.fromJson(rawArguments, HashMap.class);
 					ITool tool = Tool.fromName(response.getToolCall().getFunction().getName());
 					String result = tool.doTooling(parameters);
 					history.addToolMessage(response.getToolCall().getId(), result);
+				} catch (com.google.gson.stream.MalformedJsonException e) {
+					response.getToolCall().getFunction().setArguments("{}");
+					history.addToolMessage(response.getToolCall().getId(), "ERROR: the tool call arguments are not valid JSON ("
+							+ e.getMessage() + "). Received arguments : " + rawArguments + ". "
+							+ "Re-issue the tool call with well-formed JSON arguments.");
 				} catch (Exception e) {
 					history.addToolMessage(response.getToolCall().getId(), e.getMessage());
 				}

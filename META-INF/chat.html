@@ -40,6 +40,10 @@ div.reasoning, div.tool-call {
 	font-style: italic;
 }
 
+div.tool-call {
+	overflow-wrap: break-word;
+}
+
 div.reasoning::before {
 	content: 'REASONING';
 	color: gray;
@@ -89,6 +93,10 @@ div.error::before {
 			return `<pre><code class="hljs">${md.utils.escapeHtml(str)}</code></pre>`;
 		}
 	});
+
+	md.renderer.rules.link_open = function (tokens, idx) {
+		return '<a target="_blank" rel="noopener noreferrer" href="';
+	};
 
 	var currentText;
 	function appendChunk(text, className) {

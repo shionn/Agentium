@@ -9,23 +9,17 @@ import java.util.List;
 import java.util.Map;
 
 import org.eclipse.core.resources.IFile;
-import org.eclipse.core.resources.IWorkspaceRoot;
-import org.eclipse.core.resources.ResourcesPlugin;
-import org.eclipse.core.runtime.Path;
 
 import agentium.core.model.request.Tool.Function.Parameters.Parameter;
+import agentium.core.tool.parameter.ParameterReader;
 
 public class ReadFileTool implements ITool {
 
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
-		String filePath = (String) parameters.get("filePath");
-		int start = (int) (double) parameters.getOrDefault("startLine", 1.0);
-		int end = (int) (double) parameters.getOrDefault("endLine", -1.0);
-
-		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
-
-		IFile file = root.getFile(new Path(filePath));
+		int start = new ParameterReader(parameters).readIntParam("startLine", 1);
+		int end = new ParameterReader(parameters).readIntParam("endLine", -1);
+		IFile file = new ParameterReader(parameters).readFilePath();
 
 		StringBuilder response = new StringBuilder();
 		try (InputStream in = file.getContents(true);

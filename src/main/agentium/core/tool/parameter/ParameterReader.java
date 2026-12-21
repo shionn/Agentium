@@ -1,0 +1,55 @@
+package agentium.core.tool.parameter;
+
+import java.util.Map;
+
+import org.eclipse.core.resources.IFile;
+import org.eclipse.core.resources.IWorkspaceRoot;
+import org.eclipse.core.resources.ResourcesPlugin;
+import org.eclipse.core.runtime.Path;
+import org.eclipse.jdt.core.IJavaElement;
+import org.eclipse.jdt.core.IJavaProject;
+import org.eclipse.jdt.core.JavaModelException;
+
+import agentium.core.tool.jdt.JdtFinder;
+
+public class ParameterReader {
+
+	private Map<String, Object> parameters;
+
+	public ParameterReader(Map<String, Object> parameters) {
+		this.parameters = parameters;
+	}
+
+	public IJavaProject retrieveProject() {
+		String projectName = readRequiredStringParam("project");
+		return new JdtFinder().findProject(projectName);
+	}
+
+	public IJavaElement retrieveTarget(IJavaProject project) throws JavaModelException {
+		String targetRef = readRequiredStringParam("target");
+		if (targetRef.contains("#")) {
+			return new JdtFinder().retreiveMethod(project, targetRef);
+		}
+		return new JdtFinder().retreiveType(project, targetRef);
+	}
+
+	public IFile readFilePath() {
+		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
+		return root.getFile(new Path(readRequiredStringParam("filePath")));
+	}
+
+	public String readRequiredStringParam(String parameter) {
+		String value = (String) parameters.get(parameter);
+		if (value == null) {
+			throw new IllegalArgumentException(parameter + " is required");
+		}
+		return value;
+	}
+
+	public int readIntParam(String parameter, int defolt) {
+		return (int) (double) parameters.getOrDefault("startLine", (double) defolt);
+	}
+
+
+
+}

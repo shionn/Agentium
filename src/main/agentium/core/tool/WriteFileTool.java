@@ -9,6 +9,8 @@ import java.util.Map;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IFolder;
 import org.eclipse.core.resources.IResource;
+import org.eclipse.core.resources.IWorkspaceRoot;
+import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.NullProgressMonitor;
 
@@ -28,10 +30,11 @@ public class WriteFileTool implements ITool {
 	}
 
 	private void createParentFolder(IResource file) throws CoreException {
-		// TODO
-//		if (file.exists() && file instanceof IFile) {
-//			throw new ToolExecutionException("Can not create folder '" + file.getFullPath() + "' is a file");
-//		}
+		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
+		IFile original = root.getFile(file.getFullPath());
+		if (original.exists()) {
+			throw new ToolExecutionException("Can not create folder '" + original.getFullPath() + "' is a file");
+		}
 		if (file.getParent() instanceof IFolder folder && !folder.exists()) {
 			createParentFolder(folder);
 			folder.create(true, true, new NullProgressMonitor());

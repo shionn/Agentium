@@ -73,13 +73,44 @@ public class ChatView extends ViewPart {
 		Composite controlPane = new Composite(parent, 0);
 		controlPane.setLayoutData(new BorderData(SWT.BOTTOM));
 		controlPane.setLayout(new BorderLayout());
+		addContextPane(controlPane);
 		addInputPane(controlPane);
 		addButtonsPane(controlPane);
 	}
 
+	private void addContextPane(Composite parent) {
+		Composite cointextPane = new Composite(parent, 0);
+		cointextPane.setLayoutData(new BorderData(SWT.TOP));
+		cointextPane.setLayout(new GridLayout(5, false));
+
+		Button btnProject = new Button(cointextPane, SWT.PUSH);
+		btnProject.setText(Optional.ofNullable(Context.getInstance().getProjectName()).orElse("None"));
+		Context.getInstance().addProjectChangeListener((IProject project, Boolean pinned) -> {
+			if (pinned) {
+				btnProject.setText(project.getName() + " " + Icons.PIN);
+			} else {
+				btnProject.setText(project.getName());
+			}
+			btnProject.requestLayout();
+		});
+		btnProject.addSelectionListener(new SelectionAdapter() {
+			@Override
+			public void widgetSelected(SelectionEvent e) {
+				Context.getInstance().togglePin();
+			}
+		});
+		Button btnResource = new Button(cointextPane, SWT.PUSH);
+		btnResource.setText(Icons.CLIP);
+		Context.getInstance().addResourceChangeListener((ressource) -> {
+			btnResource.setText(ressource.getName() + " " + Icons.CLIP);
+			btnResource.requestLayout();
+		});
+
+	}
+
 	private void addInputPane(Composite parent) {
 		Composite inputPane = new Composite(parent, 0);
-		inputPane.setLayoutData(new BorderData(SWT.TOP));
+		inputPane.setLayoutData(new BorderData(SWT.CENTER));
 		inputPane.setLayout(new BorderLayout());
 
 		inputField = new Text(inputPane, SWT.BORDER | SWT.MULTI | SWT.WRAP);
@@ -164,37 +195,16 @@ public class ChatView extends ViewPart {
 		Button btnHistory = new Button(buttonsPane, SWT.PUSH);
 		btnHistory.setText("Historique");
 
-		Button btnProject = new Button(buttonsPane, SWT.PUSH);
-		btnProject.setText(Optional.ofNullable(Context.getInstance().getProjectName()).orElse("None"));
-		Context.getInstance().addProjectChangeListener((IProject project, Boolean pinned)-> {
-			if (pinned) {
-				btnProject.setText(project.getName() + " "+Icons.PIN);
-			} else {
-				btnProject.setText(project.getName());
-			}
-			btnProject.requestLayout();
-		});
-		btnProject.addSelectionListener(new SelectionAdapter() {
-			@Override
-			public void widgetSelected(SelectionEvent e) {
-				Context.getInstance().togglePin();
-			}
-		});
-		Button btnResource = new Button(buttonsPane, SWT.PUSH);
-		btnResource.setText(Icons.CLIP);
-		Context.getInstance().addResourceChangeListener((ressource) -> {
-			btnResource.setText(ressource.getName() + " " + Icons.CLIP);
-			btnResource.requestLayout();
-		});
 	}
 
 	private void refreshModels(Combo model) {
 		new Thread(() -> {
 			try {
+				String current = settings.getModel();
 				List<String> models = chatService.listModels();
 				Display.getDefault().syncExec(() -> {
 					model.setItems(models.toArray(s -> new String[s]));
-					model.setText(settings.getModel());
+					model.setText(current);
 				});
 			} catch (IOException | InterruptedException e) {
 				conversation.postError(e);

@@ -1,4 +1,4 @@
-package agentium.core.propmt;
+package agentium.core.prompt;
 
 import java.io.BufferedReader;
 import java.io.IOException;

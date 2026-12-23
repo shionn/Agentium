@@ -95,7 +95,9 @@ div.error::before {
 	});
 
 	md.renderer.rules.link_open = function (tokens, idx) {
-		return '<a target="_blank" rel="noopener noreferrer" href="';
+		tokens[idx].attrSet('target', '_blank');
+		tokens[idx].attrSet('rel', 'noopener noreferrer');
+		return self.renderToken(tokens, idx, options);
 	};
 
 	var currentText;

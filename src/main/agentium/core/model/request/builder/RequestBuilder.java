@@ -17,7 +17,7 @@ import agentium.core.model.request.Request;
 import agentium.core.model.request.Tool;
 import agentium.core.model.request.Tool.Function;
 import agentium.core.model.request.Tool.Function.Parameters;
-import agentium.core.propmt.PromptReader;
+import agentium.core.prompt.PromptReader;
 import agentium.core.tool.ITool;
 import jakarta.inject.Inject;
 

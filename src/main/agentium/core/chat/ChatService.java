@@ -66,7 +66,7 @@ public class ChatService {
 					ITool tool = Tool.fromName(response.getToolCall().getFunction().getName());
 					String result = tool.doTooling(parameters);
 					history.addToolMessage(response.getToolCall().getId(), result);
-				} catch (com.google.gson.stream.MalformedJsonException e) {
+				} catch (com.google.gson.stream.MalformedJsonException | com.google.gson.JsonParseException e) {
 					response.getToolCall().getFunction().setArguments("{}");
 					history.addToolMessage(response.getToolCall().getId(), "ERROR: the tool call arguments are not valid JSON ("
 							+ e.getMessage() + "). Received arguments : " + rawArguments + ". "

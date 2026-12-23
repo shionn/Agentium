@@ -94,7 +94,7 @@ div.error::before {
 		}
 	});
 
-	md.renderer.rules.link_open = function (tokens, idx) {
+	md.renderer.rules.link_open = function (tokens, idx, options, env, self) {
 		tokens[idx].attrSet('target', '_blank');
 		tokens[idx].attrSet('rel', 'noopener noreferrer');
 		return self.renderToken(tokens, idx, options);

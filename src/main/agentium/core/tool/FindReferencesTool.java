@@ -69,7 +69,7 @@ public class FindReferencesTool implements ITool {
 
 	@Override
 	public List<String> getRequiredParameters() {
-		return Arrays.asList("class", "project");
+		return Arrays.asList("target", "project");
 	}
 
 }

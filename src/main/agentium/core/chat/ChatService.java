@@ -29,15 +29,16 @@ import jakarta.inject.Inject;
 public class ChatService {
 
 	private LlmClient client;
-
 	private RequestBuilder requestBuilder;
 	private History history;
+	private Settings settings;
 
 	@Inject
-	public void init(LlmClient client, RequestBuilder requestBuilder, History history) {
+	public void init(LlmClient client, RequestBuilder requestBuilder, History history, Settings settings) {
 		this.client = client;
 		this.requestBuilder = requestBuilder;
 		this.history = history;
+		this.settings = settings;
 	}
 
 	public List<String> listModels() throws IOException, InterruptedException {
@@ -64,6 +65,10 @@ public class ChatService {
 					Map<String, Object> parameters = new Gson()
 							.fromJson(rawArguments, HashMap.class);
 					ITool tool = Tool.fromName(response.getToolCall().getFunction().getName());
+					if (tool.getModes().contains(settings.getMode())) {
+						throw new IllegalStateException(
+								"You are not allowed to call " + tool.getName() + " in mode " + settings.getMode());
+					}
 					String result = tool.doTooling(parameters);
 					history.addToolMessage(response.getToolCall().getId(), result);
 				} catch (com.google.gson.stream.MalformedJsonException | com.google.gson.JsonParseException e) {

@@ -60,9 +60,9 @@ public class ParameterReader {
 		return (int) (double) parameters.getOrDefault("startLine", (double) defolt);
 	}
 
+	@SuppressWarnings("unchecked")
 	public List<SearchReplace> readEdits() {
-		@SuppressWarnings("unchecked")
-		Map<String, Object>[] edits = (Map<String, Object>[]) parameters.get("edits");
+		List<Map<String, Object>> edits = (List<Map<String, Object>>) parameters.get("edits");
 		List<SearchReplace> results = new ArrayList<>();
 		for (Map<String, Object> edit : edits) {
 			String search = new ParameterReader(edit).readRequiredValuedStringParam("search");

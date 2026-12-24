@@ -11,13 +11,14 @@ public enum Tool implements ITool {
 	// AskUser //4
 	// BuildProject(),
 	// CopyFile
-	// DeleteFile(),
+	DeleteFile(new DeleteFileTool()),
 	EditFile(new EditFileTool()),
 	// FindJavaType //2
 	FindReferences(new FindReferencesTool()),
 	// FindResource //2
 	GrepFiles(new GrepFileTool()),
 	ListProject(new ListProjectTool()),
+	MoveFile(new MoveFileTool()),
 	// ReadConsoleLog
 	ReadFile(new ReadFileTool()),
 	// ReadProjectProblems //3

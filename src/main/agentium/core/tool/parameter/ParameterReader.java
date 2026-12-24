@@ -37,8 +37,20 @@ public class ParameterReader {
 	}
 
 	public IFile readFilePath() {
+		return readFilePath("filePath");
+	}
+
+	public IFile readSourceFilePath() {
+		return readFilePath("sourcePath");
+	}
+
+	public IFile readTargetFilePath() {
+		return readFilePath("targetPath");
+	}
+
+	private IFile readFilePath(String parameter) {
 		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
-		return root.getFile(new Path(readRequiredValuedStringParam("filePath")));
+		return root.getFile(new Path(readRequiredValuedStringParam(parameter)));
 	}
 
 	public IFile readPlanPath() {

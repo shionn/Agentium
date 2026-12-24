@@ -40,8 +40,5 @@
 		<contexts file="contexts.xml">
 		</contexts>
 	</extension>
- <extension
-       point="org.eclipse.ui.perspectives">
- </extension>
 
 </plugin>

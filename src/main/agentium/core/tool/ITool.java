@@ -1,5 +1,6 @@
 package agentium.core.tool;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -8,6 +9,7 @@ import org.eclipse.core.resources.IWorkspaceRoot;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.Path;
 
+import agentium.core.mode.Mode;
 import agentium.core.model.request.Tool.Function.Parameters.Parameter;
 
 public interface ITool {
@@ -47,6 +49,10 @@ public interface ITool {
 			throw new IllegalArgumentException(parameter + " is required");
 		}
 		return value;
+	}
+
+	default List<Mode> getModes() {
+		return Arrays.asList(Mode.values());
 	}
 
 }

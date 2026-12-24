@@ -14,6 +14,7 @@ import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.NullProgressMonitor;
 
+import agentium.core.mode.Mode;
 import agentium.core.model.request.Tool.Function.Parameters.Parameter;
 import agentium.core.tool.parameter.ParameterReader;
 
@@ -58,6 +59,11 @@ public class WriteFileTool implements ITool {
 	@Override
 	public List<String> getRequiredParameters() {
 		return Arrays.asList("filePath", "content");
+	}
+
+	@Override
+	public List<Mode> getModes() {
+		return Arrays.asList(Mode.Agent);
 	}
 
 }

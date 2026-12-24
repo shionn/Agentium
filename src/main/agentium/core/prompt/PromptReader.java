@@ -15,7 +15,7 @@ public class PromptReader {
 		try (InputStream is = Thread
 				.currentThread()
 				.getContextClassLoader()
-				.getResourceAsStream("META-INF/system.prompt.md");
+				.getResourceAsStream("META-INF/ask.system.prompt.md");
 				BufferedReader reader = new BufferedReader(new InputStreamReader(is))) {
 			String line;
 			while ((line = reader.readLine()) != null) {

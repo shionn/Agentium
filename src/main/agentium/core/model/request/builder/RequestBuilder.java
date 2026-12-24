@@ -2,7 +2,6 @@ package agentium.core.model.request.builder;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import org.eclipse.e4.core.di.annotations.Creatable;
@@ -38,23 +37,24 @@ public class RequestBuilder {
 	}
 
 	public Request build(String userMessage) throws IOException {
-		if (history.isEmpty()) {
-			history.add(new Message("system", new TextContent(promptReader.readSystemPrompt())));
-		}
 		if (userMessage != null) {
 			history.add(buildUserMessage(userMessage));
 		}
+
+		List<Message> messages = new ArrayList<Message>();
+		messages.add(new Message("system", new TextContent(promptReader.readSystemPrompt())));
+		messages.addAll(history.list());
 		return Request
 				.builder()
 				.model(settings.getModel())
-				.messages(history.list())
+				.messages(messages)
 				.tools(buildTools())
 				.stream(true)
 				.build();
 	}
 
 	private List<Tool> buildTools() {
-		return Arrays.stream(agentium.core.tool.Tool.values()).map(this::buildTool).toList();
+		return settings.getMode().getTools().stream().map(this::buildTool).toList();
 	}
 
 	private Tool buildTool(ITool source) {
@@ -62,6 +62,8 @@ public class RequestBuilder {
 				new Parameters(source.getParameters(), source.getRequiredParameters())));
 	}
 
+	// TODO : ReVoir comment fonctionne les context est-ce qu'il faut les ajouter à
+	// l'historique, comment fonctionne les autres outils ?
 	private Message buildUserMessage(String userMessage) {
 		List<Content> messages = new ArrayList<Content>();
 		String project = Context.getInstance().getProjectName();

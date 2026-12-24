@@ -1,6 +1,5 @@
 package agentium.core.tool;
 
-import java.nio.charset.Charset;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -16,6 +15,7 @@ import org.eclipse.core.runtime.NullProgressMonitor;
 
 import agentium.core.mode.Mode;
 import agentium.core.model.request.Tool.Function.Parameters.Parameter;
+import agentium.core.tool.file.FileWriter;
 import agentium.core.tool.parameter.ParameterReader;
 
 public class WriteFileTool implements ITool {
@@ -25,18 +25,17 @@ public class WriteFileTool implements ITool {
 		IFile file = new ParameterReader(parameters).readFilePath();
 		String content = new ParameterReader(parameters).readRequiredStringParam("content");
 		createParentFolder(file);
-		Charset charset = Charset.forName(file.getCharset());
-		file.write(content.getBytes(charset), true, false, true, new NullProgressMonitor());
+		new FileWriter().write(file, content);
 		return "File " + file.getFullPath().toString() + " writed.";
 	}
 
 	private void createParentFolder(IResource file) throws CoreException {
-		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
-		IFile original = root.getFile(file.getFullPath());
-		if (original.exists()) {
-			throw new ToolExecutionException("Can not create folder '" + original.getFullPath() + "' is a file");
-		}
 		if (file.getParent() instanceof IFolder folder && !folder.exists()) {
+			IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
+			IFile original = root.getFile(folder.getFullPath());
+			if (original.exists()) {
+				throw new ToolExecutionException("Can not create folder '" + original.getFullPath() + "' is a file");
+			}
 			createParentFolder(folder);
 			folder.create(true, true, new NullProgressMonitor());
 		}

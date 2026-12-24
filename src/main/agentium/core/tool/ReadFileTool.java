@@ -1,8 +1,5 @@
 package agentium.core.tool;
 
-import java.io.BufferedReader;
-import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -11,6 +8,7 @@ import java.util.Map;
 import org.eclipse.core.resources.IFile;
 
 import agentium.core.model.request.Tool.Function.Parameters.Parameter;
+import agentium.core.tool.file.FileReader;
 import agentium.core.tool.parameter.ParameterReader;
 
 public class ReadFileTool implements ITool {
@@ -20,20 +18,7 @@ public class ReadFileTool implements ITool {
 		int start = new ParameterReader(parameters).readIntParam("startLine", 1);
 		int end = new ParameterReader(parameters).readIntParam("endLine", -1);
 		IFile file = new ParameterReader(parameters).readFilePath();
-
-		StringBuilder response = new StringBuilder();
-		try (InputStream in = file.getContents(true);
-				BufferedReader reader = new BufferedReader(new InputStreamReader(in, file.getCharset()))) {
-			String line;
-			int currrent = 1;
-			while ((line = reader.readLine()) != null) {
-				if (currrent >= start && (currrent <= end || end == -1)) {
-					response.append(line).append('\n');
-				}
-				currrent++;
-			}
-		}
-		return response.toString();
+		return new FileReader().read(file, start, end);
 	}
 
 	@Override

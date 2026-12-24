@@ -1,5 +1,7 @@
 package agentium.core.tool.parameter;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import org.eclipse.core.resources.IFile;
@@ -46,10 +48,30 @@ public class ParameterReader {
 		return value;
 	}
 
+	public String readRequiredValuedStringParam(String parameter) {
+		String value = readRequiredStringParam(parameter);
+		if (value.isEmpty()) {
+			throw new IllegalArgumentException(parameter + " must not be empty");
+		}
+		return value;
+	}
+
 	public int readIntParam(String parameter, int defolt) {
 		return (int) (double) parameters.getOrDefault("startLine", (double) defolt);
 	}
 
+	public List<SearchReplace> readEdits() {
+		@SuppressWarnings("unchecked")
+		Map<String, Object>[] edits = (Map<String, Object>[]) parameters.get("edits");
+		List<SearchReplace> results = new ArrayList<>();
+		for (Map<String, Object> edit : edits) {
+			String search = new ParameterReader(edit).readRequiredValuedStringParam("search");
+			String replace = new ParameterReader(edit).readRequiredStringParam("replace");
+			results.add(new SearchReplace(search, replace));
+		}
+
+		return results;
+	}
 
 
 }

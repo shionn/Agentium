@@ -27,6 +27,7 @@ public enum Tool implements ITool {
 	SearchFiles(new SearchFilesTool()),
 	// SearchWeb(),
 	WriteFile(new WriteFileTool()),
+	WritePlan(new WritePlanTool())
 	;
 
 	private ITool tool;

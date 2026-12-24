@@ -121,4 +121,8 @@ public class Context implements ISelectionListener {
 			projectChangeListeners.forEach(l -> l.accept(project, pinned));
 		}
 	}
+
+	public boolean isValued() {
+		return project != null;
+	}
 }

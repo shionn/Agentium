@@ -26,22 +26,22 @@ public class PromptReader {
 	}
 
 	public String readSystemPrompt() throws IOException {
-		StringBuilder builder = readRaw("system");
+		StringBuilder builder = readRaw("META-INF/system.prompt.md");
 		return builder.toString();
 	}
 
 	public String readUserPrompt() throws IOException {
-		StringBuilder builder = readRaw("user");
+		String prefix = settings.getMode().name().toLowerCase();
+		StringBuilder builder = readRaw("META-INF/" + prefix + ".user.prompt.md");
 		return builder.toString();
 	}
 
-	private StringBuilder readRaw(String type) throws IOException {
+	private StringBuilder readRaw(String file) throws IOException {
 		StringBuilder builder = new StringBuilder();
-		String prefix = settings.getMode().name().toLowerCase();
 		try (InputStream is = Thread
 				.currentThread()
 				.getContextClassLoader()
-				.getResourceAsStream("META-INF/" + prefix + "." + type + ".prompt.md");
+				.getResourceAsStream(file);
 				BufferedReader reader = new BufferedReader(new InputStreamReader(is))) {
 			String line;
 			while ((line = reader.readLine()) != null) {

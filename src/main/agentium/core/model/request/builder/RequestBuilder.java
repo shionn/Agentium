@@ -68,8 +68,6 @@ public class RequestBuilder {
 				new Parameters(source.getParameters(), source.getRequiredParameters())));
 	}
 
-	// TODO : ReVoir comment fonctionne les context est-ce qu'il faut les ajouter à
-	// l'historique, comment fonctionne les autres outils ?
 	private Message buildUserMessage(String userMessage) {
 		List<Content> messages = new ArrayList<Content>();
 		String project = Context.getInstance().getProjectName();
@@ -77,10 +75,10 @@ public class RequestBuilder {
 		if (project != previousProject || file != previousFile) {
 			StringBuilder text = new StringBuilder().append("context:[");
 			if (project != null) {
-				text.append("PROJECT:").append(project).append(",");
-			}
-			if (file != null) {
-				text.append("FILE:").append(file);
+				text.append("PROJECT:").append(project);
+				if (file != null) {
+					text.append(",").append("FILE:").append(file);
+				}
 			}
 			text.append("]");
 			messages.add(new TextContent(text.toString()));

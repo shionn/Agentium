@@ -12,6 +12,7 @@ import org.eclipse.jdt.core.IJavaElement;
 import org.eclipse.jdt.core.IJavaProject;
 import org.eclipse.jdt.core.JavaModelException;
 
+import agentium.core.context.Context;
 import agentium.core.tool.jdt.JdtFinder;
 
 public class ParameterReader {
@@ -37,8 +38,17 @@ public class ParameterReader {
 
 	public IFile readFilePath() {
 		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
-		return root.getFile(new Path(readRequiredStringParam("filePath")));
+		return root.getFile(new Path(readRequiredValuedStringParam("filePath")));
 	}
+
+	public IFile readPlanPath() {
+		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
+		String planName = readRequiredValuedStringParam("name");
+		planName = planName.trim().toLowerCase().replaceAll("[^a-z0-9]+", "-").replaceAll("(^-+|-+$)", "");
+		String path = "/" + Context.getInstance().getProjectName() + "/plans/" + planName + ".md";
+		return root.getFile(new Path(path));
+	}
+
 
 	public String readRequiredStringParam(String parameter) {
 		String value = (String) parameters.get(parameter);

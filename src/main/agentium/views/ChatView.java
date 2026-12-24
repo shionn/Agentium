@@ -214,7 +214,7 @@ public class ChatView extends ViewPart {
 
 	private void runChat() {
 		String query = inputField.getText().trim();
-		if (query.isEmpty() || working)
+		if (query.isEmpty() || working || !Context.getInstance().isValued())
 			return;
 
 		conversation.postMessage(new ConversationMessage("query").message(query));

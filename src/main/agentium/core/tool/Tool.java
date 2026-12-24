@@ -11,7 +11,7 @@ public enum Tool implements ITool {
 	// BuildProject(),
 	// CopyFile
 	// DeleteFile(),
-	// EditFile(),
+	EditFile(new EditFileTool()),
 	// FindJavaType //2
 	FindReferences(new FindReferencesTool()),
 	// FindResource //2

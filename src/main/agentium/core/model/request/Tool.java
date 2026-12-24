@@ -1,6 +1,7 @@
 package agentium.core.model.request;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -109,6 +110,12 @@ public class Tool {
 				private String description;
 				@SerializedName("pattern")
 				private String pattern;
+				@SerializedName("items")
+				public Parameter items;
+				@SerializedName("required")
+				public String[] required;
+				@SerializedName("properties")
+				private Map<String, Parameter> properties;
 
 				public static Builder builder() {
 					return new Builder();
@@ -154,6 +161,14 @@ public class Tool {
 						return type("integer");
 					}
 
+					public Builder array() {
+						return type("array");
+					}
+
+					public Builder object() {
+						return type("object");
+					}
+
 					public Builder description(String description) {
 						parameter.description = description;
 						return this;
@@ -161,6 +176,24 @@ public class Tool {
 
 					public Builder pattern(String pattern) {
 						parameter.pattern = pattern;
+						return this;
+					}
+
+					public Builder items(Parameter items) {
+						parameter.items = items;
+						return this;
+					}
+
+					public Builder required(String... required) {
+						parameter.required = required;
+						return this;
+					}
+
+					public Builder properties(String name, Parameter parameter) {
+						if (parameter.properties == null) {
+							parameter.properties = new HashMap<>();
+						}
+						parameter.properties.put(name, parameter);
 						return this;
 					}
 

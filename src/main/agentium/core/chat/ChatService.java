@@ -65,7 +65,7 @@ public class ChatService {
 					Map<String, Object> parameters = new Gson()
 							.fromJson(rawArguments, HashMap.class);
 					ITool tool = Tool.fromName(response.getToolCall().getFunction().getName());
-					if (tool.getModes().contains(settings.getMode())) {
+					if (!tool.getModes().contains(settings.getMode())) {
 						throw new IllegalStateException(
 								"You are not allowed to call " + tool.getName() + " in mode " + settings.getMode());
 					}

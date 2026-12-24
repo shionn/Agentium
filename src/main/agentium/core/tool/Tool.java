@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
+import agentium.core.mode.Mode;
 import agentium.core.model.request.Tool.Function.Parameters.Parameter;
 
 public enum Tool implements ITool {
@@ -66,5 +67,11 @@ public enum Tool implements ITool {
 	public List<String> getRequiredParameters() {
 		return tool.getRequiredParameters();
 	}
+	
+	@Override
+	public List<Mode> getModes() {
+		return tool.getModes();
+	}
+	
 
 }

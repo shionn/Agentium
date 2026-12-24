@@ -54,7 +54,12 @@ public class RequestBuilder {
 	}
 
 	private List<Tool> buildTools() {
-		return settings.getMode().getTools().stream().map(this::buildTool).toList();
+		return settings
+				.getMode()
+				.getTools()
+				.stream()
+				.map(this::buildTool)
+				.toList();
 	}
 
 	private Tool buildTool(ITool source) {

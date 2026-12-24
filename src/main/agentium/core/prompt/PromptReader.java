@@ -7,15 +7,24 @@ import java.io.InputStreamReader;
 
 import org.eclipse.e4.core.di.annotations.Creatable;
 
+import agentium.core.config.Settings;
+
 @Creatable
 public class PromptReader {
 
+	private Settings settings;
+
+	public PromptReader(Settings settings) {
+		this.settings = settings;
+	}
+
 	public String readSystemPrompt() throws IOException {
 		StringBuilder builder = new StringBuilder();
+		String prefix = settings.getMode().name().toLowerCase();
 		try (InputStream is = Thread
 				.currentThread()
 				.getContextClassLoader()
-				.getResourceAsStream("META-INF/ask.system.prompt.md");
+				.getResourceAsStream("META-INF/" + prefix + ".system.prompt.md");
 				BufferedReader reader = new BufferedReader(new InputStreamReader(is))) {
 			String line;
 			while ((line = reader.readLine()) != null) {

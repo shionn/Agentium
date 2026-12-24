@@ -99,8 +99,6 @@ public class LlmClient {
 					responses.onSse(event);
 					onEvent.accept(event);
 				}
-			} catch (Exception e) {
-				e.printStackTrace();
 			} finally {
 				currentConnection = null;
 			}

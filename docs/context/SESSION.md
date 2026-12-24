@@ -1,8 +1,10 @@
 # Contexte de session — outils fichiers (DeleteFile / MoveFile)
 
 > Fichier de passation de contexte : résumé de l'état du projet après la session
-> d'ajout des outils `DeleteFile` et `MoveFile`. À relire avant de reprendre le travail.
-> Date : 2026-07-21.
+> d'ajout des outils `DeleteFile` et `MoveFile`, puis la session de tests qui a suivi,
+> puis l'incident timeout HTTP (voir section 🌐 ci-dessous).
+> À relire avant de reprendre le travail. Dates : 2026-07-21 (implémentation),
+> puis session de re-test (voir section 🧪 ci-dessous).
 
 ## 📦 État du projet
 
@@ -47,7 +49,7 @@ Candidats commentés dans l'enum : `AskUser`, `BuildProject`, `CopyFile`, `FindJ
    - ⚠️ Dossier dans son propre descendant (`/Test/src/foo` → `/Test/src/foo/deep`) :
      Eclipse lève `assertion failed: Cannot move ... Destination should not be under source's hierarchy.`
      — message brut remonté au LLM, pas acceptable.
-6. **Correctif `MoveFileTool` — folder-into-descendant (APPLIQUÉ, en attente de re-test)** :
+6. **Correctif `MoveFileTool` — folder-into-descendant (APPLIQUÉ ET VALIDÉ par re-test)** :
    - Garde explicite : `source.getType() == IResource.FOLDER && sourcePath.isPrefixOf(targetPath)`
      ⇒ `ToolExecutionException("Cannot move folder [...] into itself or one of its descendants.")`.
    - `source.move()` wrappé dans try/catch `CoreException` ⇒ `ToolExecutionException("Move failed: " + ...)`.
@@ -68,6 +70,66 @@ Candidats commentés dans l'enum : `AskUser`, `BuildProject`, `CopyFile`, `FindJ
 8. **Coquille syntaxe corrigée** : un `$` traînant en fin de ligne sur l'affectation de
    `targetPath` (artefact de copier-coller) — supprimé. `MoveFileTool.java` est propre.
 
+## 🧪 Session de re-test (chat Agent) — RÉSULTATS
+
+Re-test complet via le chat en mode Agent, projet `/Test` :
+
+| # | Test | Résultat |
+|---|------|----------|
+| 1 | Dossier dans son propre descendant `/Test/foo` → `/Test/foo/deep` | ✅ Garde `isPrefixOf` OK : « Cannot move folder [/Test/foo] into itself or one of its descendants. » — plus d'assertion Eclipse brute |
+| 2 | Move vers sous-dossier existant `/Test/bidon.txt` → `/Test/foo/bar/bidon.txt` | ✅ Contenu intact (`42²`) |
+| 3 | Source inexistante `/Test/inexistant.txt` | ✅ « Source [...] does not exist. », pas de NPE |
+| 4 | Target existant (→ `/Test/src/module-info.java`) | ✅ « Target [...] already exists. » |
+| 5 | Dossier parent inexistant → `/Test/a/b/c/bidon.txt` | ✅ `createParentFolder` crée bien `a/`, `b/`, `c/` |
+| 6 | `DeleteFileTool` sur les résidus (`bidon.txt`, `truc.txt`) | ✅ Suppression propre |
+
+**Conclusion : le correctif du point 6 est validé ; tous les cas `MoveFileTool` / `DeleteFileTool` passent.**
+
+Nettoyage effectué : `/Test` ne contient plus que ses fichiers d'origine
+(`.classpath`, `.project`, `.settings/`, `src/module-info.java`). D'éventuels dossiers
+vides (`/Test/foo`, `/Test/a`) peuvent subsister — pas d'outil de suppression de dossier.
+
+Reste à vérifier hors outils : compilation Eclipse et `ToolTest#testToolRequiredParameters`
+(lecture du code faite, cohérent — devrait passer).
+
+## 🌐 Incident timeout HTTP (SSE) — diagnostic en cours
+
+**Symptôme** : coupure de connexion côté serveur (llama.cpp) à ~30 s de prompt processing
+(log `srv operator(): http client error: Failed to read connection` + `cancel task`),
+sans aucune trace côté client (UI muette).
+
+**Diagnostic** :
+- Pendant le prompt processing (~36k tokens, ~31 s ici), llama.cpp n'envoie **aucun
+  événement SSE** avant le premier token → le `BufferedReader.readLine()` du client bloque.
+- Hypothèse retenue (utilisateur) : l'ancienne valeur de `agentium.readTimeoutMs` dans le
+  store Eclipse était **30000** (et non les 360000 voulus — la préférence n'a peut-être
+  jamais reçu de Apply/OK, ou instance obsolète). Le `SocketTimeoutException` tombe à 30 s
+  de silence socket → coupure. Timing du log serveur = parfaitement cohérent.
+- **Vérifions au relancement** : Fenêtre > Préférences > Agentium → « Timeout de lecture (ms) »
+  doit valoir 360000 ; refaire le même prompt long et vérifier que la coupure disparaît.
+- Wiring vérifié côté code : `AgentiumPreferencePage` et `Settings` utilisent bien le même
+  store (`ConfigurationScope.INSTANCE`, fichier `agentium`) — pas de décalage de scope.
+
+**Bug réel révélé (indépendant du timeout) — exception avalée dans `LlmClient#stream`** :
+```java
+} catch (Exception e) {
+    e.printStackTrace();   // ← SocketTimeoutException avalée : stream() retourne une réponse partielle, UI muette
+}
+```
+C'est pour ça que la coupure est « silencieuse » : `ChatService` empile la réponse partielle
+dans l'historique, `ChatView` n'affiche aucune erreur (le `printStackTrace` part dans l'
+Error Log Eclipse, pas dans la conversation).
+
+**Correctif proposé (pas encore appliqué)** : remonter l'exception pour que `runChat`
+fasse `conversation.postError(ex)` :
+```java
+} catch (Exception e) {
+    throw new IOException("SSE stream interrupted: " + e.getMessage(), e);
+} finally {
+    currentConnection = null;
+}
+```
+
 ## ⏳ À faire IMMÉDIATEMENT (tests manuels dans Eclipse)
 
 Lancer Eclipse (runtime E4) et tester `MoveFileTool` via le chat en mode Agent :
@@ -81,14 +143,19 @@ Lancer Eclipse (runtime E4) et tester `MoveFileTool` via le chat en mode Agent :
 - [x] Source inexistante ⇒ message « Source [...] does not exist. » propre (pas de NPE).
 - [x] Target existant ⇒ message « Target [...] already exists. » (`/Test/src/foo` → `/Test/src/foo/bar`).
 - [x] **Move inter-projets** (`/ProjA/x` → `/ProjB/y`) : OK, pas de rejet — Test ⇄ Agentium.
-- [ ] **Dossier déplacé dans son propre descendant** : erreur Eclipse brute constatée ;
-     garde `isPrefixOf` en place (point 6) — À RE-TESTER : message attendu
-     « Cannot move folder [...] into itself or one of its descendants. ».
+- [x] **Dossier déplacé dans son propre descendant** : RE-TESTÉ — garde `isPrefixOf` OK,
+     message propre « Cannot move folder [/Test/foo] into itself or one of its descendants. ».
 - [x] `DeleteFileTool` : fichier existant supprimé + fichier inexistant ⇒ message propre.
 - [ ] `ToolTest#testToolRequiredParameters` toujours vert (parcourt `Tool.values()`).
+- [ ] **Incident timeout** : relancer Eclipse, vérifier `agentium.readTimeoutMs` = 360000 dans
+     les préférences, refaire un prompt long et confirmer que la coupure à 30 s disparaît.
+- [ ] **Appliquer le correctif « exception avalée »** dans `LlmClient#stream` (voir section 🌐)
+     puis re-tester un timeout volontaire (ex. readTimeout = 5000) pour vérifier que l'erreur
+     s'affiche dans la conversation au lieu d'être silencieuse.
 
-Nettoyage : résidu de test laissé dans le projet Test — `/Test/bidon.txt` (contenu `42`)
-et les dossiers vides `/Test/src/foo/bar/`. À supprimer quand voulu.
+Nettoyage : résidus `/Test/bidon.txt`, `/Test/src/foo/bar/` supprimés/déplacés puis re-nettoyés
+session suivante (tests regénérés et supprimés). Seuls des dossiers vides (`/Test/foo`, `/Test/a`)
+peuvent subsister — pas d'outil de suppression de dossier.
 
 ## 🔜 Suites probables (backlog discuté, non implémenté)
 

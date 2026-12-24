@@ -51,11 +51,11 @@ public class Settings {
 	}
 
 	public int getConnectTimeoutMs() {
-		return intOrDefault(PreferenceConstants.P_CONNECT_TIMEOUT_MS, 15000);
+		return intOrDefault(PreferenceConstants.P_CONNECT_TIMEOUT_MS, 3 * 60 * 1000);
 	}
 
 	public int getReadTimeoutMs() {
-		return intOrDefault(PreferenceConstants.P_READ_TIMEOUT_MS, 180000);
+		return intOrDefault(PreferenceConstants.P_READ_TIMEOUT_MS, 3 * 60 * 1000);
 	}
 
 	public int getMaxRetries() {

@@ -13,12 +13,14 @@ import org.eclipse.e4.core.di.annotations.Creatable;
 import agentium.core.config.Settings;
 import agentium.core.context.Context;
 import agentium.core.tool.file.FileReader;
+import jakarta.inject.Inject;
 
 @Creatable
 public class PromptReader {
 
 	private Settings settings;
 
+	@Inject
 	public PromptReader(Settings settings) {
 		this.settings = settings;
 	}

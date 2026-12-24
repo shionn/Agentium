@@ -1,7 +1,7 @@
 # Contexte du projet Agentium — Système de prompts
 
 > Document de reprise : résumé des analyses, décisions et points ouverts.
-> Dernière mise à jour : session d'analyse des prompts Copilot vs Agentium.
+> Dernière mise à jour : création des prompts du mode Plan (system + user) et intégration prévue de l'outil `WritePlan`.
 
 ## 1. Architecture du système de prompts
 
@@ -24,11 +24,11 @@ inévitable — coût en tokens équivalent à l'approche "stocker dans l'histor
 |---|---|---|---|
 | Ask | `ask.system.prompt.md` ✅ | `ask.user.prompt.md` ✅ | lecture seule |
 | Agent | `agent.system.prompt.md` ✅ | `agent.user.prompt.md` ✅ | édition de fichiers |
-| Plan | ❌ à créer | ❌ à créer | artefact, sans édition |
+| Plan | `plan.system.prompt.md` ✅ | `plan.user.prompt.md` ✅ | artefact (`WritePlan`, à implémenter), sans édition |
 
-**Important** : seul `ask.system.prompt.md`, `ask.user.prompt.md` et `agent.system.prompt.md`
-existaient initialement. Le mode Plan plantera (NPE dans `readRaw` car `getResourceAsStream`
-retourne `null`) tant que `plan.system.prompt.md` et `plan.user.prompt.md` n'existent pas.
+**Historique** : seuls `ask.*` et `agent.*` existaient initialement. Les 6 fichiers de prompts
+existent désormais ; la garde `is == null` dans `PromptReader#readRaw` reste néanmoins conseillée
+par précaution.
 
 ## 3. Fichiers de prompts — décisions
 
@@ -56,20 +56,34 @@ Le user prompt de Copilot (cf. `1-ask-prompt-user.md`) est structuré en 3 parti
   ("You are currently running in \"Agent\" mode."). ✅ Correct.
   - **Bug corrigé** : le fichier était initialement une duplication de ask.user.prompt.md
     ("strictly read-only", "Ask mode") qui aurait fait refuser les éditions par l'Agent.
-- `plan.*.prompt.md` : ❌ à créer.
+- `plan.system.prompt.md` : ✅ créé. Adaptation du prompt Agent (identité Agentium, chemins
+  workspace-relative, `<contextGathering>` THOROUGH) avec une section `<planMode>` qui remplace le
+  `<makingCodeChanges>` résiduel du prompt Plan Copilot (incohérent : il décrit des tools d'édition
+  alors que le mode Plan n'en a pas) : interdiction de modifier des fichiers, structure de plan
+  attendue (étapes ordonnées avec fichiers/symbols réels, dépendances, risques, vérification).
+- `plan.user.prompt.md` : ✅ créé. Adapté de la capture Copilot `3-plan-prompt-user.raw` :
+  rôle PLANNING AGENT, `<stopping_rules>`, `<workflow>` itératif, `<plan_research>` (seuil 80 % de
+  confiance), `<plan_style_guide>` (template de plan).
+  - **Différence volontaire avec Copilot** : workflow en 4 étapes avec l'étape 3 "Save the plan
+    with WritePlan" (absente chez Copilot) + bloc `<writePlanInstructions>` : `WritePlan` est la
+    seule opération d'écriture autorisée en Plan ; jamais WriteFile/EditFile/terminal.
 
 ### Insight sur Copilot
 
 Dans les captures Copilot, le mode Agent n'a **pas** de `<modeInstructions>` dans le prompt
-utilisateur (`2-agent-prompt-user.raw` ne contient que `<environment_info>` et `<workspace_info>`) :
+utilisateur (`2-agent-prompt-user.md` ne contient que `<environment_info>` et `<workspace_info>`) :
 Agent est le mode par défaut, son comportement est défini par le prompt système
 (`agent.system.prompt.md` avec `<makingCodeChanges>`, `<taskTracking>`, etc.).
 Seuls les modes spécialisés (Ask, Plan) ajoutent un `<modeInstructions>` supplétif.
 
 ## 4. Bugs et points ouverts (PromptReader / RequestBuilder)
 
-1. 🔴 **Plan et Agent sans fichiers de prompt** → NPE. Géré pour Agent (fichier créé),
-   reste Plan. Prévoir soit les fichiers, soit une garde `is == null` dans `PromptReader#readRaw`.
+1. ✅ **Prompts Plan créés** (system + user) — le NPE `readRaw` ne se déclenche plus pour Plan.
+   La garde `is == null` dans `PromptReader#readRaw` reste conseillée par précaution.
+   🔴 **L'outil `WritePlan` n'existe pas encore** : il n'est pas dans l'enum `Tool`
+   (`src/main/agentium/core/tool/Tool.java`). À implémenter puis à déclarer dans `getModes()`
+   avec `Mode.Plan` (et exclure `WriteFile` de Plan). Adapter `<writePlanInstructions>` si le
+   schéma de l'outil a des paramètres contraignants (titre, chemin, contenu).
 2. 🟠 **`Context#getProjectName()` peut être `null`** (avant tout clic dans l'explorateur) :
    `line.replace("{PROJECT}", null)` lève une NPE. Garder :
    ```java
@@ -99,6 +113,10 @@ Seuls les modes spécialisés (Ask, Plan) ajoutent un `<modeInstructions>` suppl
   `src/main/agentium/core/model/request/builder/RequestBuilder.java`,
   `src/main/agentium/core/chat/ChatService.java`, `src/main/agentium/core/mode/Mode.java`,
   `src/main/agentium/core/context/Context.java`
-- Prompts : `META-INF/{ask,agent}.{system,user}.prompt.md`
-- Captures Copilot : `docs/json-copilot/` (1-ask-*, 2-agent-*, 3-plan-prompt-system.md)
+- Prompts : `META-INF/{ask,agent,plan}.{system,user}.prompt.md`
+- Captures Copilot : `docs/json-copilot/` (1-ask-*, 2-agent-*, 3-plan-prompt-system.md,
+  3-plan-prompt-user.md) — tous les fichiers `.raw` ont été renommés en `.md`
 - Tests : `src/test/agentium/core/chat/RequestTest.java`
+
+
+

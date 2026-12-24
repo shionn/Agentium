@@ -145,11 +145,7 @@ Merge these two edits into a single one covering the whole region, then retry.""
 	}
 
 	private String toContent(List<String> lines) {
-		StringBuilder content = new StringBuilder();
-		lines.stream().forEach(line -> {
-			content.append(line).append('\n');
-		});
-		return content.toString();
+		return String.join("\n", lines);
 	}
 
 	@Override

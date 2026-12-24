@@ -43,6 +43,7 @@ public class RequestBuilder {
 
 		List<Message> messages = new ArrayList<Message>();
 		messages.add(new Message("system", new TextContent(promptReader.readSystemPrompt())));
+		messages.add(new Message("user", new TextContent(promptReader.readUserPrompt())));
 		messages.addAll(history.list());
 		return Request
 				.builder()

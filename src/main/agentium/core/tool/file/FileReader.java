@@ -6,9 +6,18 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 
 import org.eclipse.core.resources.IFile;
+import org.eclipse.core.resources.IWorkspaceRoot;
+import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.Path;
 
 public class FileReader {
+
+	public String read(String path) throws IOException, CoreException {
+		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
+		IFile file = root.getFile(new Path(path));
+		return read(file, 1, -1);
+	}
 
 	public String read(IFile file) throws IOException, CoreException {
 		return read(file, 1, -1);

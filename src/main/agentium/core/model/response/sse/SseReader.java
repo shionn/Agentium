@@ -16,15 +16,22 @@ public class SseReader {
 	public Sse read() throws IOException {
 		String line = reader.readLine();
 		if (line != null) {
-			if (line.isEmpty()) {
+			// Skip empty lines and SSE comment/keep-alive lines (llama.cpp sends ':' during
+			// prompt processing, before the first token) — they carry no event.
+			if (line.isEmpty() || isComment(line)) {
 				return read();
 			}
-			System.out.println(line);
 			return sseEventParser.parse(line);
 		}
 		return null;
 	}
 
-
+	/**
+	 * SSE comment/keep-alive lines (starting with ':') carry no event and must be
+	 * ignored.
+	 */
+	public boolean isComment(String line) {
+		return line.startsWith(":");
+	}
 
 }

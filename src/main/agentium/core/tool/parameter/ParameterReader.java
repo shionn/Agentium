@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Map;
 
 import org.eclipse.core.resources.IFile;
+import org.eclipse.core.resources.IFolder;
+import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.IWorkspaceRoot;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.Path;
@@ -13,6 +15,7 @@ import org.eclipse.jdt.core.IJavaProject;
 import org.eclipse.jdt.core.JavaModelException;
 
 import agentium.core.context.Context;
+import agentium.core.tool.ToolExecutionException;
 import agentium.core.tool.jdt.JdtFinder;
 
 public class ParameterReader {
@@ -38,6 +41,21 @@ public class ParameterReader {
 
 	public IFile readFilePath() {
 		return readFilePath("filePath");
+	}
+
+	public IFolder readFolderPath(String parameter) {
+		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
+		return root.getFolder(new Path(readRequiredValuedStringParam(parameter)));
+	}
+
+	public IResource readRessourcePath(String parameter) {
+		String path = readRequiredValuedStringParam(parameter);
+		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
+		IResource resource = root.findMember(new Path(path));
+		if (resource == null) {
+			throw new ToolExecutionException("Resource not found: " + path);
+		}
+		return resource;
 	}
 
 	private IFile readFilePath(String parameter) {
@@ -70,8 +88,12 @@ public class ParameterReader {
 		return value;
 	}
 
+	public String readStringParam(String parameter, String defolt) {
+		return (String) parameters.getOrDefault(parameter, defolt);
+	}
+
 	public int readIntParam(String parameter, int defolt) {
-		return (int) (double) parameters.getOrDefault("startLine", (double) defolt);
+		return (int) (double) parameters.getOrDefault(parameter, (double) defolt);
 	}
 
 	@SuppressWarnings("unchecked")

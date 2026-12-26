@@ -105,6 +105,9 @@ public class Conversation {
 				String userMessage = message.getContent().getLast().getText();
 				postMessage(new ConversationMessage("query").message(userMessage));
 				break;
+			case "tool":
+				// Nothing to do
+				break;
 			case "assistant":
 				Optional.ofNullable(message.getContent()).stream().flatMap(List::stream).forEach(c -> {
 					String assistantMessage = c.getText();

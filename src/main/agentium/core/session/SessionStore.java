@@ -8,9 +8,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.text.SimpleDateFormat;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.TreeSet;
 
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.e4.core.di.annotations.Creatable;
@@ -28,7 +29,7 @@ import jakarta.inject.Singleton;
 public class SessionStore {
 
 	private Session session;
-	private Set<Session> sessions = new TreeSet<Session>((a, b) -> b.getUpdateDate().compareTo(a.getUpdateDate()));
+	private Set<Session> sessions = new HashSet<Session>();
 
 	@PostConstruct
 	public void init() throws IOException {
@@ -41,6 +42,10 @@ public class SessionStore {
 				}
 			}
 		}
+	}
+
+	public boolean isSessionOpen() {
+		return session != null;
 	}
 
 	public Session createNewSession() {
@@ -58,7 +63,10 @@ public class SessionStore {
 	}
 
 	public List<Session> listLastSession(int size) {
-		return sessions.stream().limit(size).toList();
+		return sessions.stream()
+				.sorted(Comparator.comparing(Session::getUpdateDate).reversed())
+				.limit(size)
+				.toList();
 	}
 
 	public void saveCurrentSession() throws IOException {
@@ -72,7 +80,9 @@ public class SessionStore {
 					.toFile()
 					.toPath();
 			Files.createDirectories(file.getParent());
-			Files.writeString(file, json, StandardCharsets.UTF_8, StandardOpenOption.CREATE);
+			Files
+					.writeString(file, json, StandardCharsets.UTF_8, StandardOpenOption.CREATE,
+							StandardOpenOption.TRUNCATE_EXISTING);
 		}
 	}
 

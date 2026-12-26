@@ -189,6 +189,7 @@ public class ChatView extends ViewPart {
 				chatService.stopCurrentRequest();
 				chatService.newSession();
 				conversation.clear();
+				history.reset();
 				onEndWorking();
 				refreshModels(model);
 			}

@@ -9,10 +9,10 @@ import org.junit.jupiter.api.Test;
 
 import com.google.gson.Gson;
 
+import agentium.core.model.request.Content;
 import agentium.core.model.request.Message;
 import agentium.core.model.request.Request;
 import agentium.core.model.request.Tool;
-import agentium.core.model.request.Content.TextContent;
 
 /** Tests unitaires Request (T1..T6, T7). */
 class RequestTest {
@@ -26,8 +26,8 @@ class RequestTest {
 				.builder()
 				.model("gpt-4o")
 				.messages(java.util.List
-						.of(new Message("system", new TextContent("Tu es assistant")),
-								new Message("user", new TextContent("Bonjour"))))
+						.of(new Message("system", Content.builder().text("Tu es assistant").build()),
+								new Message("user", Content.builder().text("Bonjour").build())))
 				.temperature(0.8)
 				.stream(true)
 				.maxTokens(256)
@@ -37,7 +37,7 @@ class RequestTest {
 
 		String json = gson.toJson(req).trim();
 		assertEquals(
-				"{\"model\":\"gpt-4o\",\"messages\":[{\"role\":\"system\",\"content\":[{\"text\":\"Tu es assistant\",\"type\":\"text\"}]},{\"role\":\"user\",\"content\":[{\"text\":\"Bonjour\",\"type\":\"text\"}]}],\"temperature\":0.8,\"stream\":true,\"max_tokens\":256,\"top_p\":0.9,\"stop\":[\"STOP\",\"FIN\"]}",
+				"{\"model\":\"gpt-4o\",\"messages\":[{\"role\":\"system\",\"content\":[{\"type\":\"text\",\"text\":\"Tu es assistant\"}]},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Bonjour\"}]}],\"temperature\":0.8,\"stream\":true,\"max_tokens\":256,\"top_p\":0.9,\"stop\":[\"STOP\",\"FIN\"]}",
 				json);
 	}
 
@@ -47,7 +47,7 @@ class RequestTest {
 		Request req1 = Request
 				.builder()
 				.model("gpt-4o")
-				.messages(java.util.List.of(new Message("user", new TextContent("Test"))))
+				.messages(java.util.List.of(new Message("user", Content.builder().text("Test").build())))
 				.maxTokens(0)
 				.build();
 		String json1 = gson.toJson(req1);
@@ -56,7 +56,7 @@ class RequestTest {
 		Request req2 = Request
 				.builder()
 				.model("gpt-4o")
-				.messages(java.util.List.of(new Message("user", new TextContent("Test"))))
+				.messages(java.util.List.of(new Message("user", Content.builder().text("Test").build())))
 				.maxTokens(null)
 				.build();
 		String json2 = gson.toJson(req2);
@@ -69,7 +69,7 @@ class RequestTest {
 		Request req = Request
 				.builder()
 				.model("gpt-4o")
-				.messages(java.util.List.of(new Message("user", new TextContent("Test"))))
+				.messages(java.util.List.of(new Message("user", Content.builder().text("Test").build())))
 				.build();
 
 		String json = gson.toJson(req);
@@ -82,7 +82,7 @@ class RequestTest {
 		Request req = Request
 				.builder()
 				.model("gpt-4o")
-				.messages(java.util.List.of(new Message("user", new TextContent("Test"))))
+				.messages(java.util.List.of(new Message("user", Content.builder().text("Test").build())))
 				.stream(false)
 				.build();
 
@@ -101,9 +101,9 @@ class RequestTest {
 	// T6
 	@Test
 	void testMessageSerializesRoleAndContent() {
-		Message msg = new Message("system", new TextContent("Initialisation"));
+		Message msg = new Message("system", Content.builder().text("Initialisation").build());
 		String json = gson.toJson(msg);
-		assertEquals("{\"role\":\"system\",\"content\":[{\"text\":\"Initialisation\",\"type\":\"text\"}]}", json);
+		assertEquals("{\"role\":\"system\",\"content\":[{\"type\":\"text\",\"text\":\"Initialisation\"}]}", json);
 	}
 
 	// T7a
@@ -112,7 +112,7 @@ class RequestTest {
 		Request req = Request
 				.builder()
 				.model("gpt-4o")
-				.messages(java.util.List.of(new Message("user", new TextContent("Test"))))
+				.messages(java.util.List.of(new Message("user", Content.builder().text("Test").build())))
 				.tools(java.util.List
 						.of(new Tool("function",
 								new Tool.Function("readFile", "Lit un fichier",
@@ -135,7 +135,7 @@ class RequestTest {
 		Request req = Request
 				.builder()
 				.model("gpt-4o")
-				.messages(java.util.List.of(new Message("user", new TextContent("Test"))))
+				.messages(java.util.List.of(new Message("user", Content.builder().text("Test").build())))
 				.build();
 
 		String json = gson.toJson(req).trim();
@@ -153,7 +153,7 @@ class RequestTest {
 		Request req = Request
 				.builder()
 				.model("gpt-4o")
-				.messages(java.util.List.of(new Message("user", new TextContent("Test"))))
+				.messages(java.util.List.of(new Message("user", Content.builder().text("Test").build())))
 				.tools(tools)
 				.build();
 

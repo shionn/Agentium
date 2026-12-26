@@ -21,6 +21,8 @@ public class Session {
 	private Date updateDate = new Date();
 	@SerializedName("project")
 	private String project;
+	@SerializedName("title")
+	private String title;
 
 	public void addToHistory(List<Response> responses) {
 		for (Response response : responses) {
@@ -57,23 +59,18 @@ public class Session {
 	}
 
 	public String getDisplayName() {
-		String description = messages()
-				.stream()
-				.filter(m -> "user".equals(m.getRole()))
-				.findFirst()
-				.map(m -> m.getContent().getLast())
-				.map(m -> m.getText().substring(0, Math.min(50, m.getText().length())))
-				.orElse("UNAMED");
+		String description = title;
+		if (description == null) {
+			description = messages()
+					.stream()
+					.filter(m -> "user".equals(m.getRole()))
+					.findFirst()
+					.map(m -> m.getContent().getLast())
+					.map(m -> m.getText().substring(0, Math.min(50, m.getText().length())))
+					.orElse("UNAMED");
+		}
 		return new SimpleDateFormat("dd/MM HH:mm").format(updateDate) + " — " + description;
 	}
-
-//	public void clear() {
-//		this.history.clear();
-//	}
-
-//	public boolean isEmpty() {
-//		return this.history.isEmpty();
-//	}
 
 	public List<Message> messages() {
 		return this.history;
@@ -93,6 +90,14 @@ public class Session {
 
 	public String getProject() {
 		return project;
+	}
+
+	public String getTitle() {
+		return title;
+	}
+
+	public void setTitle(String title) {
+		this.title = title;
 	}
 
 }

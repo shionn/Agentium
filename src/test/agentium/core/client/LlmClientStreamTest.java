@@ -9,9 +9,9 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import agentium.core.model.request.Content;
 import agentium.core.model.request.Message;
 import agentium.core.model.request.Request;
-import agentium.core.model.request.Content.TextContent;
 import agentium.core.model.response.sse.Sse;
 
 public class LlmClientStreamTest {
@@ -37,7 +37,7 @@ public class LlmClientStreamTest {
 		return Request
 				.builder()
 				.model("test-model")
-				.messages(List.of(new Message("system", new TextContent("test"))))
+				.messages(List.of(new Message("system", Content.builder().text("test").build())))
 				.stream(true)
 				.build();
 	}

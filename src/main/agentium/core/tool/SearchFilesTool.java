@@ -13,16 +13,16 @@ import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.text.StringMatcher;
 
 import agentium.core.model.request.Tool.Function.Parameters.Parameter;
+import agentium.core.tool.parameter.ParameterReader;
 
 public class SearchFilesTool implements ITool {
 
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
-		StringMatcher query = new StringMatcher((String) parameters.get("query"), true, false);
-		String path = (String) parameters.get("path");
-		int limit = (int) (double) parameters.getOrDefault("limit", 100.0);
-
-		IResource folder = pathToRessource(path);
+		StringMatcher query = new StringMatcher(new ParameterReader(parameters).readRequiredValuedStringParam("query"),
+				true, false);
+		int limit = new ParameterReader(parameters).readIntParam("limit", 100);
+		IResource folder = new ParameterReader(parameters).readRessourcePath("path");
 
 		List<String> results = new ArrayList<>();
 		folder.accept(new IResourceVisitor() {

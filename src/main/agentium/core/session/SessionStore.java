@@ -1,0 +1,79 @@
+package agentium.core.session;
+
+import java.io.File;
+import java.io.FileReader;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.text.SimpleDateFormat;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+
+import org.eclipse.core.runtime.Platform;
+import org.eclipse.e4.core.di.annotations.Creatable;
+import org.osgi.framework.FrameworkUtil;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+
+import agentium.core.context.Context;
+import jakarta.annotation.PostConstruct;
+import jakarta.inject.Singleton;
+
+@Creatable
+@Singleton
+public class SessionStore {
+
+	private Session session;
+	private Set<Session> sessions = new TreeSet<Session>((a, b) -> b.getUpdateDate().compareTo(a.getUpdateDate()));
+
+	@PostConstruct
+	public void init() throws IOException {
+		File folder = Platform.getStateLocation(FrameworkUtil.getBundle(getClass())).append("sessions").toFile();
+		if (folder.exists()) {
+			for (File file : folder
+					.listFiles((@SuppressWarnings("unused") File dir, String name) -> name.endsWith(".json"))) {
+				try (FileReader fr = new FileReader(file)) {
+					sessions.add(new Gson().fromJson(fr, Session.class));
+				}
+			}
+		}
+	}
+
+	public Session createNewSession() {
+		session = null;
+		return getCurrentSession();
+	}
+
+	public Session getCurrentSession() {
+		if (session == null) {
+			session = new Session();
+			session.setProject(Context.getInstance().getProjectName());
+			sessions.add(session);
+		}
+		return session;
+	}
+
+	public List<Session> listLastSession(int size) {
+		return sessions.stream().limit(size).toList();
+	}
+
+	public void saveCurrentSession() throws IOException {
+		if (session != null) {
+			String fileName = new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss").format(session.getCreateDate()) + ".json";
+			String json = new GsonBuilder().setPrettyPrinting().create().toJson(session);
+			Path file = Platform
+					.getStateLocation(FrameworkUtil.getBundle(getClass()))
+					.append("sessions")
+					.append(fileName)
+					.toFile()
+					.toPath();
+			Files.createDirectories(file.getParent());
+			Files.writeString(file, json, StandardCharsets.UTF_8, StandardOpenOption.CREATE);
+		}
+	}
+
+}

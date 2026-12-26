@@ -6,7 +6,6 @@ import java.util.List;
 
 import org.eclipse.e4.core.di.annotations.Creatable;
 
-import agentium.core.chat.History;
 import agentium.core.config.Settings;
 import agentium.core.context.Context;
 import agentium.core.model.request.Content;
@@ -17,6 +16,7 @@ import agentium.core.model.request.Tool;
 import agentium.core.model.request.Tool.Function;
 import agentium.core.model.request.Tool.Function.Parameters;
 import agentium.core.prompt.PromptReader;
+import agentium.core.session.SessionStore;
 import agentium.core.tool.ITool;
 import jakarta.inject.Inject;
 
@@ -25,26 +25,26 @@ public class RequestBuilder {
 
 	private Settings settings;
 	private PromptReader promptReader;
-	private History history;
 	private String previousProject = null;
 	private String previousFile = null;
+	private SessionStore sessionStore;
 
 	@Inject
-	public RequestBuilder(History history, PromptReader promptReader, Settings settings) {
-		this.history = history;
+	public RequestBuilder(SessionStore sessionStore, PromptReader promptReader, Settings settings) {
+		this.sessionStore = sessionStore;
 		this.settings = settings;
 		this.promptReader = promptReader;
 	}
 
 	public Request build(String userMessage) throws IOException {
 		if (userMessage != null) {
-			history.add(buildUserMessage(userMessage));
+			sessionStore.getCurrentSession().add(buildUserMessage(userMessage));
 		}
 
 		List<Message> messages = new ArrayList<Message>();
 		messages.add(new Message("system", new TextContent(promptReader.readSystemPrompt())));
 		messages.add(new Message("user", new TextContent(promptReader.readUserPrompt())));
-		messages.addAll(history.list());
+		messages.addAll(sessionStore.getCurrentSession().messages());
 		return Request
 				.builder()
 				.model(settings.getModel())

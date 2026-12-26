@@ -16,6 +16,7 @@ import agentium.core.model.request.builder.RequestBuilder;
 import agentium.core.model.response.Response;
 import agentium.core.model.response.Response.Type;
 import agentium.core.model.response.sse.Sse;
+import agentium.core.session.SessionStore;
 import agentium.core.tool.ITool;
 import agentium.core.tool.Tool;
 import jakarta.inject.Inject;
@@ -30,14 +31,14 @@ public class ChatService {
 
 	private LlmClient client;
 	private RequestBuilder requestBuilder;
-	private History history;
+	private SessionStore sessionStore;
 	private Settings settings;
 
 	@Inject
-	public void init(LlmClient client, RequestBuilder requestBuilder, History history, Settings settings) {
+	public void init(LlmClient client, RequestBuilder requestBuilder, SessionStore sessionStore, Settings settings) {
 		this.client = client;
 		this.requestBuilder = requestBuilder;
-		this.history = history;
+		this.sessionStore = sessionStore;
 		this.settings = settings;
 	}
 
@@ -47,9 +48,11 @@ public class ChatService {
 
 	public List<Response> chat(String userMessage, Consumer<Sse> onDelta) throws Exception {
 		List<Response> responses = client.stream(requestBuilder.build(userMessage), sse -> onDelta(sse, onDelta));
-		history.addToHistory(responses);
+		sessionStore.getCurrentSession().addToHistory(responses);
 		if (callTool(responses)) {
 			responses.addAll(chat(null, onDelta));
+		} else {
+			sessionStore.saveCurrentSession();
 		}
 		return responses;
 	}
@@ -70,14 +73,17 @@ public class ChatService {
 								"You are not allowed to call " + tool.getName() + " in mode " + settings.getMode());
 					}
 					String result = tool.doTooling(parameters);
-					history.addToolMessage(response.getToolCall().getId(), result);
+					sessionStore.getCurrentSession().addToolMessage(response.getToolCall().getId(), result);
 				} catch (com.google.gson.stream.MalformedJsonException | com.google.gson.JsonParseException e) {
 					response.getToolCall().getFunction().setArguments("{}");
-					history.addToolMessage(response.getToolCall().getId(), "ERROR: the tool call arguments are not valid JSON ("
+					sessionStore
+							.getCurrentSession()
+							.addToolMessage(response.getToolCall().getId(),
+									"ERROR: the tool call arguments are not valid JSON ("
 							+ e.getMessage() + "). Received arguments : " + rawArguments + ". "
 							+ "Re-issue the tool call with well-formed JSON arguments.");
 				} catch (Exception e) {
-					history.addToolMessage(response.getToolCall().getId(), e.getMessage());
+					sessionStore.getCurrentSession().addToolMessage(response.getToolCall().getId(), e.getMessage());
 				}
 			}
 		}
@@ -91,7 +97,7 @@ public class ChatService {
 	public void stopCurrentRequest() { client.stopCurrentRequest(); }
 
 	public void clearHistory() {
-		this.history.clear();
+		this.sessionStore.createNewSession();
 		this.requestBuilder.clear();
 	}
 

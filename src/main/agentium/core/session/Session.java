@@ -1,0 +1,97 @@
+package agentium.core.session;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+
+import com.google.gson.annotations.SerializedName;
+
+import agentium.core.model.request.Content;
+import agentium.core.model.request.Content.TextContent;
+import agentium.core.model.request.Message;
+import agentium.core.model.response.Response;
+
+public class Session {
+
+	@SerializedName("history")
+	private List<Message> history = new ArrayList<Message>();
+	@SerializedName("createDate")
+	private Date createDate = new Date();
+	@SerializedName("updateDate")
+	private Date updateDate = new Date();
+	@SerializedName("project")
+	private String project;
+
+	public void addToHistory(List<Response> responses) {
+		for (Response response : responses) {
+			switch (response.getType()) {
+			case FINISH:
+				// Nothing to DO
+				break;
+			case CONTENT:
+				history.add(new Message("assistant", new Content.TextContent(response.getContent())));
+				break;
+			case REASONING:
+				history.add(new Message("assistant", new Content.TextContent(response.getReasoningContent())));
+				break;
+			case TOOL_CALL:
+				history.add(new Message("assistant", response.getToolCall()));
+				break;
+			default:
+				throw new IllegalArgumentException("Unexpected value: " + response.getType());
+			}
+		}
+		this.updateDate = new Date();
+	}
+
+	public void addToolMessage(String toolCallId, String content) {
+		this.history.add(new Message("tool", toolCallId, new Content.TextContent(content)));
+		this.updateDate = new Date();
+	}
+
+	public void add(Message message) {
+		this.history.add(message);
+		this.updateDate = new Date();
+	}
+
+	public String getDisplayName() {
+		String description = messages()
+				.stream()
+				.filter(m -> "user".equals(m.getRole()))
+				.findFirst()
+				.map(m -> (TextContent) m.getContent().getLast())
+				.map(m -> m.getText().substring(0, 50))
+				.orElse("UNAMED");
+		return new SimpleDateFormat("dd/MM HH:mm").format(updateDate) + " — " + description;
+	}
+
+//	public void clear() {
+//		this.history.clear();
+//	}
+
+//	public boolean isEmpty() {
+//		return this.history.isEmpty();
+//	}
+
+	public List<Message> messages() {
+		return this.history;
+	}
+
+	public Date getCreateDate() {
+		return createDate;
+	}
+
+	public Date getUpdateDate() {
+		return updateDate;
+	}
+
+	public void setProject(String project) {
+		this.project = project;
+	}
+
+	public String getProject() {
+		return project;
+	}
+
+}

@@ -2,9 +2,9 @@
 
 > Complément de `Prompt.md` : liste des points restants, par priorité.
 > Le système fonctionne en l'état — rien de bloquant.
-> Dernière mise à jour : correctif `GrepFileTool` validé dans le source (findMember + garde null) ;
-> en attente de re-test en conditions réelles après relancement d'Eclipse.
-> `SearchFilesTool` reste à migrer (même correctif).
+> Dernière mise à jour : correctif `GrepFileTool` validé en conditions réelles après relancement
+> d'Eclipse (tests sur `/`, sous-dossiers, filtre extension, chemin inexistant → tous OK).
+> `SearchFilesTool` migré et `ITool#pathToRessource` supprimé — plus aucun usage restant.
 
 ## ✅ Nettoyage immédiat
 
@@ -53,21 +53,21 @@
 
 ## 🐛 Bugs — `GrepFiles` / `SearchFiles`
 
-- [x] **`ITool#pathToRessource` casse les sous-dossiers** — CORRECTIF EN PLACE pour `GrepFileTool`
-     (source) : le tool passe par `ParameterReader#readRessourcePath`
+- [x] **`ITool#pathToRessource` casse les sous-dossiers** — RÉSOLU et validé en conditions
+     réelles après relancement d'Eclipse. Le tool passe par `ParameterReader#readRessourcePath`
      (`root.findMember(new Path(path))` + `ToolExecutionException("Resource not found: ...").
      Vérifié dans le source et testé sur le plugin en cours d'exécution (ancien code compilé) :
      recherche sur `/`, `/Agentium` et sous-dossiers → résultats corrects.
-     ⚠️ **Reste à re-tester après relancement d'Eclipse** (rechargement du plugin) pour valider
-     la version compilée avec le garde null. `ITool#pathToRessource` est encore utilisé par
-     `SearchFilesTool` (voir ci-dessous) — ne pas supprimer le helper avant sa migration.
-- [ ] **Migrer `SearchFilesTool`** : utilise toujours l'ancien `ITool#pathToRessource` buggy
-     (`path.replaceAll("/", "")` → nom de projet invalide → `null` → code mort).
-     Correctif : remplacer `pathToRessource(path)` par
-     `new ParameterReader(parameters).readRessourcePath("path")` (même approche que `GrepFileTool`),
-     puis supprimer `ITool#pathToRessource` si plus aucun usage.
+     Re-test effectué après relancement d'Eclipse (plugin rechargé) : recherche sur `/`,
+     `/Agentium`, sous-dossiers (`tool/`, `parameter/`), filtre extension (`md`) → résultats
+     corrects ; chemin inexistant → erreur propre `Resource not found:` (garde null OK).
+     `ITool#pathToRessource` a été supprimé : plus aucun usage dans les sources.
+- [x] **Migrer `SearchFilesTool`** — FAIT : le tool utilise déjà
+     `new ParameterReader(parameters).readRessourcePath("path")` (même approche que `GrepFileTool`).
+     `ITool#pathToRessource` supprimé ; vérifié par recherche globale : plus aucune occurrence
+     dans les sources (seules mentions restantes dans `docs/` et les JSON d'historique).
      L'anomalie observée (recherche `GrepFile`/`SESSION.md` sur `/Agentium` → `[]` alors que
-     le fichier existe) est probablement la même cause ; à re-valider après migration.
+     le fichier existe) était la même cause ; corrigée par la migration.
 - [ ] **Durcissement `GrepFileTool`** : tronquer les lignes trop longues (JS minifié = lignes géantes),
      cap de résultats par fichier, skipper les binaires, éviter le `results.toString()` mono-chaîne géant.
 

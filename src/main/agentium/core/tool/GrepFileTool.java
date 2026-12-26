@@ -59,7 +59,6 @@ public class GrepFileTool implements ITool {
 				return true;
 			}
 		});
-
 		return results.toString();
 	}
 

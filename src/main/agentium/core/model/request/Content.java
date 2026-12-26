@@ -2,13 +2,12 @@ package agentium.core.model.request;
 
 import com.google.gson.annotations.SerializedName;
 
-public abstract class Content {
+public class Content {
+
 	@SerializedName("type")
 	private String type;
-
-	protected Content(String type) {
-		this.type = type;
-	}
+	@SerializedName("text")
+	private String text;
 
 	public String getType() {
 		return type;
@@ -18,29 +17,32 @@ public abstract class Content {
 		this.type = type;
 	}
 
-	public abstract void append(String value);
 
-	public static class TextContent extends Content {
-		@SerializedName("text")
-		private String text;
+	public void setText(String text) {
+		this.text = text;
+	}
 
-		public TextContent(String text) {
-			super("text");
-			this.text = text;
+	public String getText() {
+		return text;
+	}
+
+	public static Builder builder() {
+		return new Builder();
+	}
+
+	public static class Builder {
+		private Content content = new Content();
+
+		public Builder text(String text) {
+			content.type="text";
+			content.text = text;
+			return this;
 		}
 
-		public void setText(String text) {
-			this.text = text;
+		public Content build() {
+			return content;
 		}
 
-		public String getText() {
-			return text;
-		}
-
-		@Override
-		public void append(String value) {
-			this.text += value;
-		}
 	}
 
 }

@@ -27,6 +27,7 @@ import agentium.core.config.Settings;
 import agentium.core.context.Context;
 import agentium.core.mode.Mode;
 import agentium.core.model.response.sse.Sse;
+import agentium.core.session.SessionStore;
 import agentium.views.conversation.Conversation;
 import agentium.views.conversation.ConversationMessage;
 import jakarta.inject.Inject;
@@ -39,19 +40,23 @@ import jakarta.inject.Inject;
 public class ChatView extends ViewPart {
 
 	private ChatService chatService;
+	private SessionStore sessionStore;
+	private Settings settings;
 
 	private Conversation conversation;
 	private Text inputField;
 	private Button sendButton;
 	private Button newButton;
-	private Settings settings;
 
 	private volatile boolean working = false;
+	private HistoryCombo history;
+
 
 
 	@Inject
-	public void init(ChatService chatService, Settings settings) {
+	public void init(ChatService chatService, SessionStore sessionStore, Settings settings) {
 		this.chatService = chatService;
+		this.sessionStore = sessionStore;
 		this.settings = settings;
 	}
 
@@ -182,7 +187,7 @@ public class ChatView extends ViewPart {
 			@Override
 			public void widgetSelected(SelectionEvent e) {
 				chatService.stopCurrentRequest();
-				chatService.clearHistory();
+				chatService.newSession();
 				conversation.clear();
 				onEndWorking();
 				refreshModels(model);
@@ -192,8 +197,7 @@ public class ChatView extends ViewPart {
 		Button btnCompress = new Button(buttonsPane, SWT.PUSH);
 		btnCompress.setText("Compresser");
 
-		Button btnHistory = new Button(buttonsPane, SWT.PUSH);
-		btnHistory.setText("Historique");
+		this.history = new HistoryCombo(buttonsPane, conversation, chatService, sessionStore);
 
 	}
 
@@ -224,6 +228,7 @@ public class ChatView extends ViewPart {
 		new Thread(() -> {
 			try {
 				chatService.chat(query, this::onSse);
+				history.refreshItems();
 			} catch (Exception ex) {
 				conversation.postError(ex);
 			} finally {

@@ -8,7 +8,6 @@ import java.util.List;
 import com.google.gson.annotations.SerializedName;
 
 import agentium.core.model.request.Content;
-import agentium.core.model.request.Content.TextContent;
 import agentium.core.model.request.Message;
 import agentium.core.model.response.Response;
 
@@ -30,10 +29,12 @@ public class Session {
 				// Nothing to DO
 				break;
 			case CONTENT:
-				history.add(new Message("assistant", new Content.TextContent(response.getContent())));
+				history.add(new Message("assistant", Content.builder().text(response.getContent()).build()));
 				break;
 			case REASONING:
-				history.add(new Message("assistant", new Content.TextContent(response.getReasoningContent())));
+				// inutile CF agentium.core.model.response.builder.ResponseBuilder.onSse(Sse)
+				// history.add(new Message("assistant",
+				// Content.builder().text(response.getReasoningContent()).build()));
 				break;
 			case TOOL_CALL:
 				history.add(new Message("assistant", response.getToolCall()));
@@ -46,7 +47,7 @@ public class Session {
 	}
 
 	public void addToolMessage(String toolCallId, String content) {
-		this.history.add(new Message("tool", toolCallId, new Content.TextContent(content)));
+		this.history.add(new Message("tool", toolCallId, Content.builder().text(content).build()));
 		this.updateDate = new Date();
 	}
 
@@ -60,8 +61,8 @@ public class Session {
 				.stream()
 				.filter(m -> "user".equals(m.getRole()))
 				.findFirst()
-				.map(m -> (TextContent) m.getContent().getLast())
-				.map(m -> m.getText().substring(0, 50))
+				.map(m -> m.getContent().getLast())
+				.map(m -> m.getText().substring(0, Math.min(50, m.getText().length())))
 				.orElse("UNAMED");
 		return new SimpleDateFormat("dd/MM HH:mm").format(updateDate) + " — " + description;
 	}

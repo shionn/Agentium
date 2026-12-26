@@ -9,7 +9,6 @@ import org.eclipse.e4.core.di.annotations.Creatable;
 import agentium.core.config.Settings;
 import agentium.core.context.Context;
 import agentium.core.model.request.Content;
-import agentium.core.model.request.Content.TextContent;
 import agentium.core.model.request.Message;
 import agentium.core.model.request.Request;
 import agentium.core.model.request.Tool;
@@ -42,8 +41,8 @@ public class RequestBuilder {
 		}
 
 		List<Message> messages = new ArrayList<Message>();
-		messages.add(new Message("system", new TextContent(promptReader.readSystemPrompt())));
-		messages.add(new Message("user", new TextContent(promptReader.readUserPrompt())));
+		messages.add(new Message("system", Content.builder().text(promptReader.readSystemPrompt()).build()));
+		messages.add(new Message("user", Content.builder().text(promptReader.readUserPrompt()).build()));
 		messages.addAll(sessionStore.getCurrentSession().messages());
 		return Request
 				.builder()
@@ -81,11 +80,11 @@ public class RequestBuilder {
 				}
 			}
 			text.append("]");
-			messages.add(new TextContent(text.toString()));
+			messages.add(Content.builder().text(text.toString()).build());
 			previousProject = project;
 			previousFile = file;
 		}
-		messages.add(new TextContent(userMessage));
+		messages.add(Content.builder().text(userMessage).build());
 		return new Message("user", messages, null);
 	}
 

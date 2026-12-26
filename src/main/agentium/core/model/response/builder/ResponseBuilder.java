@@ -50,9 +50,10 @@ public class ResponseBuilder {
 				if (choice.getDelta().getContent() != null) {
 					appendContent(choice.getDelta());
 				}
-				if (choice.getDelta().getReasoningContent() != null) {
-					appendReasoningContent(choice.getDelta());
-				}
+				// c'est un bug il ne faut pas renvoyer le reasonnement
+//				if (choice.getDelta().getReasoningContent() != null) {
+//					appendReasoningContent(choice.getDelta());
+//				}
 				if (choice.getDelta().getToolCalls() != null) {
 					appendToolCalls(choice.getDelta());
 				}
@@ -71,16 +72,16 @@ public class ResponseBuilder {
 		}
 	}
 
-	private void appendReasoningContent(Delta delta) {
-		if (responses.isEmpty() || responses.getLast().getType() != Response.Type.REASONING) {
-			Response response = new Response(Response.Type.REASONING);
-			response.setReasoningContent(delta.getReasoningContent());
-			responses.add(response);
-		} else {
-			Response response = responses.getLast();
-			response.setReasoningContent(response.getReasoningContent() + delta.getReasoningContent());
-		}
-	}
+//	private void appendReasoningContent(Delta delta) {
+//		if (responses.isEmpty() || responses.getLast().getType() != Response.Type.REASONING) {
+//			Response response = new Response(Response.Type.REASONING);
+//			response.setReasoningContent(delta.getReasoningContent());
+//			responses.add(response);
+//		} else {
+//			Response response = responses.getLast();
+//			response.setReasoningContent(response.getReasoningContent() + delta.getReasoningContent());
+//		}
+//	}
 
 	private void appendToolCalls(Sse.Choice.Delta delta) {
 		if (responses.isEmpty() || responses.getLast().getType() != Response.Type.TOOL_CALL) {

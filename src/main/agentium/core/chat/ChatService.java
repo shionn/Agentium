@@ -16,6 +16,7 @@ import agentium.core.model.request.builder.RequestBuilder;
 import agentium.core.model.response.Response;
 import agentium.core.model.response.Response.Type;
 import agentium.core.model.response.sse.Sse;
+import agentium.core.session.Session;
 import agentium.core.session.SessionStore;
 import agentium.core.tool.ITool;
 import agentium.core.tool.Tool;
@@ -96,9 +97,14 @@ public class ChatService {
 
 	public void stopCurrentRequest() { client.stopCurrentRequest(); }
 
-	public void clearHistory() {
+	public void newSession() {
 		this.sessionStore.createNewSession();
 		this.requestBuilder.clear();
+	}
+
+	public void loadSession(Session session) {
+		this.requestBuilder.clear();
+		this.sessionStore.load(session);
 	}
 
 

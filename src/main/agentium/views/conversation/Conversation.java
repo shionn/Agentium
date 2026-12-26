@@ -6,6 +6,8 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Optional;
 
 import org.eclipse.core.runtime.FileLocator;
 import org.eclipse.core.runtime.Path;
@@ -17,6 +19,7 @@ import org.osgi.framework.FrameworkUtil;
 
 import com.google.gson.Gson;
 
+import agentium.core.model.request.Message;
 import agentium.core.model.response.sse.Sse;
 import agentium.core.model.response.sse.Sse.Choice;
 import agentium.core.model.response.sse.Sse.Choice.Delta.ToolCall;
@@ -72,23 +75,47 @@ public class Conversation {
 			}
 			if (delta.getToolCalls() != null) {
 				for (ToolCall call : delta.getToolCalls()) {
-					String message = "";
-					if (call.getFunction().getName() != null) {
-						message += call.getFunction().getName() + " :: ";
-					}
-					if (call.getFunction().getArguments() != null) {
-						message += call.getFunction().getArguments();
-					}
-					postMessage(new ConversationMessage("tool-call").message(message));
+					postToolCall(call);
 				}
 			}
 		});
 		;
 	}
 
+	private void postToolCall(ToolCall call) {
+		String message = "";
+		if (call.getFunction().getName() != null) {
+			message += call.getFunction().getName() + " :: ";
+		}
+		if (call.getFunction().getArguments() != null) {
+			message += call.getFunction().getArguments();
+		}
+		postMessage(new ConversationMessage("tool-call").message(message));
+	}
+
 	public void clear() {
 		postMessage(new ConversationMessage("clear"));
+	}
 
+	public void replay(List<Message> messages) {
+		clear();
+		messages.stream().forEach(message -> {
+			switch (message.getRole()) {
+			case "user":
+				String userMessage = message.getContent().getLast().getText();
+				postMessage(new ConversationMessage("query").message(userMessage));
+				break;
+			case "assistant":
+				Optional.ofNullable(message.getContent()).stream().flatMap(List::stream).forEach(c -> {
+					String assistantMessage = c.getText();
+					postMessage(new ConversationMessage("content").message(assistantMessage));
+				});
+				Optional.ofNullable(message.getToolCalls()).stream().flatMap(List::stream).forEach(this::postToolCall);
+				break;
+			default:
+				throw new IllegalArgumentException("Unexpected value: " + message.getRole());
+			}
+		});
 	}
 
 }

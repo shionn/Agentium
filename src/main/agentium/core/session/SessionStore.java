@@ -76,4 +76,8 @@ public class SessionStore {
 		}
 	}
 
+	public void load(Session session) {
+		this.session = session;
+	}
+
 }

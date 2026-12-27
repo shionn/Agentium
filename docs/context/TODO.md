@@ -138,11 +138,39 @@ instructions de modification, mais **l'utilisateur écrit le code lui-même**.
   (cohérent avec le backlog HTTP existant). À reconsidérer **après** « Compléter les outils » :
   la valeur du MCP dépend de la couverture des tools natifs.
 
-## 📐 Convention — uniformiser les noms de paramètres des tools
+## ✅ RÉSOLU — Convention des noms de paramètres des tools (camelCase)
 
-Incohérence introduite par le renommage `search`/`replace` → `search_text`/`replace_text`
-(`EditFileTool`) : les paramètres passent en **snake_case** alors que tout le reste des tools
-est en **camelCase**. À uniformiser — décision à trancher avant de coder.
+**Décision actée : camelCase partout.** Le renommage `search`/`replace` → `search_text`/
+`replace_text` (`EditFileTool`) avait introduit un snake_case isolé ; corrigé en
+**`searchText` / `replaceText`** pour retrouver la cohérence avec les 9 autres tools.
+
+**Raisonnement retenu** : le nom de paramètre du schéma JSON est la seule chose que le LLM
+*émet* ; les descriptions sont du texte qu'il *lit*. L'argument esthétique (« searchText
+ressort mieux ») ne portait donc pas — ce qui compte est que schéma et descriptions utilisent
+la même forme. La clarté sémantique (le mot « text » explicite, plus de `replace` ambigu)
+est conservée, et la casse redevient homogène.
+
+**Changements appliqués** (vérifiés dans le code) :
+- `EditFileTool#getParameters` : `required("searchText", "replaceText")` + les deux
+  `properties` alignées.
+- `ParameterReader#readEdits` : les deux clés de lecture mises à jour.
+- Textes visibles par le LLM alignés : `DESCRIPTION`, `REPLACE_DESCRIPTION`,
+  `OVERLAPPING_EXCEPTION` — plus aucune occurrence de `search_text`.
+- `SearchReplace` et variables locales gardent `search`/`replace` (internes, non visibles).
+
+**Inventaire des clés après uniformisation** (toutes en camelCase) :
+`filePath` (EditFile, WriteFile, DeleteFile, ReadFile), `edits` → `searchText`/`replaceText`
+(EditFile), `content` (WriteFile, WritePlan), `sourcePath`/`targetPath` (MoveFile),
+`startLine`/`endLine` (ReadFile), `query`/`path`/`extension` (GrepFile),
+`query`/`path`/`limit` (SearchFiles), `name`/`content` (WritePlan), `target`/`project`
+(FindReferences), ListProject : aucun.
+
+**Note MCP** : la norme MCP/JSON Schema penche davantage vers le snake_case. Si le support MCP
+est un jour implémenté (backlog « intégrations externes »), réviser cette décision à ce moment-là
+— la cohérence interne prime tant qu'Agentium n'expose pas d'outils via MCP.
+
+**Validation** : à confirmer en environnement réel (Clean + relance d'Eclipse faits, test en
+mode Agent avec une édition de fichier, idéalement un cas `replaceText` vide = suppression).
 
 **État actuel des clés (inventaire vérifié dans le code)** :
 

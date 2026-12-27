@@ -21,7 +21,7 @@ public enum Tool implements ITool {
 	MoveFile(new MoveFileTool()),
 	// ReadConsoleLog
 	ReadFile(new ReadFileTool()),
-	// ReadProjectProblems //3
+	ReadProjectProblems(new ReadProjectProblemsTool()),
 	// ReplaceLines()
 	// RefreshProject
 	// RunTests()

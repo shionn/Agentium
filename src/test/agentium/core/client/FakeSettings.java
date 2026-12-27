@@ -33,9 +33,4 @@ public class FakeSettings extends Settings {
 		return 30000;
 	}
 
-	@Override
-	public int getMaxRetries() {
-		return 3;
-	}
-
 }

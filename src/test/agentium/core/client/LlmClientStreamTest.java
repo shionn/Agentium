@@ -108,11 +108,6 @@ public class LlmClientStreamTest {
 			public int getReadTimeoutMs() {
 				return 1000;
 			}
-
-			@Override
-			public int getMaxRetries() {
-				return 0;
-			}
 		};
 		LlmClient client = new LlmClient(builder, settings);
 

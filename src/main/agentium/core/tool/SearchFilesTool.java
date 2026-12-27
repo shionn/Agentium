@@ -21,7 +21,7 @@ public class SearchFilesTool implements ITool {
 	public String doTooling(Map<String, Object> parameters) throws Exception {
 		StringMatcher query = new StringMatcher(new ParameterReader(parameters).readRequiredValuedStringParam("query"),
 				true, false);
-		int limit = new ParameterReader(parameters).readIntParam("limit", 100);
+		int limit = Math.clamp(new ParameterReader(parameters).readIntParam("limit", 100), 1, 500);
 		IResource folder = new ParameterReader(parameters).readRessourcePath("path");
 
 		List<String> results = new ArrayList<>();
@@ -39,7 +39,7 @@ public class SearchFilesTool implements ITool {
 						results.add(pathName);
 					}
 				}
-				return true;
+				return results.size() < limit;
 			}
 		});
 		return results.toString();

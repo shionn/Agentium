@@ -9,7 +9,7 @@ import agentium.core.model.request.Tool.Function.Parameters.Parameter;
 
 public enum Tool implements ITool {
 	// AskUser //4
-	// BuildProject(),
+	BuildProject(new BuildProjectTool()),
 	// CopyFile
 	DeleteFile(new DeleteFileTool()),
 	EditFile(new EditFileTool()),

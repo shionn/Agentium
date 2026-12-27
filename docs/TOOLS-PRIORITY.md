@@ -43,15 +43,16 @@
 | Outil | Itération | Statut | Notes                     |
 |-------|-----------|--------|---------------------------|
 | ReadFile | 1      | ✅ Fait   | Déjà implémenté           |
-| SearchFiles | 1    | ❌ Missing | Recherche par wildcard    |
-| GrepFiles | 1     | ❌ Missing | Regex/text search         |
-| ListProject | 1    | ❌ Missing | Lister fichiers/package   |
+| SearchFiles | 1    | ✅ Fait   | Wildcard, `limit` clampé 1..500 |
+| GrepFiles | 1     | ✅ Fait   | Sous-dossiers via `ParameterReader#readRessourcePath` |
+| ListProject | 1    | ✅ Fait   | Lister les projets (aucun paramètre) |
 | FindJavaType | 1   | ❌ Missing | Trouver type Java         |
-| FindReferences | 1  | ❌ Missing | Analyse dépendances       |
+| FindReferences | 1  | ✅ Fait   | Analyse dépendances       |
 | AskUser | 2      | ❌ Missing | Question l'utilisateur    |
-| ReadProjectProblems | 2 | ❌ Missing | Validation qualité        |
-| WriteFile | 3     | ❌ Missing | Écrire fichiers sources   |
-| EditFile | 3      | ❌ Missing | Modifier fichiers         |
+| ReadProjectProblems | 2 | ✅ Fait | Markers triés par sévérité, `limit` 1..500 |
+| WriteFile | 3     | ✅ Fait   | Écrire fichiers sources   |
+| EditFile | 3      | ✅ Fait   | Modifier fichiers         |
+| DeleteFile / MoveFile | 3 | ✅ Fait | Absents du tableau d'origine |
 | RefreshProject | 3 | ❌ Missing | Sync Eclipse←Disque       |
 | RunTests | 3      | ❌ Missing | eclipseRunJavaTests       |
 | BuildProject | 3   | ❌ Missing | eclipseBuildProject       |

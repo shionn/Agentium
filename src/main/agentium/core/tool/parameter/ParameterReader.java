@@ -27,7 +27,7 @@ public class ParameterReader {
 	}
 
 	public IJavaProject retrieveProject() {
-		String projectName = readRequiredStringParam("project");
+		String projectName = readRequiredValuedStringParam("project");
 		return new JdtFinder().findProject(projectName);
 	}
 

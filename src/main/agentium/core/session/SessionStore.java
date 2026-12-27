@@ -71,7 +71,7 @@ public class SessionStore {
 
 	public void saveCurrentSession() throws IOException {
 		if (session != null) {
-			String fileName = new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss").format(session.getCreateDate()) + ".json";
+			String fileName = new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss-SSS").format(session.getCreateDate()) + ".json";
 			String json = new GsonBuilder().setPrettyPrinting().create().toJson(session);
 			Path file = Platform
 					.getStateLocation(FrameworkUtil.getBundle(getClass()))

@@ -58,10 +58,6 @@ public class Settings {
 		return intOrDefault(PreferenceConstants.P_READ_TIMEOUT_MS, 3 * 60 * 1000);
 	}
 
-	public int getMaxRetries() {
-		return intOrDefault(PreferenceConstants.P_MAX_RETRIES, 2);
-	}
-
 	private String stringOrNull(String key) {
 		String value = store.getString(key);
 		return value == null || value.isEmpty() ? null : value;

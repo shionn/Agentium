@@ -18,7 +18,6 @@ public class PreferenceConstants {
 	public static final String P_MODE = "agentium.mode";
 	public static final String P_CONNECT_TIMEOUT_MS = "agentium.connectTimeoutMs";
 	public static final String P_READ_TIMEOUT_MS = "agentium.readTimeoutMs";
-	public static final String P_MAX_RETRIES = "agentium.maxRetries";
 
 
 }

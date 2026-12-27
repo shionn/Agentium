@@ -32,11 +32,9 @@ public class AgentiumPreferencePage
 	public void createFieldEditors() {
 		addField(new StringFieldEditor(PreferenceConstants.P_ENDPOINT, "Endpoint OpenAI-compatible:", getFieldEditorParent()));
 		addField(new StringFieldEditor(PreferenceConstants.P_API_KEY, "Clé API (Bearer):", 16, getFieldEditorParent()));
-//		addField(new StringFieldEditor(PreferenceConstants.P_MODEL, "Modèle:", getFieldEditorParent()));
 
 		addField(new IntegerFieldEditor(PreferenceConstants.P_CONNECT_TIMEOUT_MS, "Timeout de connexion (ms):", getFieldEditorParent()));
 		addField(new IntegerFieldEditor(PreferenceConstants.P_READ_TIMEOUT_MS, "Timeout de lecture (ms):", getFieldEditorParent()));
-		addField(new IntegerFieldEditor(PreferenceConstants.P_MAX_RETRIES, "Nombre maximal de tentatives:", getFieldEditorParent()));
 	}
 
 	@Override

@@ -2,8 +2,9 @@
 
 > Document de reprise : résumé des analyses, décisions et points ouverts.
 > Dernière mise à jour : `WritePlan` implémenté ; chat possible avec projet seul (fichier optionnel) ;
-> TODO `RequestBuilder` supprimé du code. Reste : backlog robustesse/retries/logger + suppression des
-> anciens `{mode}.system.prompt.md`.
+> TODO `RequestBuilder` supprimé du code. Reste : backlog robustesse + suppression des anciens
+> `{mode}.system.prompt.md`. HTTP : `getMaxRetries()` supprimé, sysout de debug retiré,
+> `Math.max(1, timeout)` documenté tel quel ; `ILog` introduit dans `PromptReader`.
 
 ## 1. Architecture du système de prompts
 
@@ -35,12 +36,13 @@ inévitable — coût en tokens équivalent à l'approche "stocker dans l'histor
 des user prompts. Avantages : zéro ambiguïté/contradiction dans le system, préfixe 100 % stable
 entre les modes (meilleure réutilisation du cache KV), source unique pour le commun.
 ✅ `PromptReader#readSystemPrompt()` lit bien `META-INF/system.prompt.md` sans préfixe de mode.
-Les anciens fichiers `{ask,agent,plan}.system.prompt.md` existent toujours mais ne sont plus lus ;
-supprimables à tout moment.
+✅ Les anciens fichiers `{ask,agent,plan}.system.prompt.md` ont été **supprimés** — plus que 4
+fichiers dans `META-INF/` : `system.prompt.md` (unifié) + `{ask,agent,plan}.user.prompt.md`.
+Fin de la migration des prompts.
 
-**Historique** : seuls `ask.*` et `agent.*` existaient initialement. Les 6 fichiers de prompts
-existent désormais ; la garde `is == null` dans `PromptReader#readRaw` reste néanmoins conseillée
-par précaution.
+**Historique** : seuls `ask.*` et `agent.*` existaient initialement ; les 6 fichiers ont ensuite
+été créés puis les 3 `*.system.prompt.md` supprimés (cf. ci-dessus). La garde `is == null` dans
+`PromptReader#readRaw` reste néanmoins conseillée par précaution (backlog).
 
 ## 3. Fichiers de prompts — décisions
 
@@ -117,8 +119,10 @@ Seuls les modes spécialisés (Ask, Plan) ajoutent un `<modeInstructions>` suppl
    - pas de garde `is == null` dans `readRaw` (NPE si un fichier de prompt manque) ;
    - NPE si `Context#getProjectName()` est null (`{PROJECT}` et chemin `/null/.agentium/...`) ;
    - `{AGENT_MD_CONTENT}` doit être seul sur sa ligne (test `equals` strict, pas de `.trim()`) ;
-   - le fallback "No AGENTS.md found" masque IOException/CoreException.
-   → Backlog si un plantage survient.
+   - ✅ le fallback "No AGENTS.md found" **ne masque plus les vraies erreurs** :
+     `readFile` loggue l'`IOException`/`CoreException` via `ILog` (`Platform.getLog(...)`)
+     avant de retourner le fallback → la cause réelle est visible dans la vue *Error Log*.
+   → Backlog si un plantage survient (3 premiers points).
 4. ✅ **TODO `RequestBuilder#buildUserMessage` — supprimé du code, décision actée** : le contexte
    `context:[PROJECT:x,FILE:y]` reste injecté une fois (mécanisme `previousProject`/`previousFile`,
    réinitialisé par `clear()`), jamais dans l'historique persistant. `FILE:` n'est émis que si un
@@ -147,17 +151,22 @@ entre les appels est une exigence forte, approche stateless assumée).
 Bonne pratique utilisateur : démarrer une nouvelle conversation après un changement de mode.
 
 ## 6. Timeouts et résilience HTTP (`LlmClient` / `HttpUrlConnectionBuilder`)
-- Timeouts : `connectTimeout` 15 s et `readTimeout` 180 s par défaut (`Settings`). En streaming SSE,
-  le read timeout se réarme à chaque chunk : il ne se déclenche que si le serveur reste silencieux
-  > 180 s (p. ex. prefill très long d'un gros modèle avant le premier token) → `SocketTimeoutException`.
-- ⚠️ `Settings#getMaxRetries()` existe mais **n'est jamais utilisé** par `LlmClient` : aucun retry
-  n'est implémenté. À câbler ou à supprimer.
-- ⚠️ `HttpUrlConnectionBuilder#open` fait `Math.max(1, timeout)` : une valeur 0/pas saisie par
-  l'utilisateur devient 1 ms (et non "infini") — comportement surprenant à documenter.
-- ℹ️ `LlmClient#stream` contient un `System.out.println(reqStr)` de debug : à retirer ou à remplacer par un logger.
-- ℹ️ **Clos en l'état** : `getMaxRetries()` reste non câblé (backlog), `Math.max(1, timeout)`
-  documenté comme tel, le `System.out.println(reqStr)` de debug est conservé temporairement
-  (utile pour les comparaisons de tokens), à remplacer par un logger avant stabilisation.
+- Timeouts : `connectTimeout` 15 s et `readTimeout` 180 s par défaut (`Settings`, valeurs par défaut
+  déclarées dans `PreferenceInitializer` : `P_CONNECT_TIMEOUT_MS` = 15000, `P_READ_TIMEOUT_MS` = 180000).
+  En streaming SSE, le read timeout se réarme à chaque chunk : il ne se déclenche que si le serveur
+  reste silencieux > 180 s (p. ex. prefill très long d'un gros modèle avant le premier token)
+  → `SocketTimeoutException`.
+- ✅ **`Settings#getMaxRetries()` supprimé** : jamais utilisé, aucun retry n'était implémenté.
+  Si des retries sont un jour voulus, réintroduire le setting avec la stratégie complète
+  (quoi retryer, backoff, idempotence des tool calls).
+- ✅ **`Math.max(1, timeout)` dans `HttpUrlConnectionBuilder#open` : comportement documenté**
+  tel quel — une valeur 0 ou non saisie devient 1 ms, et non "pas de timeout". Volontaire :
+  pas de timeout infini côté client.
+- ✅ **`System.out.println(reqStr)` de debug retiré** de `LlmClient#stream` ; décision actée de
+  ne pas y mettre de logger (les comparaisons de tokens vs logs llama.cpp ne servent plus).
+- ℹ️ **Logging Eclipse** : le standard du bundle est `org.eclipse.core.runtime.ILog` via
+  `Platform.getLog(...)` ; premier usage en place dans `PromptReader#readFile`.
+  (`Platform.getLog(Class)` est toléré mais `Platform.getLog(Bundle)` est la forme recommandée.)
 
 ## 7. Conventions de langue (proposition AGENTS.md)
 
@@ -180,6 +189,8 @@ Bonne pratique utilisateur : démarrer une nouvelle conversation après un chang
   `.raw` ont été renommés en `.md` (sauf `all-mode.raw`)
 - Client HTTP : `src/main/agentium/core/client/LlmClient.java`,
   `src/main/agentium/core/client/HttpUrlConnectionBuilder.java`
+- Préférences : `src/main/agentium/preferences/PreferenceInitializer.java` (valeurs par défaut :
+  endpoint, modèle, timeouts)
 - Tests : `src/test/agentium/core/chat/RequestTest.java`
 
 

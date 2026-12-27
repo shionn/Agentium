@@ -18,7 +18,6 @@ public class PreferenceInitializer extends AbstractPreferenceInitializer {
 		store.setDefault(PreferenceConstants.P_MODEL, "Ornith-1.5-9B-Q8_0");
 		store.setDefault(PreferenceConstants.P_CONNECT_TIMEOUT_MS, 15000);
 		store.setDefault(PreferenceConstants.P_READ_TIMEOUT_MS, 180000);
-		store.setDefault(PreferenceConstants.P_MAX_RETRIES, 2);
 	}
 
 }

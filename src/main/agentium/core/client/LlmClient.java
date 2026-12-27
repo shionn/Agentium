@@ -74,7 +74,6 @@ public class LlmClient {
 
 		try {
 			String reqStr = gson.toJson(request);
-			System.out.println(reqStr);
 			byte[] bytes = reqStr.getBytes(StandardCharsets.UTF_8);
 
 			conn.setRequestMethod("POST");

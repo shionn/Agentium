@@ -25,6 +25,7 @@ public class HttpUrlConnectionBuilder {
 		URL u = new URL(url);
 		HttpURLConnection conn = (HttpURLConnection) u.openConnection();
 		conn.setConnectTimeout(connectTimeoutMs);
+		// un valeur de 0 provoque une exception
 		conn.setReadTimeout(Math.max(1, settings.getReadTimeoutMs()));
 		return conn;
 	}

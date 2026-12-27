@@ -10,6 +10,7 @@ import org.eclipse.core.resources.IncrementalProjectBuilder;
 import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.jdt.core.IJavaProject;
 
+import agentium.core.mode.Mode;
 import agentium.core.model.request.Tool.Function.Parameters.Parameter;
 import agentium.core.tool.marker.MarkerFormatter;
 import agentium.core.tool.marker.MarkerReader;
@@ -50,4 +51,8 @@ public class BuildProjectTool implements ITool {
 		return Arrays.asList("project");
 	}
 
+	@Override
+	public List<Mode> getModes() {
+		return Arrays.asList(Mode.Agent);
+	}
 }

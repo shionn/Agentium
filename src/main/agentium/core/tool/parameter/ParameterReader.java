@@ -101,8 +101,8 @@ public class ParameterReader {
 		List<Map<String, Object>> edits = (List<Map<String, Object>>) parameters.get("edits");
 		List<SearchReplace> results = new ArrayList<>();
 		for (Map<String, Object> edit : edits) {
-			String search = new ParameterReader(edit).readRequiredValuedStringParam("search_text");
-			String replace = new ParameterReader(edit).readRequiredStringParam("replace_text");
+			String search = new ParameterReader(edit).readRequiredValuedStringParam("searchText");
+			String replace = new ParameterReader(edit).readRequiredStringParam("replaceText");
 			results.add(new SearchReplace(search, replace));
 		}
 

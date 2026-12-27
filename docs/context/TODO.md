@@ -138,6 +138,56 @@ instructions de modification, mais **l'utilisateur écrit le code lui-même**.
   (cohérent avec le backlog HTTP existant). À reconsidérer **après** « Compléter les outils » :
   la valeur du MCP dépend de la couverture des tools natifs.
 
+## 📐 Convention — uniformiser les noms de paramètres des tools
+
+Incohérence introduite par le renommage `search`/`replace` → `search_text`/`replace_text`
+(`EditFileTool`) : les paramètres passent en **snake_case** alors que tout le reste des tools
+est en **camelCase**. À uniformiser — décision à trancher avant de coder.
+
+**État actuel des clés (inventaire vérifié dans le code)** :
+
+| Tool | Clés |
+|---|---|
+| `EditFileTool` | `filePath`, `edits` → items : **`search_text`**, **`replace_text`** |
+| `WriteFileTool` | `filePath`, `content` |
+| `DeleteFileTool` | `filePath` |
+| `MoveFileTool` | `sourcePath`, `targetPath` |
+| `ReadFileTool` | `filePath`, `startLine`, `endLine` |
+| `GrepFileTool` | `query`, `path`, `extension` |
+| `SearchFilesTool` | `query`, `path`, `limit` |
+| `WritePlanTool` | `name`, `content` |
+| `FindReferencesTool` | `target`, `project` |
+| `ListProjectTool` | (aucun) |
+
+→ Un seul tool (`EditFileTool`) est en snake_case, sur 2 clés imbriquées ; les 9 autres sont
+en camelCase (monosyllabes ou composés : `filePath`, `sourcePath`, `startLine`…).
+
+**Options** :
+- **(a) Revenir en camelCase partout** : `searchText` / `replaceText`. Cohérent avec les 9
+  autres tools et avec les conventions Java. Coût : le LLM a peut-être « appris » `search_text`
+  dans les conversations en cours — mais une erreur de clé remonte proprement
+  (`searchText is required`) et le modèle corrige au tour suivant, donc faible risque.
+- **(b) Passer tout le monde en snake_case** : cohérent avec la norme JSON Schema / MCP où le
+  snake_case est majoritaire. Coût : 9 tools à retoucher + tous les `readXxxParam("...")` +
+  les descriptions ; divergence avec le camelCase du reste du code Java.
+- **(c) Ne rien faire** et accepter la cohabitation (1 tool sur 10 diffère). Pas recommandé :
+  c'est exactement le genre d'incohérence qui génère des erreurs d'appel côté LLM.
+
+**Recommandation : option (a)** — `searchText` / `replaceText`. Raison : 9 tools sur 10 sont
+ déjà en camelCase, le coût de changement est minimal (2 clés + 2 lectures dans
+ `ParameterReader#readEdits` + la `DESCRIPTION` et les 3 constantes de description), et la
+ cohérence avec le reste du code Java prime sur la norme MCP (qui ne concernera Agentium que
+ si le support MCP est implémenté — voir le backlog « intégrations externes »).
+
+**Points d'attention si option (a)** :
+- Mettre à jour **ensemble** : `EditFileTool#getParameters` (clés `required` + `properties`),
+  `ParameterReader#readEdits` (2 clés), `DESCRIPTION` / `SEARCH_DESCRIPTION` /
+  `REPLACE_DESCRIPTION` / `OVERLAPPING_EXCEPTION` (vocabulaire dans les textes visibles du LLM).
+- Les `SearchReplace` et variables locales peuvent garder `search`/`replace` (internes).
+- Clean + relance d'Eclipse après le changement (piège du build obsolète déjà rencontré).
+- Pas de migration de données : le replay d'historique affiche les tool calls sans les
+  ré-exécuter, donc les sessions JSON existantes ne sont pas impactées.
+
 ## 🔜 Backlog — outils à implémenter
 
 - [ ] **`ReadProjectProblems`** : conseiller prioritaire — lire les markers/problèmes

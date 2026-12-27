@@ -19,20 +19,20 @@ public class EditFileTool implements ITool {
 
 
 	private static final String DESCRIPTION = """
-Edit an existing file in the workspace using exact search_text/replace_text blocks.
-Each edit contains a search_text block that must match the exact content of the file,
-and a replace_text block with the new content.
+Edit an existing file in the workspace using exact searchText/replaceText blocks.
+Each edit contains a searchText block that must match the exact content of the file,
+and a replaceText block with the new content.
 The comparison normalizes line endings and leading/trailing whitespace per line,
 but the indentation and the relative order of the non-whitespace content must match exactly.
 Rules:
-(1) Read the file before editing it and copy the search_text block verbatim from the file content,
+(1) Read the file before editing it and copy the searchText block verbatim from the file content,
 including surrounding lines if needed to make it unique.
-(2) The search_text block must match exactly once in the file.
+(2) The searchText block must match exactly once in the file.
 If it is not found, or if it matches multiple times, the edit is rejected and an error is
 returned: in that case, re-read the file and retry with more surrounding context.
 (3) Group all edits for the same file in a single call.
-(4) Never overlap edits. A search_text block must not be empty; to delete content,
-put the content to delete in search_text and leave replace_text empty.
+(4) Never overlap edits. A searchText block must not be empty; to delete content,
+put the content to delete in searchText and leave replaceText empty.
 Use this tool for modifying existing files. Use WriteFile to create new files.""";
 
 	private static final String FILE_PATH_DESCRIPTION = "workspace-relative path (ex: /Project/subfolder/filename.ext). The file must already exist; use the file creation tool `WriteFile` to create new files.";
@@ -48,14 +48,14 @@ Must not be empty.""";
 
 
 	private static final String REPLACE_DESCRIPTION = """
-The content that replaces the search_text block, with the same indentation style as the surrounding code.
+The content that replaces the searchText block, with the same indentation style as the surrounding code.
 May be empty to delete the matched content. When only part of the file changes, you may repeat
-unchanged lines between two search_text/replace_text pairs to keep them in context, but never repeat the
-same lines inside both search_text and replace_text of a single edit.""";
+unchanged lines between two searchText/replaceText pairs to keep them in context, but never repeat the
+same lines inside both searchText and replaceText of a single edit.""";
 
 	private static final String OVERLAPPING_EXCEPTION = """
 Overlapping edits detected.
-Edit #%d (search_text starts with: "%s") overlaps with edit #%d (search_text starts with: "%s").
+Edit #%d (searchText starts with: "%s") overlaps with edit #%d (searchText starts with: "%s").
 Merge these two edits into a single one covering the whole region, then retry.""";
 
 	
@@ -88,14 +88,14 @@ Merge these two edits into a single one covering the whole region, then retry.""
 			if (matchesAt(filelines, start, searchlines)) {
 				if (matchStart != -1) {
 					throw new ToolExecutionException(
-							"search_text matches multiple times. Add more surrounding context lines to make it unique.");
+							"searchText matches multiple times. Add more surrounding context lines to make it unique.");
 				}
 				matchStart = start;
 			}
 		}
 		if (matchStart == -1) {
 			throw new ToolExecutionException(
-					"search_text not found. Re-read the file and retry with content copied verbatim from it.");
+					"searchText not found. Re-read the file and retry with content copied verbatim from it.");
 		}
 		searchReplace.setStartSearchMatch(matchStart);
 	}
@@ -164,9 +164,9 @@ Merge these two edits into a single one covering the whole region, then retry.""
 				.items(Parameter
 						.builder()
 						.object()
-						.required("search_text", "replace_text")
-						.properties("search_text", Parameter.builder().string().description(SEARCH_DESCRIPTION).build())
-						.properties("replace_text",
+						.required("searchText", "replaceText")
+						.properties("searchText", Parameter.builder().string().description(SEARCH_DESCRIPTION).build())
+						.properties("replaceText",
 								Parameter.builder().string().description(REPLACE_DESCRIPTION).build())
 						.build())
 				.build());

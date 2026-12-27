@@ -9,8 +9,9 @@
 > - [🟡 Backlog conditionnels](#-backlog-conditionnels) — ne se déclenchent que sur symptôme
 > - [✅ Résolu](#-résolu) — journal (décisions et leçons conservées)
 >
-> Dernière mise à jour : `TRUNCATE_EXISTING` déjà présent dans `SessionStore` (TODO en retard),
-> collision de nom de session corrigée (`-SSS`).
+> Dernière mise à jour : `BuildProject` implémenté et validé en conditions réelles ;
+> `MarkerFormatter` extrait de `ReadProjectProblemsTool` ; `SessionStore` : `TRUNCATE_EXISTING`
+> déjà présent (TODO en retard), collision de nom corrigée (`-SSS`).
 
 ---
 
@@ -18,8 +19,6 @@
 
 ### 🔜 Outils à implémenter
 
-- [ ] **`BuildProject`** — priorité suggérée : garantit la fraîcheur des markers lus par
-  `ReadProjectProblems` quand l'auto-build Eclipse est désactivé (auto-vérification complète).
 - [ ] **`RunTests`** — puis `ReadConsoleLog` (diagnostic).
 - [ ] **Compléter les outils** : plusieurs entrées sont déjà commentées dans l'enum `Tool`
   (`AskUser`, `CopyFile`, `FindJavaType`, `FindResource`, `ReplaceLines`, `SearchWeb`,
@@ -136,6 +135,18 @@ instructions de modification, mais **l'utilisateur écrit le code lui-même**.
 
 ### Outils
 
+- [x] **`BuildProject`** — FAIT et validé en conditions réelles : paramètre `project` (nom du projet,
+  via `ParameterReader#retrieveProject`), build incrémental (`IncrementalProjectBuilder.INCREMENTAL_BUILD`
+  + `NullProgressMonitor` — l'appel d'outil tourne déjà hors thread UI, pas de `Job` nécessaire).
+  Réponse = tête de verdict (« Build of project X finished with N error(s) ») + markers formatés
+  via le formateur partagé (limite 100). Restreint à `Mode.Agent`. Test réel : erreur de compilation
+  volontaire détectée avec position exacte, build propre → « 0 error(s) ». Leçon : le build Eclipse
+  n'indique **pas** l'échec de compilation par exception — les erreurs vivent dans les markers
+  (`MarkerReader#findProblems`), d'où la lecture des markers après build.
+- [x] **`MarkerFormatter`** — extrait de `ReadProjectProblemsTool` : formatage partagé des markers
+  (sévérité, chemin:ligne, message, troncature « N more problems not shown »), réutilisé par
+  `BuildProjectTool`. SRP respectée : `MarkerReader` reste un reader pur, le formatage a sa
+  propre responsabilité.
 - [x] **`ReadProjectProblems`** — FAIT : lit les markers Eclipse (`IMarker.PROBLEM`,
   profondeur infinie) via `MarkerReader#findProblems`, triés par sévérité **décroissante**
   (ERROR d'abord — indispensable pour que la troncature masque des INFO et non des ERROR),

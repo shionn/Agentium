@@ -55,7 +55,7 @@
 | DeleteFile / MoveFile | 3 | ✅ Fait | Absents du tableau d'origine |
 | RefreshProject | 3 | ❌ Missing | Sync Eclipse←Disque       |
 | RunTests | 3      | ❌ Missing | eclipseRunJavaTests       |
-| BuildProject | 3   | ❌ Missing | eclipseBuildProject       |
+| BuildProject | 3   | ✅ Fait   | Build incrémental + markers via `MarkerFormatter` |
 
 ---
 

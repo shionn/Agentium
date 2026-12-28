@@ -48,7 +48,7 @@
 | ListProject | 1    | ✅ Fait   | Lister les projets (aucun paramètre) |
 | FindJavaType | 1   | ❌ Missing | Trouver type Java         |
 | FindReferences | 1  | ✅ Fait   | Analyse dépendances       |
-| AskUser | 2      | ❌ Missing | Question l'utilisateur    |
+| AskUser | 2      | ✅ Fait   | `InputDialog` modal via `syncExec` |
 | ReadProjectProblems | 2 | ✅ Fait | Markers triés par sévérité, `limit` 1..500 |
 | WriteFile | 3     | ✅ Fait   | Écrire fichiers sources   |
 | EditFile | 3      | ✅ Fait   | Modifier fichiers         |

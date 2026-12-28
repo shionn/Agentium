@@ -9,8 +9,10 @@
 > - [🟡 Backlog conditionnels](#-backlog-conditionnels) — ne se déclenchent que sur symptôme
 > - [✅ Résolu](#-résolu) — journal (décisions et leçons conservées)
 >
-> Dernière mise à jour : `BuildProject` implémenté et validé en conditions réelles ;
-> `MarkerFormatter` extrait de `ReadProjectProblemsTool` ; `SessionStore` : `TRUNCATE_EXISTING`
+> Dernière mise à jour : durcissement `GrepFileTool` terminé et validé par plan de test
+> T1–T11 (2 sessions, voir `docs/context/GrepFile.md`) ; `AskUser` implémenté (version modale,
+> tous modes) ; `BuildProject` implémenté et validé en conditions réelles ; `MarkerFormatter`
+> extrait de `ReadProjectProblemsTool` ; `SessionStore` : `TRUNCATE_EXISTING`
 > déjà présent (TODO en retard), collision de nom corrigée (`-SSS`).
 
 ---
@@ -21,14 +23,15 @@
 
 - [ ] **`RunTests`** — puis `ReadConsoleLog` (diagnostic).
 - [ ] **Compléter les outils** : plusieurs entrées sont déjà commentées dans l'enum `Tool`
-  (`AskUser`, `CopyFile`, `FindJavaType`, `FindResource`, `ReplaceLines`, `SearchWeb`,
-  `TypeHierarchy`, `RefreshProject`). À trancher au cas par cas : valeur réelle vs redondance
+  (`CopyFile`, `FindJavaType`, `FindResource`, `ReplaceLines`, `SearchWeb`, `TypeHierarchy`,
+  `RefreshProject`). À trancher au cas par cas : valeur réelle vs redondance
   avec l'API JDT / markers Eclipse déjà accessibles.
-- [ ] **Durcissement `GrepFileTool`** : tronquer les lignes trop longues (JS minifié = lignes
-  géantes), cap de résultats par fichier, skipper les binaires, éviter le `results.toString()`
-  mono-chaîne géant.
-- [ ] **`GrepFiles` sur `/` trop lent** : la traversée complète du workspace lit chaque fichier
-  ligne à ligne (même thème que le durcissement ci-dessus).
+- [ ] **`AskUser` : rendre le dialog non-bloquant** (backlog différé) : la version actuelle est
+  modale (`InputDialog` + `syncExec`, `blockOnOpen=true`) — empêche l'utilisateur de parcourir le
+  code pendant la saisie. Tentatives non-bloquantes abandonnées pour l'instant (voir ✅ Résolu).
+- [x] **Durcissement `GrepFileTool`** — FAIT et validé par plan de test T1–T10 (voir ✅ Résolu).
+- [x] **`GrepFiles` sur `/` trop lent** — FAIT : arrêt anticipé de la traversée à 100
+  résultats (voir ✅ Résolu).
 
 ### ✨ Fonctionnalités
 
@@ -135,6 +138,42 @@ instructions de modification, mais **l'utilisateur écrit le code lui-même**.
 
 ### Outils
 
+- [x] **Durcissement `GrepFileTool`** — FAIT et validé par plan de test (T1–T10 dans
+  `docs/context/GrepFile.md`) : troncature des lignes (`MAX_LINE_LENGTH = 500`, suffixe
+  « N more chars »), cap par fichier (`MAX_FILE_MATCH = 20`, entrée « N more matches in
+  this file not shown »), cap global (`MAX_RESULT = 100`, `visit()` renvoie `false` →
+  arrêt anticipé de la traversée), skip des binaires/non-texte
+  (`IContentTypeManager.findContentTypeFor` + `isKindOf(CT_TEXT)`), filtre extension
+  avant sniffing, `getContents(false)` pour le sniffage / `getContents(true)` pour la
+  lecture, tolérance aux erreurs de lecture (log + skip), réponse `String.join("\n", …)`
+  et « No match found » au lieu de `[]`. Régression trouvée et corrigée pendant les
+  tests : NPE quand `findContentTypeFor` retourne `null` (fichiers sans type reconnu) —
+  garde `fileType != null` ajoutée. Leçons : Eclipse `ContentType` bat le sniffage
+  manuel d'octets ; `getContents(false)` pour le type, `getContents(true)` pour la
+  lecture réelle ; l'ordre des filtres compte pour la perf ; **toujours tester la
+  traverse « sans filtre d'extension »** (c'est là que le NPE apparaissait).
+  **Session de suivi (T11)** : observation cosmétique corrigée — l'entrée « N more matches
+  in this file not shown » était absente quand le cap global était atteint en milieu de
+  fichier. Fix : compteur `otherMatch` alimenté par tout match non affiché (cap fichier
+  **ou** cap global), entrée de résumé toujours émise après la boucle. **Décision actée :
+  pas de `break`** dans la boucle de lecture — on finit le fichier courant pour un
+  comptage exact (coût borné, `visit()` s'arrête dès le fichier suivant). Leçon de test :
+  un seul fichier à 150 matchs n'exerce pas ce cas (cap fichier = 20 déclenche toujours
+  avant) ; il faut disperser le token sur plusieurs fichiers pour épuiser le budget global
+  en milieu de fichier. Divergence assumée : la réponse peut contenir 101 entrées
+  (100 résultats + 1 résumé) alors que `getDescription()` promet « first 100 results » —
+  non bloquant, le résumé est informatif. Score final : 10 ✅ / 0 ❌ / T9 sauté (optionnel).
+- [x] **`GrepFiles` sur `/` trop lent** — FAIT : `visit()` renvoie `false` dès
+  `MAX_RESULT` atteint → la traversée s'arrête tôt au lieu de lire tout le workspace
+  (validé sur `query=import, path=/` : retour prompt, ~100 résultats).
+- [x] **`AskUser`** — FAIT (version **modale**, backlog différé pour le non-bloquant) : paramètre
+  `question` (required). `InputDialog` JFace ouvert via `Display#syncExec` + `AtomicReference`
+  (réponse remontée du thread UI), `blockOnOpen=true` (défaut) → la fenêtre bloque tant que
+  l'utilisateur ne répond pas ; `syncExec` rend la main au worker après fermeture. Annulation →
+  « (user closed the dialog without answering) ». Injecté dans **tous les modes**
+  (`getModes()` non redéfini) — à revoir si genant. Leçon : tentatives non-bloquantes
+  (`setBlockOnOpen(false)` + `CountDownLatch` + `ShellListener`/`DisposeListener`) abandonnées —
+  le listener de fermeture empêchait l'affichage de la fenêtre.
 - [x] **`BuildProject`** — FAIT et validé en conditions réelles : paramètre `project` (nom du projet,
   via `ParameterReader#retrieveProject`), build incrémental (`IncrementalProjectBuilder.INCREMENTAL_BUILD`
   + `NullProgressMonitor` — l'appel d'outil tourne déjà hors thread UI, pas de `Job` nécessaire).

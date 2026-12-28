@@ -14,13 +14,20 @@ import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.IResourceVisitor;
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.ILog;
+import org.eclipse.core.runtime.Platform;
+import org.eclipse.core.runtime.content.IContentType;
+import org.eclipse.core.runtime.content.IContentTypeManager;
 import org.eclipse.core.text.StringMatcher;
 
 import agentium.core.model.request.Tool.Function.Parameters.Parameter;
 import agentium.core.tool.parameter.ParameterReader;
 
 public class GrepFileTool implements ITool {
+	private static final ILog logger = Platform.getLog(GrepFileTool.class);
 
+	private static final int MAX_LINE_LENGTH = 500;
+	private static final int MAX_FILE_MATCH = 20;
 	private static final int MAX_RESULT = 100;
 
 	@Override
@@ -37,29 +44,68 @@ public class GrepFileTool implements ITool {
 				if (resource.isDerived()) {
 					return false;
 				}
-				if (resource.getType() == IResource.FILE) {
-					if (extension.equalsIgnoreCase(resource.getFileExtension()) || "".equals(extension)) {
-						IFile file = (IFile) resource;
-						try (InputStream in = file.getContents(true);
-								BufferedReader reader = new BufferedReader(
-										new InputStreamReader(in, file.getCharset()))) {
-							String line;
-							int current = 1;
-							while ((line = reader.readLine()) != null && results.size() < MAX_RESULT) {
-								if (query.match(line)) {
-									results.add(file.getFullPath().toString() + ":" + current + " - " + line);
-								}
-								current++;
-							}
-						} catch (IOException e) {
-							throw new IllegalStateException(e);
-						}
-					}
+				if (resource.getType() == IResource.FILE && haveWantedExtension(extension, resource)
+						&& resource instanceof IFile file && isTextFile(file)) {
+					readFile(query, results, file);
 				}
-				return true;
+				return results.size() < MAX_RESULT;
+			}
+
+			private boolean haveWantedExtension(String extension, IResource resource) {
+				return extension.equalsIgnoreCase(resource.getFileExtension()) || "".equals(extension);
+			}
+
+			private boolean isTextFile(IFile file) {
+				IContentTypeManager manager = Platform.getContentTypeManager();
+				try (InputStream in = file.getContents(false)) {
+					IContentType fileType = manager.findContentTypeFor(in, file.getName());
+					IContentType textType = manager.getContentType(IContentTypeManager.CT_TEXT);
+					return fileType != null && fileType.isKindOf(textType);
+				} catch (IOException | CoreException e) {
+					logger.warn("Can not test file type " + file.getFullPath(), e);
+					return false;
+				}
+			}
+
+			private void readFile(StringMatcher query, List<String> results, IFile file) {
+				try (InputStream in = file.getContents(true);
+						BufferedReader reader = new BufferedReader(new InputStreamReader(in, file.getCharset()))) {
+					String line;
+					int current = 1;
+					int matchOnFile = 0;
+					int otherMatch = 0;
+					while ((line = reader.readLine()) != null) {
+						if (query.match(line)) {
+							if (matchOnFile < MAX_FILE_MATCH && results.size() < MAX_RESULT) {
+								line = truncateTooLongLine(line);
+								results.add(file.getFullPath().toString() + ":" + current + " - " + line);
+							} else {
+								otherMatch++;
+							}
+							matchOnFile++;
+						}
+						current++;
+					}
+					if (otherMatch > 0) {
+						results.add(otherMatch + " more matches in this file not shown.");
+					}
+				} catch (IOException | CoreException e) {
+					logger.warn("Can not read " + file.getFullPath(), e);
+				}
+			}
+
+			private String truncateTooLongLine(String line) {
+				if (line.length() > MAX_LINE_LENGTH) {
+					line = line.substring(0, MAX_LINE_LENGTH) + "… ("
+							+ (line.length() - MAX_LINE_LENGTH) + " more chars)";
+				}
+				return line;
 			}
 		});
-		return results.toString();
+		if (results.isEmpty()) {
+			return "No match found";
+		}
+		return String.join("\n", results);
 	}
 
 	private StringMatcher readQuery(Map<String, Object> parameters) {

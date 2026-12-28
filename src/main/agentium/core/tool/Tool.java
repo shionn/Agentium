@@ -8,7 +8,7 @@ import agentium.core.mode.Mode;
 import agentium.core.model.request.Tool.Function.Parameters.Parameter;
 
 public enum Tool implements ITool {
-	// AskUser //4
+	AskUser(new AskUserTool()),
 	BuildProject(new BuildProjectTool()),
 	// CopyFile
 	DeleteFile(new DeleteFileTool()),

@@ -5,11 +5,12 @@
 >
 > **Sommaire**
 > - [🔜 À faire](#-à-faire) — outils, fonctionnalités, micro-détails
-> - [🎼 Chantiers à spécifier](#-chantiers-à-spécifier) — Maître d'œuvre, MCP
+> - [🎼 Chantiers à spécifier](#-chantiers-à-spécifier) — MCP
 > - [🟡 Backlog conditionnels](#-backlog-conditionnels) — ne se déclenchent que sur symptôme
 > - [✅ Résolu](#-résolu) — journal (décisions et leçons conservées)
 >
-> Dernière mise à jour : durcissement `GrepFileTool` terminé et validé par plan de test
+> Dernière mise à jour : **4ᵉ mode `Conductor` implémenté** (guide pas à pas, l'utilisateur
+> code lui-même) — voir `docs/context/Conductor.md` ; durcissement `GrepFileTool` terminé et validé par plan de test
 > T1–T11 (2 sessions, voir `docs/context/GrepFile.md`) ; `AskUser` implémenté (version modale,
 > tous modes) ; `BuildProject` implémenté et validé en conditions réelles ; `MarkerFormatter`
 > extrait de `ReadProjectProblemsTool` ; `SessionStore` : `TRUNCATE_EXISTING`
@@ -69,26 +70,6 @@
 ---
 
 ## 🎼 Chantiers à spécifier
-
-### 🎼 Nouveau mode — « Maître d'œuvre » (4ᵉ mode, à côté de Ask / Plan / Agent)
-
-Mode orchestrateur : l'assistant analyse, découpe la tâche, rédige les plans et les
-instructions de modification, mais **l'utilisateur écrit le code lui-même**.
-
-**À spécifier / trancher** :
-- **Outils autorisés** : lecture seule + planification — `ReadFile`, `GrepFiles`, `SearchFiles`,
-  `ListProject`, `FindReferences`, `WritePlan`, `ReadProjectProblems`. Surtout **PAS** `EditFile`,
-  `WriteFile`, `DeleteFile`, `MoveFile` : même exigence « aucun outil d'écriture » qu'Ask/Plan
-  (cf. javadoc de `Mode`).
-- **Prompt système dédié** : rôle d'orchestrateur — proposer du code à coller, jamais
-  affirmer « j'ai modifié le fichier ». À voir : fichier `META-INF/*.system.prompt.md`
-  séparé ou section conditionnelle dans le system unifié `META-INF/system.prompt.md`.
-- **Format des réponses** : blocs de code annotés, chemins explicites, étapes numérotées
-  appliquées par l'utilisateur ; éventuel suivi d'avancement (« as-tu appliqué l'étape 2 ? »).
-- **Nom / label** : le code est en anglais, l'UI en français (cf. AGENTS.md) — trancher
-  l'identifiant d'enum vs le `label` affiché (ex. `MASTERPIECE` / « Maître d'œuvre »).
-- **Persistance / replay** : rien de spécifique attendu, mais vérifier que le replay
-  d'historique reste lisible avec ce mode.
 
 ### 🔮 Intégrations externes — Support MCP
 
@@ -224,6 +205,34 @@ instructions de modification, mais **l'utilisateur écrit le code lui-même**.
 - [x] **Supprimer les anciens `META-INF/{ask,agent,plan}.system.prompt.md`** — FAIT :
   obsolètes, non lus depuis l'adaptation de `PromptReader#readSystemPrompt()`
   (system unifié `META-INF/system.prompt.md`).
+
+### Modes
+
+- [x] **Nouveau mode `Conductor` (ex-chantier « Maître d'œuvre »)** — FAIT et testé en
+  conditions réelles (autre instance Eclipse). 4ᵉ mode à côté de Ask / Plan / Agent :
+  **l'utilisateur implémente, l'IA guide** — usage prévu pour les projets perso où coder est
+  le but, donc laisser l'IA écrire ferait perdre l'intérêt du mode. Détail complet (background,
+  décisions, plan de test T1–T9) : voir `docs/context/Conductor.md`.
+  **Changements** : constante `Conductor` dans `Mode` (label `Conductor`, description
+  « Orchestre l'humain comme un agent codeur ») + nouveau `META-INF/conductor.user.prompt.md`.
+  Rien d'autre à câbler — `ChatView` (combo depuis `Mode.values()`), `Settings` et
+  `RequestBuilder#buildTools()` se pilotent déjà depuis l'enum. Tools disponibles : uniquement
+  les tools lecture seule (`AskUser`, `ReadFile`, `GrepFiles`, `SearchFiles`, `ListProject`,
+  `FindReferences`, `ReadProjectProblems`), via le `getModes()` par défaut d'`ITool` ; les
+  tools d'écriture et `BuildProject` restent Agent-only.
+  **Décisions actées** : nom d'enum `Conductor` (`MASTERPIECE` ne rend pas le sens en anglais) ;
+  **pas de `WritePlan`** dans ce mode (`Mode.Plan` seul — changement simple plus tard si besoin) ;
+  **snippets de code uniquement sur demande explicite** (mode ouvert à « une solution simple à
+  une question technique », pas à l'algorithme complet) ; **granularité « cailloux »** — ni grain
+  de sable (étapes atomisées) ni rocher (gros bloc flou), une étape = une unité de sens (une
+  méthode, une classe, une petite fonctionnalité), recalibrage « plus petit / plus gros » assumé ;
+  **rappel des conventions `AGENTS.md`** inclus dans le prompt ; **boucle de suivi** — consigne →
+  l'utilisateur implémente → « c'est fait » → **relecture obligatoire** des fichiers concernés →
+  retour ciblé → étape suivante ; réponses en français, identifiants en anglais (cf. AGENTS.md).
+  **Leçons** : le nom du fichier de prompt est dérivé du nom d'enum (`mode.name().toLowerCase()`
+  dans `PromptReader#readUserPrompt`) — tout écart = NPE immédiat, d'où l'attention portée au
+  nommage ; l'IA ne sait pas quels fichiers ont bougé entre deux tours, le prompt doit donc
+  l'inciter à relire (ou à demander) plutôt que de supposer.
 
 ### Persistance de l'historique / reprise de session
 

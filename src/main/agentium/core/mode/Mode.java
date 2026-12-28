@@ -14,7 +14,8 @@ public enum Mode {
 
 	Ask("Ask", "Conseil & questions — lecture seule"),
 	Plan("Plan", "Élabore un plan (artefact), sans modifier le code"),
-	Agent("Agent", "Code : crée et modifie les fichiers du projet");
+	Agent("Agent", "Code : crée et modifie les fichiers du projet"),
+	Conductor("Conductor", "Orchestre l'humain comme un agent codeur");
 
 	private final String label;
 	private final String description;

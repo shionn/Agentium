@@ -48,6 +48,19 @@
   récentes intactes. Se conçoit maintenant que la persistance existe (compression
   avant/au stockage) ; voir aussi la pref `agentium` éventuelle de seuil de tokens.
 
+### 🏗️ Build & infra
+
+- [ ] **Transformer Agentium en projet Maven Tycho** : migration du build PDE (`.project` /
+  `.classpath` / `MANIFEST.MF` avec `Require-Bundle`) vers un build Tycho (`pom.xml` avec
+  `packaging eclipse-plugin`, `tycho-maven-plugin`, résolution des dépendances via la target
+  platform `.target`). Avantage : build en ligne de commande (`mvn verify`), résolution
+  automatique des bundles (dont Mockito pour les tests), et tests unitaires dans un contexte
+  géré. **Abandonné previously** faute de connaissance Tycho à l'époque — à reprendre avec
+  cette contrainte explicite : le `<clinit>` de `GrepFileTool` appelle `Platform.getLog(...)`
+  (hors OSGi → `ExceptionInInitializerError` dans `ToolTest`) ; Tycho permettrait de lancer
+  les tests avec un runtime OSGi complet (surefire/failsafe + target platform), ce qui règle
+  ce type de problème sans mock. Voir aussi `docs/context/RunTests.md` (leçons).
+
 ### 🧹 Divers — outils & sessions
 
 - [x] **`TRUNCATE_EXISTING` dans `SessionStore#saveCurrentSession`** (+ nom de fichier unique) —

@@ -24,7 +24,7 @@ public enum Tool implements ITool {
 	ReadProjectProblems(new ReadProjectProblemsTool()),
 	// ReplaceLines()
 	// RefreshProject
-	// RunTests()
+	RunTests(new RunTestsTool()),
 	SearchFiles(new SearchFilesTool()),
 	// TypeHierarchy()
 	// SearchWeb(),

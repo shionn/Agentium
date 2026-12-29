@@ -12,6 +12,7 @@ import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.Path;
 import org.eclipse.jdt.core.IJavaElement;
 import org.eclipse.jdt.core.IJavaProject;
+import org.eclipse.jdt.core.IType;
 import org.eclipse.jdt.core.JavaModelException;
 
 import agentium.core.context.Context;
@@ -37,6 +38,14 @@ public class ParameterReader {
 			return new JdtFinder().retreiveMethod(project, targetRef);
 		}
 		return new JdtFinder().retreiveType(project, targetRef);
+	}
+
+	public IType retrieveTestClass(IJavaProject project) throws JavaModelException {
+		String testClass = readStringParam("testClass", null);
+		if (testClass != null) {
+			return new JdtFinder().retreiveType(project, testClass);
+		}
+		return null;
 	}
 
 	public IFile readFilePath() {
@@ -105,9 +114,7 @@ public class ParameterReader {
 			String replace = new ParameterReader(edit).readRequiredStringParam("replaceText");
 			results.add(new SearchReplace(search, replace));
 		}
-
 		return results;
 	}
-
 
 }

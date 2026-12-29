@@ -14,7 +14,6 @@ import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.IResourceVisitor;
 import org.eclipse.core.runtime.CoreException;
-import org.eclipse.core.runtime.ILog;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.core.runtime.content.IContentType;
 import org.eclipse.core.runtime.content.IContentTypeManager;
@@ -24,7 +23,6 @@ import agentium.core.model.request.Tool.Function.Parameters.Parameter;
 import agentium.core.tool.parameter.ParameterReader;
 
 public class GrepFileTool implements ITool {
-	private static final ILog logger = Platform.getLog(GrepFileTool.class);
 
 	private static final int MAX_LINE_LENGTH = 500;
 	private static final int MAX_FILE_MATCH = 20;
@@ -62,7 +60,7 @@ public class GrepFileTool implements ITool {
 					IContentType textType = manager.getContentType(IContentTypeManager.CT_TEXT);
 					return fileType != null && fileType.isKindOf(textType);
 				} catch (IOException | CoreException e) {
-					logger.warn("Can not test file type " + file.getFullPath(), e);
+					Platform.getLog(GrepFileTool.class).warn("Can not test file type " + file.getFullPath(), e);
 					return false;
 				}
 			}
@@ -90,7 +88,7 @@ public class GrepFileTool implements ITool {
 						results.add(otherMatch + " more matches in this file not shown.");
 					}
 				} catch (IOException | CoreException e) {
-					logger.warn("Can not read " + file.getFullPath(), e);
+					Platform.getLog(GrepFileTool.class).warn("Can not read " + file.getFullPath(), e);
 				}
 			}
 

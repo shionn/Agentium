@@ -22,7 +22,7 @@
 
 ### 🔜 Outils à implémenter
 
-- [ ] **`RunTests`** — puis `ReadConsoleLog` (diagnostic).
+- [ ] **`ReadConsoleLog`** (diagnostic) — suite naturelle de `RunTests` (FAIT, voir ✅ Résolu).
 - [ ] **Compléter les outils** : plusieurs entrées sont déjà commentées dans l'enum `Tool`
   (`CopyFile`, `FindJavaType`, `FindResource`, `ReplaceLines`, `SearchWeb`, `TypeHierarchy`,
   `RefreshProject`). À trancher au cas par cas : valeur réelle vs redondance
@@ -118,6 +118,25 @@
 > le raisonnement complet vit dans l'historique git et `History.md`.
 
 ### Outils
+
+- [x] **`RunTests`** — FAIT : exécute les tests JUnit d'un projet (ou d'une seule classe)
+  via l'API de launch Eclipse et retourne un verdict compact. Détail complet (décisions,
+  leçons, plan de test R1–R6) : voir `docs/context/RunTests.md`. **Changements** :
+  `Require-Bundle` (`org.eclipse.debug.core`, `org.eclipse.jdt.junit.core`,
+  `org.eclipse.jdt.launching`) ; `TestRunner` + `TestResults` + `TestResultFormatter`
+  (`core/tool/test/`) ; `RunTestsTool` (`project` required, `testClass` optionnel,
+  modes Agent/Ask/Conductor) ; `ParameterReader#retrieveTestClass` ; déclaration dans
+  l'enum `Tool`. **Décisions actées** : type de launch `org.eclipse.jdt.junit.launchconfig`
+  (pas le type PDE, validé empiriquement via un `.launch` généré) ; working copy neuf par
+  run (pas de réutilisation de configs existantes) ; attente par `CountDownLatch` +
+  `sessionFinished` (`ILaunch` n'a **pas** de `join()`) ; `CONTAINER = "=" + nomDuProjet`
+  (validé par test, contrairement au `=Projet/src/test` du `.launch` Eclipse) ; `TEST_KIND`
+  détecté par regex sur le classpath résolu + repli `findType` (ambigu en projet plugin :
+  les bundles requis embarquent JUnit 3/4/5) ; format de réponse calqué sur
+  `BuildProjectTool`/`MarkerFormatter` (verdict + `[FAIL]` + 5 lignes de trace + troncature).
+  **Leçons** : `TimeUnit.MILLISECONDS.wait()` ≠ sleep ; les fichiers `.launch` Eclipse sont
+  la vérité terrain des attributes ; un `CountDownLatch` de champ n'est plus qu'à 0 après
+  le premier run (recréer par run) ; `findType` résout aussi contre les bundles requis.
 
 - [x] **Durcissement `GrepFileTool`** — FAIT et validé par plan de test (T1–T10 dans
   `docs/context/GrepFile.md`) : troncature des lignes (`MAX_LINE_LENGTH = 500`, suffixe

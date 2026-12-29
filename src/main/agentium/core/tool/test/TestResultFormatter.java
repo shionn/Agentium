@@ -6,7 +6,7 @@ import org.eclipse.jdt.core.IJavaProject;
 
 public class TestResultFormatter {
 
-	private static final int MAX = 100;
+	private static final int MAX = 50;
 
 	public String format(IJavaProject project, TestResults testResults) {
 		StringBuilder response = new StringBuilder();
@@ -33,7 +33,7 @@ public class TestResultFormatter {
 						.append('\n');
 				if (testCase.getFailureTrace() != null) {
 					String trace = testCase.getFailureTrace().getTrace();
-					Arrays.stream(trace.split("\n")).limit(5).forEach(line -> response.append(line).append('\n'));
+					Arrays.stream(trace.split("\n")).limit(10).forEach(line -> response.append(line).append('\n'));
 				}
 			});
 			if (testResults.failures().size() > MAX) {

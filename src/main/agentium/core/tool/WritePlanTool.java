@@ -20,8 +20,8 @@ public class WritePlanTool implements ITool {
 
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
-		IFile file = new ParameterReader(parameters).readPlanPath();
-		String content = new ParameterReader(parameters).readRequiredValuedStringParam("content");
+		IFile file = new ParameterReader(Tool.WritePlan, parameters).readPlanPath();
+		String content = new ParameterReader(Tool.WritePlan, parameters).readRequiredValuedStringParam("content");
 		new FileWriter().write(file, content);
 		return "Plan " + file.getFullPath().toString() + " written.";
 	}

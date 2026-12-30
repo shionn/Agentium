@@ -15,9 +15,9 @@ public class ReadFileTool implements ITool {
 
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
-		int start = new ParameterReader(parameters).readIntParam("startLine", 1);
-		int end = new ParameterReader(parameters).readIntParam("endLine", -1);
-		IFile file = new ParameterReader(parameters).readFilePath();
+		int start = new ParameterReader(Tool.ReadFile, parameters).readIntParam("startLine", 1);
+		int end = new ParameterReader(Tool.ReadFile, parameters).readIntParam("endLine", -1);
+		IFile file = new ParameterReader(Tool.ReadFile, parameters).readFilePath();
 		return new FileReader().read(file, start, end);
 	}
 

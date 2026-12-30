@@ -19,7 +19,7 @@ public class DeleteFileTool implements ITool {
 
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
-		IFile file = new ParameterReader(parameters).readFilePath();
+		IFile file = new ParameterReader(Tool.DeleteFile, parameters).readFilePath();
 		if (!file.exists()) {
 			throw new ToolExecutionException("File " + file.getFullPath() + " does not exist.");
 		}

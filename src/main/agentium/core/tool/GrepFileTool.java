@@ -31,8 +31,8 @@ public class GrepFileTool implements ITool {
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
 		StringMatcher query = readQuery(parameters);
-		String extension = new ParameterReader(parameters).readStringParam("extension", "");
-		IResource folder = new ParameterReader(parameters).readRessourcePath("path");
+		String extension = new ParameterReader(Tool.GrepFiles, parameters).readStringParam("extension", "");
+		IResource folder = new ParameterReader(Tool.GrepFiles, parameters).readRessourcePath("path");
 
 		List<String> results = new ArrayList<>();
 		folder.accept(new IResourceVisitor() {
@@ -107,7 +107,7 @@ public class GrepFileTool implements ITool {
 	}
 
 	private StringMatcher readQuery(Map<String, Object> parameters) {
-		String parameter = new ParameterReader(parameters).readRequiredValuedStringParam("query");
+		String parameter = new ParameterReader(Tool.GrepFiles, parameters).readRequiredValuedStringParam("query");
 		if (parameter.matches("[*?]*")) {
 			throw new IllegalArgumentException(String.format("`%s` is not allowed for `query`", parameter));
 		}

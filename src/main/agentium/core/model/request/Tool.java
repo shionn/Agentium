@@ -145,6 +145,18 @@ public class Tool {
 					return pattern;
 				}
 
+				public Map<String, Parameter> getProperties() {
+					return properties;
+				}
+
+				public String[] getRequired() {
+					return required;
+				}
+
+				public Parameter getItems() {
+					return items;
+				}
+
 				public static class Builder {
 					private Parameter parameter = new Parameter();
 

@@ -16,8 +16,8 @@ public class WriteFileTool implements ITool {
 
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
-		IFile file = new ParameterReader(parameters).readFilePath();
-		String content = new ParameterReader(parameters).readRequiredStringParam("content");
+		IFile file = new ParameterReader(Tool.WriteFile, parameters).readFilePath();
+		String content = new ParameterReader(Tool.WriteFile, parameters).readRequiredStringParam("content");
 		new FileWriter().write(file, content);
 		return "File " + file.getFullPath().toString() + " written.";
 	}

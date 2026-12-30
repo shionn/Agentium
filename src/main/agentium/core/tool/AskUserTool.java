@@ -20,7 +20,7 @@ public class AskUserTool implements ITool {
 
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
-		String question = new ParameterReader(parameters).readRequiredValuedStringParam("question");
+		String question = new ParameterReader(Tool.AskUser, parameters).readRequiredValuedStringParam("question");
 		AtomicReference<String> answer = new AtomicReference<>();
 		Display.getDefault().syncExec(() -> {
 			InputDialog dialog = new InputDialog(Display.getDefault().getActiveShell(), "Agentium", question, "",

@@ -23,8 +23,8 @@ public class FindReferencesTool implements ITool {
 
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
-		IJavaProject project = new ParameterReader(parameters).retrieveProject();
-		IJavaElement target = new ParameterReader(parameters).retrieveTarget(project);
+		IJavaProject project = new ParameterReader(Tool.FindReferences, parameters).retrieveProject();
+		IJavaElement target = new ParameterReader(Tool.FindReferences, parameters).retrieveTarget(project);
 
 		ArrayList<String> results = new ArrayList<String>();
 		SearchPattern pattern = SearchPattern.createPattern(target, IJavaSearchConstants.ALL_OCCURRENCES);

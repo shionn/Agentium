@@ -23,7 +23,7 @@ public class BuildProjectTool implements ITool {
 
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
-		IJavaProject project = new ParameterReader(parameters).retrieveProject();
+		IJavaProject project = new ParameterReader(Tool.BuildProject, parameters).retrieveProject();
 		project.getProject().build(IncrementalProjectBuilder.INCREMENTAL_BUILD, new NullProgressMonitor());
 		List<IMarker> problems = new MarkerReader().findProblems(project.getProject());
 		long errors = problems

@@ -25,8 +25,10 @@ public class MoveFileTool implements ITool {
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
 		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
-		Path sourcePath =  new Path(new ParameterReader(parameters).readRequiredValuedStringParam("sourcePath"));
-		Path targetPath = new Path(new ParameterReader(parameters).readRequiredValuedStringParam("targetPath"));
+		Path sourcePath = new Path(
+				new ParameterReader(Tool.MoveFile, parameters).readRequiredValuedStringParam("sourcePath"));
+		Path targetPath = new Path(
+				new ParameterReader(Tool.MoveFile, parameters).readRequiredValuedStringParam("targetPath"));
 		IResource source = root.findMember(sourcePath);
 		IResource target = root.findMember(targetPath);
 		if (source == null) {

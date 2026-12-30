@@ -25,8 +25,8 @@ public class RunTestsTool implements ITool {
 
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
-		IJavaProject project = new ParameterReader(parameters).retrieveProject();
-		IType testClass = new ParameterReader(parameters).retrieveTestClass(project);
+		IJavaProject project = new ParameterReader(Tool.RunTests, parameters).retrieveProject();
+		IType testClass = new ParameterReader(Tool.RunTests, parameters).retrieveTestClass(project);
 		TestResults testResults = new TestRunner().run(project, testClass);
 		return new TestResultFormatter().format(project, testResults);
 	}

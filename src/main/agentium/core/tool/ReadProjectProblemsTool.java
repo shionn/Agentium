@@ -20,8 +20,9 @@ public class ReadProjectProblemsTool implements ITool {
 
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
-		IResource resource = new ParameterReader(parameters).readRessourcePath("path");
-		int limit = Math.clamp(new ParameterReader(parameters).readIntParam("limit", 100), 1, 500);
+		IResource resource = new ParameterReader(Tool.ReadProjectProblems, parameters).readRessourcePath("path");
+		int limit = Math
+				.clamp(new ParameterReader(Tool.ReadProjectProblems, parameters).readIntParam("limit", 100), 1, 500);
 		List<IMarker> problems = new MarkerReader().findProblems(resource);
 		return new MarkerFormatter().format(problems, limit);
 	}

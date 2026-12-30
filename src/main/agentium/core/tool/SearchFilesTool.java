@@ -19,10 +19,11 @@ public class SearchFilesTool implements ITool {
 
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
-		StringMatcher query = new StringMatcher(new ParameterReader(parameters).readRequiredValuedStringParam("query"),
+		StringMatcher query = new StringMatcher(
+				new ParameterReader(Tool.SearchFiles, parameters).readRequiredValuedStringParam("query"),
 				true, false);
-		int limit = Math.clamp(new ParameterReader(parameters).readIntParam("limit", 100), 1, 500);
-		IResource folder = new ParameterReader(parameters).readRessourcePath("path");
+		int limit = Math.clamp(new ParameterReader(Tool.SearchFiles, parameters).readIntParam("limit", 100), 1, 500);
+		IResource folder = new ParameterReader(Tool.SearchFiles, parameters).readRessourcePath("path");
 
 		List<String> results = new ArrayList<>();
 		folder.accept(new IResourceVisitor() {

@@ -16,15 +16,24 @@ import org.eclipse.jdt.core.IType;
 import org.eclipse.jdt.core.JavaModelException;
 
 import agentium.core.context.Context;
+import agentium.core.tool.Tool;
 import agentium.core.tool.ToolExecutionException;
 import agentium.core.tool.jdt.JdtFinder;
 
 public class ParameterReader {
 
+	private Tool tool;
 	private Map<String, Object> parameters;
+	private Map<String, Object> rootParameters;
 
-	public ParameterReader(Map<String, Object> parameters) {
+	public ParameterReader(Tool tool, Map<String, Object> parameters) {
+		this(tool, parameters, parameters);
+	}
+
+	private ParameterReader(Tool tool, Map<String, Object> parameters, Map<String, Object> rootParameters) {
+		this.tool = tool;
 		this.parameters = parameters;
+		this.rootParameters = rootParameters;
 	}
 
 	public IJavaProject retrieveProject() {
@@ -84,7 +93,7 @@ public class ParameterReader {
 	public String readRequiredStringParam(String parameter) {
 		String value = (String) parameters.get(parameter);
 		if (value == null) {
-			throw new IllegalArgumentException(parameter + " is required");
+			throw new MissingArgumentToolExecutionException(parameter, tool, rootParameters);
 		}
 		return value;
 	}
@@ -92,7 +101,7 @@ public class ParameterReader {
 	public String readRequiredValuedStringParam(String parameter) {
 		String value = readRequiredStringParam(parameter);
 		if (value.isEmpty()) {
-			throw new IllegalArgumentException(parameter + " must not be empty");
+			throw new MissingValueArgumentToolExecutionException(parameter, tool, rootParameters);
 		}
 		return value;
 	}
@@ -110,8 +119,8 @@ public class ParameterReader {
 		List<Map<String, Object>> edits = (List<Map<String, Object>>) parameters.get("edits");
 		List<SearchReplace> results = new ArrayList<>();
 		for (Map<String, Object> edit : edits) {
-			String search = new ParameterReader(edit).readRequiredValuedStringParam("searchText");
-			String replace = new ParameterReader(edit).readRequiredStringParam("replaceText");
+			String search = new ParameterReader(tool, edit, parameters).readRequiredValuedStringParam("oldText");
+			String replace = new ParameterReader(tool, edit, parameters).readRequiredStringParam("newText");
 			results.add(new SearchReplace(search, replace));
 		}
 		return results;

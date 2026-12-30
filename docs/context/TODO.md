@@ -4,12 +4,18 @@
 > Le système fonctionne en l'état — rien de bloquant.
 >
 > **Sommaire**
-> - [🔜 À faire](#-à-faire) — outils, fonctionnalités, micro-détails
+> - [🔜 À faire](#-à-faire) — outils, fonctionnalités, tests, bugs repérés, micro-détails
 > - [🎼 Chantiers à spécifier](#-chantiers-à-spécifier) — MCP
 > - [🟡 Backlog conditionnels](#-backlog-conditionnels) — ne se déclenchent que sur symptôme
 > - [✅ Résolu](#-résolu) — journal (décisions et leçons conservées)
 >
-> Dernière mise à jour : **4ᵉ mode `Conductor` implémenté** (guide pas à pas, l'utilisateur
+> Dernière mise à jour : **`RefreshProject` implémenté** (1ᵉ tool livré en mode Conductor,
+> l'utilisateur code, l'IA guide) ; tri acté des entrées commentées de l'enum `Tool` ;
+> `ReadConsoleLog` rejeté ; `JdtFinder#findProject` corrigé (garde `exists`/`isOpen`) ;
+> relecture du code → nouvelle section « 🐛 Bugs repérés » (sessions orphelines,
+> `createNewSession` pollue l'historique, garde manquante dans `HistoryCombo#rename`) ;
+> nouvelle section « 🧪 Tests » (suite de l'abandon Tycho).
+> Précédent : **4ᵉ mode `Conductor` implémenté** (guide pas à pas, l'utilisateur
 > code lui-même) — voir `docs/context/Conductor.md` ; durcissement `GrepFileTool` terminé et validé par plan de test
 > T1–T11 (2 sessions, voir `docs/context/GrepFile.md`) ; `AskUser` implémenté (version modale,
 > tous modes) ; `BuildProject` implémenté et validé en conditions réelles ; `MarkerFormatter`
@@ -22,20 +28,32 @@
 
 ### 🔜 Outils à implémenter
 
-- [x] **`ReadConsoleLog`** — REJETÉ : `RunTests` couvre déjà le besoin (verdict + stack
-  traces), `ReadProjectProblems` couvre les problèmes de projet, et aucun outil
-  d'exécution de script (type bash) n'est prévu. Commentaire `// ReadConsoleLog` retiré
-  de l'enum `Tool`.
-- [ ] **Compléter les outils** : plusieurs entrées sont déjà commentées dans l'enum `Tool`
-  (`CopyFile`, `FindJavaType`, `FindResource`, `ReplaceLines`, `SearchWeb`, `TypeHierarchy`,
-  `RefreshProject`). À trancher au cas par cas : valeur réelle vs redondance
-  avec l'API JDT / markers Eclipse déjà accessibles.
+- [ ] **Compléter les outils** : entrées commentées dans l'enum `Tool` — tri par ordre
+  d'importance acté :
+  1. **`RefreshProject`** — FAIT ✅ (voir ✅ Résolu)
+  2. **`CopyFile`** — à implémenter (complète `MoveFile` / `DeleteFile`, effort faible)
+  3. **`TypeHierarchy`** — backlog conditionnel (couvert en partie par `FindReferences`)
+  4. **`SearchWeb`** — backlog conditionnel (chantier réseau à part, à repousser)
+  5. **`FindJavaType`** — à rayer (couvert par `SearchFiles` + `GrepFiles`)
+  6. **`FindResource`** — à rayer (couvert par `SearchFiles`)
+  7. **`ReplaceLines`** — à rayer (doublon d'`EditFile` ; remplacer par numéros de ligne
+     serait plus fragile pour un LLM)
 - [ ] **`AskUser` : rendre le dialog non-bloquant** (backlog différé) : la version actuelle est
   modale (`InputDialog` + `syncExec`, `blockOnOpen=true`) — empêche l'utilisateur de parcourir le
   code pendant la saisie. Tentatives non-bloquantes abandonnées pour l'instant (voir ✅ Résolu).
-- [x] **Durcissement `GrepFileTool`** — FAIT et validé par plan de test T1–T10 (voir ✅ Résolu).
-- [x] **`GrepFiles` sur `/` trop lent** — FAIT : arrêt anticipé de la traversée à 100
-  résultats (voir ✅ Résolu).
+
+### 🧪 Tests
+
+- [ ] **Extraire la logique pure de `GrepFileTool`** (suite de l'abandon Tycho) : caps,
+  troncature et comptage (`MAX_LINE_LENGTH`, `MAX_FILE_MATCH`, `MAX_RESULT`, entrée de résumé)
+  vivent dans la traverse `IResourceVisitor` → non testables hors OSGi (`Platform.getLog`).
+  Extraire un `GrepResult` / `MatchTruncator` sans dépendance Eclipse et le tester directement.
+  C'est l'alternative actée à Tycho — coût faible, bénéfice immédiat sur le tool le plus
+  complexe du bundle.
+- [ ] **Tests absents sur les tools récents** : `ReadProjectProblemsTool`, `MarkerReader`,
+  `MarkerFormatter`, `Branch` `limit` de `SearchFilesTool`, `RefreshProjectTool`, `AskUserTool`.
+  Décision actée : pas de tests dédiés (projet perso, priorité à l'usage réel) — à reconsidérer
+  si un de ces tools se montre buggy en usage.
 
 ### ✨ Fonctionnalités
 
@@ -76,9 +94,9 @@
 ### 🧹 Divers — outils & sessions
 
 - [x] **`TRUNCATE_EXISTING` dans `SessionStore#saveCurrentSession`** (+ nom de fichier unique) —
-  FAIT : `TRUNCATE_EXISTING` était déjà présent dans le code (TODO en retard) ; collision de nom
-  corrigée en ajoutant les millisecondes au `SimpleDateFormat`
-  (`yyyy-MM-dd-HH-mm-ss-SSS`).
+  DÉJÀ FAIT dans le code (ticket en retard, **à basculer en ✅ Résolu** à la prochaine
+  passe de nettoyage) ; collision de nom corrigée en ajoutant les millisecondes au
+  `SimpleDateFormat` (`yyyy-MM-dd-HH-mm-ss-SSS`).
 - [ ] **Documenter l'inventaire des outils** : `docs/context/Prompt.md` ne contient aucun
   inventaire de tools (il traite de l'architecture des prompts) — ticket reformulé.
   Soit créer une section « Tools disponibles » (par mode, avec `DeleteFile` / `MoveFile` /
@@ -87,10 +105,40 @@
 - [ ] **Nettoyage résiduels `/Test`** : d'éventuels dossiers vides (`/Test/foo`, `/Test/a`)
   subsistent — pas d'outil de suppression de dossier.
 
+### 🐛 Bugs repérés en relisant le code (non symptomatiques)
+
+- [ ] **`SessionStore#init` recharge des sessions orphelines** : `sessions` est un `HashSet` et
+  `Session` n'a pas d'`equals`/`hashCode` → déduplication inefficace ; surtout, **rien ne
+  supprime jamais un fichier `.json`** : pas de « supprimer la session », pas de purge, et le
+  combo n'affiche que les 20 dernières. Le store grossit indéfiniment et `load()` peut restaurer
+  une session dont le fichier a disparu. À trancher : action « supprimer » dans `HistoryCombo`
+  (clic droit, à côté du renommage) + suppression du fichier, et/ou purge au-delà d'un N.
+- [ ] **`SessionStore#createNewSession` crée une session vide immédiatement** : `session = null`
+  puis `getCurrentSession()` → renvoie une session **fraîchement créée et ajoutée au set**, donc
+  un clic « New Session » pollue l'historique avec une entrée vide (affichée « UNAMED »). Voulu ?
+  Probablement à créer paresseusement (à la première `add`).
+- [ ] **`HistoryCombo#rename` lit `getCurrentSession()` sans garde** : le `mouseUp` teste
+  `isSessionOpen()` mais `InputDialog` est modal — si la session change entre-temps
+  (`chatService.newSession()`), `getCurrentSession()` en crée une nouvelle et le renommage
+  porte sur la mauvaise session (et `setTitle` + `saveCurrentSession` persiste un fantôme).
+- [ ] **`PromptReader#readUserPrompt` ne devine pas le fichier de prompt** : dépendance implicite
+  `mode.name().toLowerCase()` ↔ `META-INF/<mode>.user.prompt.md` — déjà identifié comme leçon
+  (Conductor), mais **aucun test ne la protège** : ajouter un cas dans `ToolTest` (ou un test
+  dédié) qui parcourt `Mode.values()` et vérifie la présence du fichier. Évite la NPE au lieu
+  d'un plantage en session réelle.
+- [ ] **`PromptReader` : champ `lgger`** (typo) — nommé « log » et `static final` par cohérence
+  avec les autres classes du bundle (déjà noté en ✅ Résolu, toujours pas fait).
+- [ ] **`build.properties` : `src/test/` absent de `source..`** (warning de build permanent) —
+  soit l'ajouter (`source.. = src/main/, src/test/`), soit accepter le warning. À trancher :
+  l'ajouter changerait le runtime du bundle (les tests ne devraient pas être dans le jar).
+
 ### ℹ️ Micro-détails (optionnel)
 
 - [ ] **`WritePlanTool` : `content` vide accepté** (crée un `.md` vide) — passer par
   `readRequiredValuedStringParam("content")` si on veut être strict.
+- [ ] **Warnings de build résiduels** : `ToolExecutionException:43` unchecked cast,
+  `ChatView:162/172` paramètres lambda inutilisés, `FakeHttpURLConnection` champs non utilisés,
+  `plugin.xml:31` identifiant `agentium.views.SampleView` introuvable (view sample morte ?).
 
 ---
 
@@ -143,6 +191,26 @@
 > le raisonnement complet vit dans l'historique git et `History.md`.
 
 ### Outils
+
+- [x] **`ReadConsoleLog`** — REJETÉ : `RunTests` couvre déjà le besoin (verdict + stack
+  traces), `ReadProjectProblems` couvre les problèmes de projet, et aucun outil
+  d'exécution de script (type bash) n'est prévu. Commentaire `// ReadConsoleLog` retiré
+  de l'enum `Tool`.
+
+- [x] **`RefreshProject`** — FAIT et validé en conditions réelles, en mode Conductor
+  (l'utilisateur a implémenté, l'IA a guidé — plan `plans/refresh-project-tool-conductor.md`).
+  `RefreshProjectTool` (`project` required, tous modes via le défaut d'`ITool#getModes`) :
+  résolution via `ParameterReader#retrieveProject`, `refreshLocal(IResource.DEPTH_INFINITE,
+  NullProgressMonitor)`, verdict « Project [X] refreshed. ».
+  **Leçons** : `IProject.FORCE` n'est **pas** un depth — `refreshLocal` n'admet que
+  `DEPTH_ZERO` / `DEPTH_ONE` / `DEPTH_INFINITE` (aucun mode FORCE, contrairement à ce que
+  laissait croire l'API) ; `root.getProject(name)` ne renvoie **jamais** `null` (handle même
+  si le projet n'existe pas) — la vraie garde est `!project.exists()`.
+  **Bug au passage corrigé** : `JdtFinder#findProject` construisait une `ToolExecutionException`
+  sans `throw` (jamais levée) et ne testait que `== null` — désormais `!project.exists()` et
+  `!project.isOpen()` → « does not exist. » / « is closed. », ce qui bénéficie aussi à
+  `BuildProject` et `RunTests`. `ToolTest#testToolRequiredParameters` vert (parcours
+  `Tool.values()`).
 
 - [x] **`RunTests`** — FAIT : exécute les tests JUnit d'un projet (ou d'une seule classe)
   via l'API de launch Eclipse et retourne un verdict compact. Détail complet (décisions,

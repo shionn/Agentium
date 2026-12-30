@@ -22,7 +22,10 @@
 
 ### 🔜 Outils à implémenter
 
-- [ ] **`ReadConsoleLog`** (diagnostic) — suite naturelle de `RunTests` (FAIT, voir ✅ Résolu).
+- [x] **`ReadConsoleLog`** — REJETÉ : `RunTests` couvre déjà le besoin (verdict + stack
+  traces), `ReadProjectProblems` couvre les problèmes de projet, et aucun outil
+  d'exécution de script (type bash) n'est prévu. Commentaire `// ReadConsoleLog` retiré
+  de l'enum `Tool`.
 - [ ] **Compléter les outils** : plusieurs entrées sont déjà commentées dans l'enum `Tool`
   (`CopyFile`, `FindJavaType`, `FindResource`, `ReplaceLines`, `SearchWeb`, `TypeHierarchy`,
   `RefreshProject`). À trancher au cas par cas : valeur réelle vs redondance
@@ -60,6 +63,15 @@
   (hors OSGi → `ExceptionInInitializerError` dans `ToolTest`) ; Tycho permettrait de lancer
   les tests avec un runtime OSGi complet (surefire/failsafe + target platform), ce qui règle
   ce type de problème sans mock. Voir aussi `docs/context/RunTests.md` (leçons).
+  **Re-abandonné (2ᵉ essai)** : Tycho ne suit pas les conventions Maven standard
+  (`src/main/java`, `<dependencies>`) — le `MANIFEST.MF` fait office de pom et les tests
+  exigent un fragment OSGi dédié (`Agentium.test`), coût disproportionné pour le seul
+  bénéfice visé (tests hors OSGi). Constats complémentaires : aucune target platform
+  `.target` n'existe dans le workspace (à créer de zéro) et le projet exige JavaSE-25
+  (Tycho récent + JDK 25 requis). **Alternative retenue** si le besoin réapparaît :
+  extraire la logique testable (parsing/troncature de `GrepFileTool`) dans une classe
+  pure sans dépendance Eclipse et la tester directement ; sinon `mockStatic` (Mockito 5)
+  sur `Platform.getLog(...)`.
 
 ### 🧹 Divers — outils & sessions
 

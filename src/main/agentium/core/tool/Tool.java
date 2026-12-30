@@ -19,7 +19,6 @@ public enum Tool implements ITool {
 	GrepFiles(new GrepFileTool()),
 	ListProject(new ListProjectTool()),
 	MoveFile(new MoveFileTool()),
-	// ReadConsoleLog
 	ReadFile(new ReadFileTool()),
 	ReadProjectProblems(new ReadProjectProblemsTool()),
 	// ReplaceLines()

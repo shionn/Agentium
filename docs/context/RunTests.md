@@ -99,4 +99,6 @@ Run each case in a real Eclipse session with the plugin installed. Report PASS/F
 - [ ] Update `docs/context/TODO.md`: `RunTests` ticket moved to ✅ Résolu.
 - [ ] Handle launch failure (compilation errors) with markers complement.
 - [ ] Future evolution: `testClass#method` scope; package scope if ever needed.
-- [ ] `ReadConsoleLog` — the natural companion of `RunTests` (console diagnosis).
+- ~~`ReadConsoleLog`~~ — REJECTED: `RunTests` already covers the need (verdict + stack
+  traces), `ReadProjectProblems` covers project issues, and no script-execution tool
+  (bash-like) is planned.

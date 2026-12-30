@@ -82,7 +82,12 @@ public class Conversation {
 		;
 	}
 
+	private String previousId = null;
 	private void postToolCall(ToolCall call) {
+		boolean forceNew = previousId == null || call.getId() != null && !call.getId().equals(previousId);
+		if (forceNew) {
+			previousId = call.getId();
+		}
 		String message = "";
 		if (call.getFunction().getName() != null) {
 			message += call.getFunction().getName() + " :: ";
@@ -90,7 +95,7 @@ public class Conversation {
 		if (call.getFunction().getArguments() != null) {
 			message += call.getFunction().getArguments();
 		}
-		postMessage(new ConversationMessage("tool-call").message(message));
+		postMessage(new ConversationMessage("tool-call").message(message).forceNew(forceNew));
 	}
 
 	public void clear() {

@@ -3,9 +3,8 @@ package agentium.views.conversation;
 public class ConversationMessage {
 
 	private String type;
-	private String theme;
-	private String delta;
 	private String message;
+	private boolean forceNew;
 
 	public ConversationMessage(String type) {
 		this.type = type;
@@ -13,24 +12,6 @@ public class ConversationMessage {
 
 	public String getType() {
 		return type;
-	}
-
-	public ConversationMessage theme(String theme) {
-		this.theme = theme;
-		return this;
-	}
-
-	public String getTheme() {
-		return theme;
-	}
-
-	public ConversationMessage delta(String delta) {
-		this.delta = delta;
-		return this;
-	}
-
-	public String getDelta() {
-		return delta;
 	}
 
 	public ConversationMessage message(String message) {
@@ -41,4 +22,14 @@ public class ConversationMessage {
 	public String getMessage() {
 		return message;
 	}
+
+	public ConversationMessage forceNew(boolean forceNew) {
+		this.forceNew = forceNew;
+		return this;
+	}
+
+	public boolean isForceNew() {
+		return forceNew;
+	}
+
 }

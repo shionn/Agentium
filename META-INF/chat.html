@@ -49,6 +49,14 @@ div.tool-call {
 	overflow-wrap: break-word;
 }
 
+div.tool-call p {
+	margin: 4px 0;
+}
+
+div.tool-call p:first-child {
+	margin-top: 0;
+}
+
 div.reasoning::before {
 	content: 'REASONING';
 	color: gray;
@@ -106,9 +114,12 @@ div.error::before {
 	};
 
 	var currentText;
-	function appendChunk(text, className) {
+	function appendChunk(text, className, forceNew = false) {
 		var div = document.body.querySelector('div:last-child');
 		if (div && div.classList.contains(className)) {
+			if (forceNew) {
+				currentText += '\n\n';
+			}
 			currentText += text;
 		} else {
 			div = document.createElement('div');
@@ -145,7 +156,7 @@ div.error::before {
 			appendChunk(event.data.message, 'error');
 			break;
 		case "tool-call":
-			appendChunk(event.data.message, 'tool-call');
+			appendChunk(event.data.message, 'tool-call', event.data.forceNew);
 			break;
 		}
 	});

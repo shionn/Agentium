@@ -22,7 +22,7 @@ public enum Tool implements ITool {
 	ReadFile(new ReadFileTool()),
 	ReadProjectProblems(new ReadProjectProblemsTool()),
 	// ReplaceLines()
-	// RefreshProject
+	RefreshProject(new RefreshProjectTool()),
 	RunTests(new RunTestsTool()),
 	SearchFiles(new SearchFilesTool()),
 	// TypeHierarchy()

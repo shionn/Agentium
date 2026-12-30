@@ -12,12 +12,17 @@ import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.JavaModelException;
 import org.eclipse.jdt.core.Signature;
 
+import agentium.core.tool.ToolExecutionException;
+
 public class JdtFinder {
 
 	public IJavaProject findProject(String projectName) {
 		IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject(projectName);
-		if (project == null) {
-			throw new IllegalStateException("project " + projectName + " not found");
+		if (project == null || !project.exists()) {
+			throw new ToolExecutionException("Project [" + projectName + "] does not exist.");
+		}
+		if (!project.isOpen()) {
+			throw new ToolExecutionException("Project [" + projectName + "] is closed.");
 		}
 		return JavaCore.create(project);
 	}

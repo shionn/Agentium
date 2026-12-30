@@ -58,12 +58,7 @@ public class ResponseBuilderTest {
 		ResponseBuilder builder = new ResponseBuilder();
 		builder.onSse(sse);
 
-		List<Response> responses = builder.getResponses();
-		assertEquals(1, responses.size());
-		Response response = responses.get(0);
-		assertEquals(Response.Type.REASONING, response.getType());
-		assertEquals("Réfléchis", response.getReasoningContent());
-		assertNull(response.getContent());
+		assertEquals(0, builder.getResponses().size()); // reasoning is ignored (decided)
 	}
 
 	@Test
@@ -122,7 +117,7 @@ public class ResponseBuilderTest {
 		ResponseBuilder builder = new ResponseBuilder();
 		builder.onSse(sse);
 
-		sse = new Sse(); // chunk 2: reasoning only (fresh event)
+		sse = new Sse(); // chunk 2: reasoning only -> ignored (decided)
 		Sse.Choice choice = new Sse.Choice();
 		Sse.Choice.Delta delta = new Sse.Choice.Delta();
 		delta.setReasoningContent("R");
@@ -131,19 +126,18 @@ public class ResponseBuilderTest {
 		builder.onSse(sse);
 
 		List<Response> responses = builder.getResponses();
-		assertEquals(2, responses.size()); // content A + reasoning R (toolcall absent -> pas d'erreur)
+		assertEquals(1, responses.size()); // reasoning ignored -> only the CONTENT response remains
 		assertTypeAndContent(responses.get(0), Response.Type.CONTENT, "A");
-		assertTypeAndContent(responses.get(1), Response.Type.REASONING, "R");
 	}
 
 	@Test
-	public void testOnSseAppendsNewResponseWhenTypeChanges() {
+	public void testOnSseIgnoresReasoningAfterContent() {
 		Sse sse = new Sse();
 		sse.setChoices(List.of(newChoice("A", null, null))); // event 1: content type
 		ResponseBuilder builder = new ResponseBuilder();
 		builder.onSse(sse);
 
-		sse = new Sse(); // event 2: reasoning type (fresh event) -> new Response appended
+		sse = new Sse(); // event 2: reasoning type -> ignored (decided)
 		Sse.Choice choice = new Sse.Choice();
 		Sse.Choice.Delta delta = new Sse.Choice.Delta();
 		delta.setReasoningContent("R");
@@ -151,8 +145,7 @@ public class ResponseBuilderTest {
 		sse.setChoices(List.of(choice));
 		builder.onSse(sse);
 
-		List<Response> responses = builder.getResponses();
-		assertEquals(2, responses.size()); // l'élément précédent n'est pas remplacé : nouvelle Response ajoutée
+		assertEquals(1, builder.getResponses().size()); // reasoning ignored -> no new Response appended
 	}
 
 	@Test

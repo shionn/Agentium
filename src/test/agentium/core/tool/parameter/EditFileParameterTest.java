@@ -35,8 +35,8 @@ public class EditFileParameterTest {
 
 		String message = exception.getMessage();
 		assertTrue(message.contains("missing required parameter `oldText`"), message);
-		assertTrue(message.contains("edits[oldText, newText]"), message);
-		assertTrue(message.contains("edits[searchText, newText]"), message);
+		assertTrue(message.contains("edits[{oldText, newText}]"), message);
+		assertTrue(message.contains("edits[{searchText, newText}]"), message);
 	}
 
 	@Test
@@ -74,8 +74,8 @@ public class EditFileParameterTest {
 
 		String message = exception.getMessage();
 		assertTrue(message.contains("missing required parameter `oldText`"), message);
-		assertTrue(message.contains("edits[oldText, newText]"), message);
-		assertTrue(message.contains("edits[searchText, replaceText]"), message);
+		assertTrue(message.contains("edits[{oldText, newText}]"), message);
+		assertTrue(message.contains("edits[{searchText, replaceText}]"), message);
 	}
 
 }

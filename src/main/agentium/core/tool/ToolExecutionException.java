@@ -20,7 +20,7 @@ private static final long serialVersionUID = 2772067422844773282L;
 			Parameter parameter = tool.getParameters().get(name);
 			parameters.add(name + requireds(parameter));
 		}
-		return parameters.toString();
+		return "{" + String.join(", ", parameters) + "}";
 	}
 
 	private static String requireds(Parameter parameter) {
@@ -32,7 +32,7 @@ private static final long serialVersionUID = 2772067422844773282L;
 			for (String name : parameter.getRequired()) {
 				result.add(name + requireds(parameter.getProperties().get(name)));
 			}
-			return result.toString();
+			return "{" + String.join(", ", result) + "}";
 		}
 		return "";
 	}
@@ -43,7 +43,7 @@ private static final long serialVersionUID = 2772067422844773282L;
 			for (Entry<String, Object> e : ((Map<String, Object>) map).entrySet()) {
 				result.add(e.getKey() + received(e.getValue()));
 			}
-			return result.toString();
+			return "{" + String.join(", ", result) + "}";
 		} else if (object instanceof List list) {
 			List<String> result = new ArrayList<>();
 			for (Object o : list) {

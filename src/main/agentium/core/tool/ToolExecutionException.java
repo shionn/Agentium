@@ -8,7 +8,7 @@ import java.util.Map.Entry;
 import agentium.core.model.request.Tool.Function.Parameters.Parameter;
 
 public class ToolExecutionException extends RuntimeException {
-	private static final long serialVersionUID = 2772067422844773282L;
+private static final long serialVersionUID = 2772067422844773282L;
 
 	public ToolExecutionException(String message) {
 		super(message);

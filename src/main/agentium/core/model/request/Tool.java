@@ -61,24 +61,12 @@ public class Tool {
 			return name;
 		}
 
-		public void setName(String name) {
-			this.name = name;
-		}
-
 		public String getDescription() {
 			return description;
 		}
 
-		public void setDescription(String description) {
-			this.description = description;
-		}
-
 		public Parameters getParameters() {
 			return parameters;
-		}
-
-		public void setParameters(Parameters parameters) {
-			this.parameters = parameters;
 		}
 
 		public static class Parameters {
@@ -121,24 +109,12 @@ public class Tool {
 					return new Builder();
 				}
 
-				public void setType(String type) {
-					this.type = type;
-				}
-
 				public String getType() {
 					return type;
 				}
 
-				public void setDescription(String description) {
-					this.description = description;
-				}
-
 				public String getDescription() {
 					return description;
-				}
-
-				public void setPattern(String pattern) {
-					this.pattern = pattern;
 				}
 
 				public String getPattern() {
@@ -202,10 +178,10 @@ public class Tool {
 					}
 
 					public Builder properties(String name, Parameter parameter) {
-						if (parameter.properties == null) {
-							parameter.properties = new HashMap<>();
+						if (this.parameter.properties == null) {
+							this.parameter.properties = new HashMap<>();
 						}
-						parameter.properties.put(name, parameter);
+						this.parameter.properties.put(name, parameter);
 						return this;
 					}
 

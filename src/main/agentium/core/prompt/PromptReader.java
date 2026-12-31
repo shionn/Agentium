@@ -8,7 +8,6 @@ import java.util.Arrays;
 import java.util.List;
 
 import org.eclipse.core.runtime.CoreException;
-import org.eclipse.core.runtime.ILog;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.e4.core.di.annotations.Creatable;
 
@@ -19,7 +18,6 @@ import jakarta.inject.Inject;
 
 @Creatable
 public class PromptReader {
-	private static final ILog lgger = Platform.getLog(PromptReader.class);
 
 	private Settings settings;
 
@@ -67,7 +65,7 @@ public class PromptReader {
 							.read("/" + Context.getInstance().getProjectName() + "/.agentium/" + filename)
 							.split("\n", -1));
 		} catch (IOException | CoreException e) {
-			lgger.warn("Error while reading " + filename, e);
+			Platform.getLog(PromptReader.class).warn("Error while reading " + filename, e);
 			return Arrays.asList("No AGENTS.md found in the project");
 		}
 	}

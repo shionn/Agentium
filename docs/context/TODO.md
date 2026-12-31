@@ -113,19 +113,14 @@
 
 ### 🐛 Bugs repérés en relisant le code (non symptomatiques)
 
-- [ ] **Purge des `.backup` et `equals`/`hashCode` de `Session`** (reste du ticket « sessions
-  orphelines » — voir ✅ Résolu, chantier sessions) : la suppression existe désormais (soft
-  delete `.json` → `.backup` via `SessionStore#deleteCurrentSession`), mais rien ne nettoie
-  jamais les `.backup` du dossier `sessions/`, et `sessions` reste un `HashSet` avec un
-  `Session` sans `equals`/`hashCode` (déduplication inefficace). À trancher : purge des
-  `.backup` (délai ou N), et/ou `equals`/`hashCode` sur `Session`.
+- [ ] **Purge des `.backup` de `SessionStore`** (reste du ticket « sessions orphelines » —
+  voir ✅ Résolu, chantier sessions) : la suppression existe désormais (soft delete `.json` →
+  `.backup` via `SessionStore#deleteCurrentSession`), mais rien ne nettoie jamais les `.backup`
+  du dossier `sessions/` — ils s'accumulent indéfiniment. À trancher : purge à la suppression
+  (définitive après un délai), ou rotation (N derniers `.backup` conservés).
+  *(La moitié « `equals`/`hashCode` de `Session` » est soldée — voir ✅ Résolu.)*
   (Les tickets `createNewSession`, `rename` et le menu clic droit sont passés en ✅ Résolu —
   voir « Persistance de l'historique ».)
-- [ ] **`PromptReader#readUserPrompt` ne devine pas le fichier de prompt** : dépendance implicite
-  `mode.name().toLowerCase()` ↔ `META-INF/<mode>.user.prompt.md` — déjà identifié comme leçon
-  (Conductor), mais **aucun test ne la protège** : ajouter un cas dans `ToolTest` (ou un test
-  dédié) qui parcourt `Mode.values()` et vérifie la présence du fichier. Évite la NPE au lieu
-  d'un plantage en session réelle.
 - [ ] **`PromptReader` : champ `lgger`** (typo) — nommé « log » et `static final` par cohérence
   avec les autres classes du bundle (déjà noté en ✅ Résolu, toujours pas fait).
 - [ ] **`build.properties` : `src/test/` absent de `source..`** (warning de build permanent) —

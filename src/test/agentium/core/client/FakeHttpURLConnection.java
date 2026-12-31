@@ -15,8 +15,6 @@ public class FakeHttpURLConnection extends HttpURLConnection {
 
 	private List<String> lines;
 	private int responseCode = 200;
-	private int lineCount = 0;
-	private int maxLines = Integer.MAX_VALUE;
 	private String content;
 
 	public FakeHttpURLConnection(URL u, List<String> lines, int responseCode) {

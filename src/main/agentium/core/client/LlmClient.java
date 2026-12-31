@@ -6,6 +6,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -44,8 +45,10 @@ public class LlmClient {
 		this.settings = settings;
 	}
 
-	/** Liste des modèles exposés par l'endpoint (`GET /v1/models`). */
-	public List<String> listModels() throws IOException, InterruptedException {
+	/**
+	 * Liste des modèles exposés par l'endpoint (`GET /v1/models`).
+	 */
+	public List<String> listModels() throws IOException, InterruptedException, URISyntaxException {
 		String url = settings.getEndpoint().replaceAll("/+$", "") + "/v1/models";
 		HttpURLConnection conn = openConnection(url);
 		conn.setRequestMethod("GET");
@@ -65,10 +68,9 @@ public class LlmClient {
 	/**
 	 * Rendu incrémental : émet chaque chunk reçu (SSE) au caller via onEvent,
 	 * jusqu'à `[DONE]` ou interruption.
-	 * 
-	 * @return
 	 */
-	public List<Response> stream(Request request, Consumer<Sse> onEvent) throws IOException, InterruptedException {
+	public List<Response> stream(Request request, Consumer<Sse> onEvent)
+			throws IOException, InterruptedException, URISyntaxException {
 		String url = settings.getEndpoint().replaceAll("/+$", "") + "/v1/chat/completions";
 		HttpURLConnection conn = openConnection(url);
 
@@ -113,7 +115,7 @@ public class LlmClient {
 		if (conn != null) try { conn.disconnect(); } catch (Exception ignore) {}
 	}
 
-	private HttpURLConnection openConnection(String url) throws IOException {
+	private HttpURLConnection openConnection(String url) throws IOException, URISyntaxException {
 		return connectionBuilder.open(url);
 	}
 

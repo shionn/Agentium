@@ -37,6 +37,7 @@ private static final long serialVersionUID = 2772067422844773282L;
 		return "";
 	}
 
+	@SuppressWarnings("unchecked")
 	protected static String received(Object object) {
 		if (object instanceof Map map) {
 			List<String> result = new ArrayList<>();

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -43,7 +44,7 @@ public class LlmClientStreamTest {
 	}
 
 	@Test
-	public void testStreamReceivesAllEvents() throws IOException, InterruptedException {
+	public void testStreamReceivesAllEvents() throws IOException, InterruptedException, URISyntaxException {
 		FakeHttpUrlConnectionBuilder builder = new FakeHttpUrlConnectionBuilder()
 				.line("data: {\"type\":\"message\",\"choices\":[{\"delta\":{\"reasoning_content\":\"Bonjour\"}}]}")
 				.line("data: {\"type\":\"message\",\"choices\":[{\"delta\":{\"reasoning_content\":\" \"}}]}")
@@ -59,12 +60,10 @@ public class LlmClientStreamTest {
 		client.stream(request, collector);
 
 		assertTrue(collector.size() == 4, "Doit recevoir exactement 4 événements SSE");
-//		Sse first = collector.getSses().get(0);
-//		assertEquals("Bonjour", first.renderedText());
 	}
 
 	@Test
-	public void testStreamDoneDeliveredToCallback() throws IOException, InterruptedException {
+	public void testStreamDoneDeliveredToCallback() throws IOException, InterruptedException, URISyntaxException {
 		FakeHttpUrlConnectionBuilder builder = new FakeHttpUrlConnectionBuilder()
 				.line("data: {\"type\":\"message\",\"choices\":[{\"delta\":{\"reasoning_content\":\"Hello\"}}]}")
 				.line("data: [DONE]");

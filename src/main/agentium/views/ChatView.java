@@ -1,6 +1,7 @@
 package agentium.views;
 
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -159,7 +160,7 @@ public class ChatView extends ViewPart {
 		Combo mode = new Combo(buttonsPane, SWT.DEFAULT);
 		mode.setItems(Arrays.stream(Mode.values()).map(Mode::name).toArray(s -> new String[s]));
 		mode.setText(settings.getMode().name());
-		mode.addModifyListener((ModifyEvent e) -> {
+		mode.addModifyListener((@SuppressWarnings("unused") ModifyEvent e) -> {
 			try {
 				settings.setMode(mode.getText());
 			} catch (IOException e1) {
@@ -169,7 +170,7 @@ public class ChatView extends ViewPart {
 
 		Combo model = new Combo(buttonsPane, SWT.DEFAULT);
 		model.setText(settings.getModel());
-		model.addModifyListener((ModifyEvent e) -> {
+		model.addModifyListener((@SuppressWarnings("unused") ModifyEvent e) -> {
 			try {
 				settings.setModel(model.getText());
 				model.requestLayout();
@@ -211,7 +212,7 @@ public class ChatView extends ViewPart {
 					model.setItems(models.toArray(s -> new String[s]));
 					model.setText(current);
 				});
-			} catch (IOException | InterruptedException e) {
+			} catch (IOException | InterruptedException | URISyntaxException e) {
 				conversation.postError(e);
 			}
 		}).start();

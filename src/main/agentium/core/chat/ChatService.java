@@ -1,6 +1,7 @@
 package agentium.core.chat;
 
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,7 +44,7 @@ public class ChatService {
 		this.settings = settings;
 	}
 
-	public List<String> listModels() throws IOException, InterruptedException {
+	public List<String> listModels() throws IOException, InterruptedException, URISyntaxException {
 		return client.listModels();
 	}
 

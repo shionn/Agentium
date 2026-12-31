@@ -14,6 +14,11 @@ import agentium.core.tool.parameter.ParameterReader;
 
 public class WriteFileTool implements ITool {
 
+	private static final String DESCRIPTION = "Write content to a file in the workspace. "
+			+ "Creates parent directories if needed and overwrites the file if it already exists. "
+			+ "Use EditFile to modify an existing file without rewriting it entirely.";
+	private static final String FILE_PATH_DESCRIPTION = "workspace-relative path of the file (ex: /Project/subfolder/filename.ext)";
+
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
 		IFile file = new ParameterReader(Tool.WriteFile, parameters).readFilePath();
@@ -24,15 +29,15 @@ public class WriteFileTool implements ITool {
 
 	@Override
 	public String getDescription() {
-		return "Write file to workspace. Creates parent dirs and overwrites if exists.";
+		return DESCRIPTION;
 	}
 
 	@Override
 	public Map<String, Parameter> getParameters() {
 		Map<String, Parameter> parameters = new HashMap<String, Parameter>();
-		parameters.put("filePath", Parameter.builder().string()
-				.description("workspace-relative path (ex: /Project/subfolder/filename.ext)").build());
-		parameters.put("content", Parameter.builder().string().build());
+		parameters.put("filePath", Parameter.builder().string().description(FILE_PATH_DESCRIPTION).build());
+		parameters
+				.put("content", Parameter.builder().string().description("full content to write to the file").build());
 		return parameters;
 	}
 

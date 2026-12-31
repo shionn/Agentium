@@ -13,6 +13,13 @@ import agentium.core.tool.parameter.ParameterReader;
 
 public class ReadFileTool implements ITool {
 
+	private static final String DESCRIPTION = "Read a file from the workspace. Reads the whole file by default; "
+			+ "use startLine/endLine to read a range of a large file. "
+			+ "Use SearchFiles or GrepFiles to locate a file before reading it.";
+	private static final String START_LINE_DESCRIPTION = "first line, 1-based. Default 1 (whole file).";
+	private static final String END_LINE_DESCRIPTION = "last line, 1-based. Default -1 = end of file.";
+	private static final String FILE_PATH_DESCRIPTION = "workspace-relative path of the file (ex: /Project/subfolder/filename.ext)";
+
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
 		int start = new ParameterReader(Tool.ReadFile, parameters).readIntParam("startLine", 1);
@@ -23,24 +30,15 @@ public class ReadFileTool implements ITool {
 
 	@Override
 	public String getDescription() {
-		return "Read a file from the Eclipse workspace.";
+		return DESCRIPTION;
 	}
 
 	@Override
 	public Map<String, Parameter> getParameters() {
 		Map<String, Parameter> parameters = new HashMap<String, Parameter>();
-		parameters
-				.put("filePath",
-						Parameter
-								.builder()
-								.string()
-								.description("workspace-relative path (ex: /Project/subfolder/filename.ext)")
-								.build());
-		parameters
-				.put("startLine",
-						Parameter.builder().integer().description("first line, 1-based; 1 = first line").build());
-		parameters
-				.put("endLine", Parameter.builder().integer().description("last line, 1-based; -1 = end file").build());
+		parameters.put("filePath", Parameter.builder().string().description(FILE_PATH_DESCRIPTION).build());
+		parameters.put("startLine", Parameter.builder().integer().description(START_LINE_DESCRIPTION).build());
+		parameters.put("endLine", Parameter.builder().integer().description(END_LINE_DESCRIPTION).build());
 		return parameters;
 	}
 

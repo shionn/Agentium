@@ -18,7 +18,8 @@ import agentium.core.tool.file.FileWriter;
 import agentium.core.tool.parameter.ParameterReader;
 
 public class MoveFileTool implements ITool {
-	private static final String DESCRIPTION = "Move or rename a file or folder in the workspace.";
+	private static final String DESCRIPTION = "Move or rename a file or folder in the workspace. "
+			+ "The target path must not already exist.";
 	private static final String SOURCE_DESCRIPTION = "workspace-relative path of the file or folder to move (ex: /Project/subfolder/old.txt)";
 	private static final String TARGET_DESCRIPTION = "new workspace-relative path (ex: /Project/subfolder/new.txt)";
 

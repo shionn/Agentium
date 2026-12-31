@@ -14,8 +14,10 @@ import agentium.core.tool.parameter.ParameterReader;
 
 public class WritePlanTool implements ITool {
 
-	private static final String DESCRIPTION = "Saves the current plan as a markdown artifact in the workspace plans folder (/<project>/plans/<plan-name>.md). The storage location is derived from the plan name, the caller only provides the name and the content. Calling it again with the same name overwrites the artifact — use it to save the plan and to re-save it after each feedback round.";
-	private static final String CONTENT_DESCRIPTION = "Full markdown content of the plan, respecting the plan style guide";
+	private static final String DESCRIPTION = "Saves the current plan as a markdown artifact in the workspace plans folder (/<project>/plans/<plan-name>.md). "
+			+ "The storage location is derived from the plan name, the caller only provides the name and the content. "
+			+ "Calling it again with the same name overwrites the artifact — use it to save the plan and to re-save it after each feedback round.";
+	private static final String CONTENT_DESCRIPTION = "Full markdown content of the plan, respecting the plan style guide.";
 	private static final String NAME_PARAMETER = "Plan name, used as the artifact file name (ex: \"Refactor Chat Service\" → /<project>/plans/refactor-chat-service.md)";
 
 	@Override

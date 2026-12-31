@@ -35,9 +35,11 @@ returned: in that case, re-read the file and retry with more surrounding context
 put the content to delete in oldText and leave newText empty.
 Use this tool for modifying existing files. Use WriteFile to create new files.""";
 
-	private static final String FILE_PATH_DESCRIPTION = "workspace-relative path (ex: /Project/subfolder/filename.ext). The file must already exist; use the file creation tool `WriteFile` to create new files.";
+	private static final String EDIT_DESCRIPTION = "List of edits to apply, in order. All edits target the same file. "
+			+ "Edits must not overlap.";
 
-	private static final String EDIT_DESCRIPTION = "List of edits to apply, in order. All edits target the same file. Edits must not overlap.";
+	private static final String FILE_PATH_DESCRIPTION = "workspace-relative path of the file (ex: /Project/subfolder/filename.ext). "
+			+ "The file must already exist; use the file creation tool `WriteFile` to create new files.";
 
 	private static final String SEARCH_DESCRIPTION = """
 The exact content to find in the file. Copy it verbatim from the file content.

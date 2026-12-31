@@ -17,6 +17,7 @@ public class ReadProjectProblemsTool implements ITool {
 	private static final String DESCRIPTION = "Read build problems (errors, warnings, infos) reported by Eclipse "
 			+ "markers. Use it to self-check a project or file after editing code. "
 			+ "Reflects the state of the last build.";
+	private static final String PATH_DESCRIPTION = "workspace-relative path to search in. `/`=in all workspace, `/Project/`=in the project, `/Project/subfolder/`=in project subfolder";
 
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {

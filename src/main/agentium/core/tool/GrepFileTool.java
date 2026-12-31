@@ -24,10 +24,16 @@ import agentium.core.tool.parameter.ParameterReader;
 
 public class GrepFileTool implements ITool {
 
-	private static final String QUERY_DESCRIPTION = "The text string to search for, which must be contained in the content of any file. Wildcards (*, ?) are supported.";
+	private static final String EXTENSION_DESCRIPTION = "file extension to filter on, ex `java`. Empty (default) = search all text files.";
 	private static final int MAX_LINE_LENGTH = 500;
 	private static final int MAX_FILE_MATCH = 20;
 	private static final int MAX_RESULT = 100;
+	private static final String DESCRIPTION = "Search for a text string inside file contents, recursively. Returns matching lines as "
+			+ "'/Project/path:line - content', up to " + MAX_RESULT + " results (" + MAX_FILE_MATCH
+			+ " per file, lines truncated at " + MAX_LINE_LENGTH + " chars). Use SearchFiles to find files by name.";
+	private static final String QUERY_DESCRIPTION = "The text string to search for in file contents. Wildcards (*, ?) are supported, "
+			+ "but a query made only of wildcards is rejected.";
+	private static final String PATH_DESCRIPTION = "workspace-relative path to search in. `/`=in all workspace, `/Project/`=in the project, `/Project/subfolder/`=in project subfolder";
 
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
@@ -117,7 +123,7 @@ public class GrepFileTool implements ITool {
 
 	@Override
 	public String getDescription() {
-		return "Searches for text within project files, limited to the first " + MAX_RESULT + " results.";
+		return DESCRIPTION;
 	}
 
 	@Override
@@ -125,7 +131,7 @@ public class GrepFileTool implements ITool {
 		Map<String, Parameter> parameters = new HashMap<>();
 		parameters.put("query", Parameter.builder().string().description(QUERY_DESCRIPTION).build());
 		parameters.put("path", Parameter.builder().string().description(PATH_DESCRIPTION).build());
-		parameters.put("extension", Parameter.builder().string().description("file extension, ex `java`.").build());
+		parameters.put("extension", Parameter.builder().string().description(EXTENSION_DESCRIPTION).build());
 		return parameters;
 	}
 

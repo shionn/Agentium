@@ -14,6 +14,9 @@ import agentium.core.model.request.Tool.Function.Parameters.Parameter;
 
 public class ListProjectTool implements ITool {
 
+	private static final String DESCRIPTION = "List all projects in the workspace. Use it to discover project names, "
+			+ "which are required by tools taking a `project` parameter (BuildProject, RunTests, FindReferences).";
+
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
 		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
@@ -22,7 +25,7 @@ public class ListProjectTool implements ITool {
 
 	@Override
 	public String getDescription() {
-		return "List all project from workspace";
+		return DESCRIPTION;
 	}
 
 	@Override

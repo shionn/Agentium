@@ -21,6 +21,12 @@ import agentium.core.tool.parameter.ParameterReader;
 
 public class FindReferencesTool implements ITool {
 
+	private static final String PROJECT_DESCRIPTION = "name of the project that contains the class.";
+	private static final String TARGET_DESCRIPTION = "fully-qualified class or method whose references to find. "
+			+ "`com.example.Foo` for all usages, or `com.example.Foo#bar(java.lang.String)` for one method.";
+	private static final String DESCRIPTION = "Find the Java code elements that reference a given class or method, across the workspace. "
+			+ "Java symbols only - for text search (strings, config, non-Java files) use GrepFiles.";
+
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
 		IJavaProject project = new ParameterReader(Tool.FindReferences, parameters).retrieveProject();
@@ -43,27 +49,14 @@ public class FindReferencesTool implements ITool {
 
 	@Override
 	public String getDescription() {
-		return "Find every file and line that uses a given class or method.";
+		return DESCRIPTION;
 	}
 
 	@Override
 	public Map<String, Parameter> getParameters() {
 		Map<String, Parameter> parameters = new HashMap<String, Parameter>();
-		parameters
-				.put("target", Parameter
-						.builder()
-						.string()
-						.description(
-								"Fully-qualified class or method whose references to find. "
-										+ "'com.example.Foo' for all usages, or 'com.example.Foo#bar(java.lang.String)' for one method.")
-						.build());
-		parameters
-				.put("project",
-						Parameter
-								.builder()
-								.string()
-								.description("Name of the project that contains the class.")
-								.build());
+		parameters.put("target", Parameter.builder().string().description(TARGET_DESCRIPTION).build());
+		parameters.put("project", Parameter.builder().string().description(PROJECT_DESCRIPTION).build());
 		return parameters;
 	}
 

@@ -17,7 +17,8 @@ import agentium.core.model.request.Tool.Function.Parameters.Parameter;
 import agentium.core.tool.parameter.ParameterReader;
 
 public class CopyFileTool implements ITool {
-	private static final String DESCRIPTION = "Duplicate a file or folder in the workspace.";
+	private static final String DESCRIPTION = "Copy a file or folder in the workspace. "
+			+ "The target path must not already exist.";
 	private static final String SOURCE_DESCRIPTION = "workspace-relative path of the file or folder to copy (ex: /Project/subfolder/old.txt)";
 	private static final String TARGET_DESCRIPTION = "new workspace-relative path for the copy (ex: /Project/subfolder/copy.txt)";
 

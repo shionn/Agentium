@@ -243,7 +243,7 @@
   (l'utilisateur a implémenté, l'IA a guidé — plan `plans/refresh-project-tool-conductor.md`).
   `RefreshProjectTool` (`project` required, tous modes via le défaut d'`ITool#getModes`) :
   résolution via `ParameterReader#retrieveProject`, `refreshLocal(IResource.DEPTH_INFINITE,
-  NullProgressMonitor)`, verdict « Project [X] refreshed. ».
+  NullProgressMonitor)`, verdict « `Project [X] refreshed.` ».
   **Leçons** : `IProject.FORCE` n'est **pas** un depth — `refreshLocal` n'admet que
   `DEPTH_ZERO` / `DEPTH_ONE` / `DEPTH_INFINITE` (aucun mode FORCE, contrairement à ce que
   laissait croire l'API) ; `root.getProject(name)` ne renvoie **jamais** `null` (handle même

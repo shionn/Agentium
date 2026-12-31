@@ -14,8 +14,9 @@ import agentium.core.tool.parameter.ParameterReader;
 
 public class DeleteFileTool implements ITool {
 
-	private static final String DESCRIPTION = "Delete a file from the workspace.";
-	private static final String FILEPATH_DESCRIPTION = "workspace-relative path of the file to delete (ex: /Project/subfolder/filename.ext)";
+	private static final String DESCRIPTION = "Delete a file from the workspace. Deletion is permanent (no trash). "
+			+ "Files only - folders cannot be deleted.";
+	private static final String FILE_PATH_DESCRIPTION = "workspace-relative path of the file to delete (ex: /Project/subfolder/filename.ext)";
 
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
@@ -35,13 +36,7 @@ public class DeleteFileTool implements ITool {
 	@Override
 	public Map<String, Parameter> getParameters() {
 		Map<String, Parameter> parameters = new HashMap<String, Parameter>();
-		parameters
-				.put("filePath",
-						Parameter
-								.builder()
-								.string()
-								.description(FILEPATH_DESCRIPTION)
-								.build());
+		parameters.put("filePath", Parameter.builder().string().description(FILE_PATH_DESCRIPTION).build());
 		return parameters;
 	}
 

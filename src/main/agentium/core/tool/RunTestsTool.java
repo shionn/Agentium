@@ -19,7 +19,7 @@ public class RunTestsTool implements ITool {
 	private static final String DESCRIPTION = "Run the JUnit tests of the project and report the results. Use after code edits or "
 			+ "before finishing a task to verify that the tests still pass. The response contains a "
 			+ "summary (number of tests run, failures, skipped) followed by each failure with its " + "stack trace.";
-	private static final String PROJECT_DESCRIPTION = "name of the project to run tests in  (ex: `Agentium`)";
+	private static final String PROJECT_DESCRIPTION = "name of the project to run tests in (ex: `Agentium`)";
 	private static final String TEST_CLASS_DESCRIPTION = "fully qualified name of the test class to run "
 			+ "(ex: `agentium.core.client.stream.SseParserTest`). When omitted, all tests of the project are run";
 

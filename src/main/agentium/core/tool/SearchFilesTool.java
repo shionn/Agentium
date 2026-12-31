@@ -17,6 +17,10 @@ import agentium.core.tool.parameter.ParameterReader;
 
 public class SearchFilesTool implements ITool {
 
+	private static final String DESCRIPTION = "Find files by name in the workspace, recursively. Only * and ? wildcards are supported "
+			+ "(no regex, no content search - use GrepFiles to search inside files).";
+	private static final String PATH_DESCRIPTION = "workspace-relative path to search in. `/`=in all workspace, `/Project/`=in the project, `/Project/subfolder/`=in project subfolder";
+
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
 		StringMatcher query = new StringMatcher(
@@ -48,7 +52,7 @@ public class SearchFilesTool implements ITool {
 
 	@Override
 	public String getDescription() {
-		return "Find any files by name in project (*, ? wildcard supported). Default file-path finder.";
+		return DESCRIPTION;
 	}
 
 	@Override

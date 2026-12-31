@@ -9,7 +9,9 @@
 > - [🟡 Backlog conditionnels](#-backlog-conditionnels) — ne se déclenchent que sur symptôme
 > - [✅ Résolu](#-résolu) — journal (décisions et leçons conservées)
 >
-> Dernière mise à jour : **`RefreshProject` implémenté** (1ᵉ tool livré en mode Conductor,
+> Dernière mise à jour : **chantier « sessions » terminé** — `createNewSession` paresseux,
+> menu clic droit Renommer / Supprimer (`HistoryCombo`), `deleteCurrentSession` en soft delete
+> (`.json` → `.backup`). Précédent : **`RefreshProject` implémenté** (1ᵉ tool livré en mode Conductor,
 > l'utilisateur code, l'IA guide) ; tri acté des entrées commentées de l'enum `Tool` ;
 > `ReadConsoleLog` rejeté ; `JdtFinder#findProject` corrigé (garde `exists`/`isOpen`) ;
 > relecture du code → nouvelle section « 🐛 Bugs repérés » (sessions orphelines,
@@ -107,20 +109,14 @@
 
 ### 🐛 Bugs repérés en relisant le code (non symptomatiques)
 
-- [ ] **`SessionStore#init` recharge des sessions orphelines** : `sessions` est un `HashSet` et
-  `Session` n'a pas d'`equals`/`hashCode` → déduplication inefficace ; surtout, **rien ne
-  supprime jamais un fichier `.json`** : pas de « supprimer la session », pas de purge, et le
-  combo n'affiche que les 20 dernières. Le store grossit indéfiniment et `load()` peut restaurer
-  une session dont le fichier a disparu. À trancher : action « supprimer » dans `HistoryCombo`
-  (clic droit, à côté du renommage) + suppression du fichier, et/ou purge au-delà d'un N.
-- [ ] **`SessionStore#createNewSession` crée une session vide immédiatement** : `session = null`
-  puis `getCurrentSession()` → renvoie une session **fraîchement créée et ajoutée au set**, donc
-  un clic « New Session » pollue l'historique avec une entrée vide (affichée « UNAMED »). Voulu ?
-  Probablement à créer paresseusement (à la première `add`).
-- [ ] **`HistoryCombo#rename` lit `getCurrentSession()` sans garde** : le `mouseUp` teste
-  `isSessionOpen()` mais `InputDialog` est modal — si la session change entre-temps
-  (`chatService.newSession()`), `getCurrentSession()` en crée une nouvelle et le renommage
-  porte sur la mauvaise session (et `setTitle` + `saveCurrentSession` persiste un fantôme).
+- [ ] **Purge des `.backup` et `equals`/`hashCode` de `Session`** (reste du ticket « sessions
+  orphelines » — voir ✅ Résolu, chantier sessions) : la suppression existe désormais (soft
+  delete `.json` → `.backup` via `SessionStore#deleteCurrentSession`), mais rien ne nettoie
+  jamais les `.backup` du dossier `sessions/`, et `sessions` reste un `HashSet` avec un
+  `Session` sans `equals`/`hashCode` (déduplication inefficace). À trancher : purge des
+  `.backup` (délai ou N), et/ou `equals`/`hashCode` sur `Session`.
+  (Les tickets `createNewSession`, `rename` et le menu clic droit sont passés en ✅ Résolu —
+  voir « Persistance de l'historique ».)
 - [ ] **`PromptReader#readUserPrompt` ne devine pas le fichier de prompt** : dépendance implicite
   `mode.name().toLowerCase()` ↔ `META-INF/<mode>.user.prompt.md` — déjà identifié comme leçon
   (Conductor), mais **aucun test ne la protège** : ajouter un cas dans `ToolTest` (ou un test
@@ -350,6 +346,26 @@
 
 Détail complet, décisions et validation en conditions réelles : voir `docs/context/History.md`.
 
+- [x] **Chantier « sessions » (3 tickets corrélés)** — FAIT et validé en conditions réelles :
+  1. **`SessionStore#createNewSession` paresseux** — `session = null` sans appel à
+     `getCurrentSession()` ; `sessions.add(session)` déplacé dans `saveCurrentSession()` → un
+     clic « New Session » ne pollue plus l'historique avec une entrée vide « UNAMED », et le
+     set ne contient plus que des sessions sauvegardées.
+  2. **`HistoryCombo#rename` garde la session** — `getCurrentSession()` capturé dans une
+     variable locale avant l'`InputDialog`.
+  3. **Menu clic droit Renommer / Supprimer** (`Icons.PENCIL` / `Icons.WASTEBASKET`) +
+     `SessionStore#deleteCurrentSession` en **soft delete** : le `.json` est renommé en
+     `.backup` (pas de perte de données irréversible), retiré du set, `session = null`.
+     **Leçon UI (coûteuse)** : `setMenu(menu)` seul ouvre le menu aussi sur le dropdown du
+     combo ; le correctif validé est `MenuDetectListener` + ouverture manuelle avec conversion
+     des repères — **`MenuDetectEvent#x/y` sont en coordonnées écran**, `Combo#getBounds()` est
+     relatif au parent, donc la garde correcte est
+     `combo.getParent().toControl(event.x, event.y)` comparé à `getBounds()`, puis
+     `menu.setLocation(new Point(event.x, event.y))` + `menu.setVisible(true)`.
+     `Combo` n'expose pas d'`isDroppedDown()`, et les API inventées en cours de route
+     (`MenuFilter`, `toDisplay` sur le combo) n'existent pas — toujours vérifier par
+     l'auto-complétion avant de proposer du code SWT.
+     Reste ouvert : purge des `.backup` (voir 🐛 Bugs repérés).
 - [x] **Sauvegarde / rechargement des sessions** — FAIT : un fichier JSON par session dans
   `Platform.getStateLocation(bundle)/sessions/`, sauvegarde en fin de génération (`DONE`),
   `SessionStore` (init, create, load, save), `RequestBuilder` construit depuis `session.messages()`.

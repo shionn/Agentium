@@ -28,6 +28,7 @@ import jakarta.inject.Singleton;
 @Singleton
 public class SessionStore {
 
+	private static final String DATE_FORMAT = "yyyy-MM-dd-HH-mm-ss";
 	private Session session;
 	private Set<Session> sessions = new HashSet<Session>();
 
@@ -68,7 +69,8 @@ public class SessionStore {
 	public void saveCurrentSession() throws IOException {
 		if (session != null) {
 			sessions.add(session);
-			Path file = retrievePath(new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss-SSS").format(session.getCreateDate()) + ".json");
+			Path file = retrievePath(
+					new SimpleDateFormat(DATE_FORMAT).format(session.getCreateDate()) + ".json");
 			String json = new GsonBuilder().setPrettyPrinting().create().toJson(session);
 			Files.createDirectories(file.getParent());
 			Files
@@ -92,9 +94,10 @@ public class SessionStore {
 
 	public void deleteCurrentSession() {
 		if (session != null) {
-			Path original = retrievePath(new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss-SSS").format(session.getCreateDate()) + ".json");
+			Path original = retrievePath(
+					new SimpleDateFormat(DATE_FORMAT).format(session.getCreateDate()) + ".json");
 			Path destination = retrievePath(
-					new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss-SSS").format(session.getCreateDate()) + ".backup");
+					new SimpleDateFormat(DATE_FORMAT).format(session.getCreateDate()) + ".backup");
 			original.toFile().renameTo(destination.toFile());
 			sessions.remove(session);
 			session = null;

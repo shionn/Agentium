@@ -66,27 +66,6 @@ public class ParameterReader {
 		return root.getFolder(new Path(readRequiredValuedStringParam(parameter)));
 	}
 
-	public IResource readSourcePath() {
-		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
-		Path sourcePath = new Path(readRequiredValuedStringParam("sourcePath"));
-		IResource source = root.findMember(sourcePath);
-		if (source == null) {
-			throw new ToolExecutionException("Source [" + sourcePath.toString() + "] does not exist.");
-		}
-		return source;
-	}
-
-	public IResource readTargetPath() {
-		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
-		Path targetPath = new Path(
-				new ParameterReader(Tool.MoveFile, parameters).readRequiredValuedStringParam("targetPath"));
-		IResource target = root.findMember(targetPath);
-		if (target != null) {
-			throw new ToolExecutionException("Source [" + target.toString() + "] does not exist.");
-		}
-		return target;
-	}
-
 	public IResource readRessourcePath(String parameter) {
 		String path = readRequiredValuedStringParam(parameter);
 		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();

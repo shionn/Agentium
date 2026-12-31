@@ -9,7 +9,11 @@
 > - [🟡 Backlog conditionnels](#-backlog-conditionnels) — ne se déclenchent que sur symptôme
 > - [✅ Résolu](#-résolu) — journal (décisions et leçons conservées)
 >
-> Dernière mise à jour : **warnings de build résiduels soldés** — plus qu'**un seul** warning
+> Dernière mise à jour : **passe de relecture des descriptions des tools soldée** — les 16 tools
+> ont des descriptions homogènes (verbe + effet + quand utiliser, renvois croisés entre tools qui se
+> recoupent : `SearchFiles` ↔ `GrepFiles`, `WriteFile` ↔ `EditFile`, `FindReferences` = Java only).
+> Pur texte, aucun changement de comportement, 42 tests verts. Détail dans ✅ Résolu.
+> Précédent : **warnings de build résiduels soldés** — plus qu'**un seul** warning
 > (`build.properties:1`, volontaire) : `URL(String)` déprécié → `new URI(url).toURL()`
 > (`HttpUrlConnectionBuilder`, non cassant : signature `throws URISyntaxException` déjà en place),
 > `@SuppressWarnings("unchecked")` sur `ToolExecutionException#received`, `@SuppressWarnings("unused")`
@@ -56,12 +60,10 @@
 - [ ] **`AskUser` : rendre le dialog non-bloquant** (backlog différé) : la version actuelle est
   modale (`InputDialog` + `syncExec`, `blockOnOpen=true`) — empêche l'utilisateur de parcourir le
   code pendant la saisie. Tentatives non-bloquantes abandonnées pour l'instant (voir ✅ Résolu).
-- [ ] **Passe de relecture sur les descriptions des tools** : relire chaque `DESCRIPTION` /
-  `*_DESCRIPTION` des 16 tools (`Tool.java` les référence tous) et évaluer les améliorations :
-  cohérence de forme (verbe + effet, pas de promesse fausse — cf. le cas `SearchFiles`
-  « max 500 » qui promettait sans appliquer), clarté pour le LLM (quand utiliser / ne pas
-  utiliser, exemples de paths), et recoupement avec l'inventaire à documenter (ticket
-  « Documenter l'inventaire des outils »). Pur du texte, aucun changement de comportement.
+- [x] **Passe de relecture sur les descriptions des tools** — FAIT : 16 tools relus, harmonisés
+  (verbe + effet + quand utiliser, renvois croisés), fausses promesses et défauts corrigés ;
+  décisions et leçons dans ✅ Résolu. Reste ouvert (ticket séparé) : mention « plan style guide »
+  de `WritePlanTool` à traiter avec le prompt du mode Plan.
 
 ### 🧪 Tests
 
@@ -213,6 +215,36 @@
 > le raisonnement complet vit dans l'historique git et `History.md`.
 
 ### Outils
+
+- [x] **Passe de relecture des descriptions des tools** — FAIT : les 16 tools (`DESCRIPTION` +
+  descriptions de paramètres) relus et harmonisés.
+  **Principe retenu : verbe + effet + quand utiliser / ne pas utiliser, avec renvois croisés**
+  entre tools qui se recoupent — `SearchFiles` (nommer un fichier) ↔ `GrepFiles` (chercher dans le
+  contenu), `WriteFile` (créer) ↔ `EditFile` (modifier), `FindReferences` (Java only → renvoi vers
+  `GrepFiles` pour tout le reste).
+  **Corrections appliquées** : fausse promesse « every file and line » de `FindReferencesTool`
+  (le code retourne des éléments Java, pas fichiers + lignes) réécrite ; paramètre `content` de
+  `WriteFileTool` **sans description du tout** → ajoutée ; defaults annoncés sur les paramètres
+  optionnels (`startLine` / `endLine` de `ReadFileTool`, `extension` de `GrepFileTool`) ;
+  `GrepFileTool` concatène `MAX_RESULT` / `MAX_FILE_MATCH` / `MAX_LINE_LENGTH` dans sa description
+  (la promesse ne peut plus diverger du code) ; double espace dans `RunTestsTool#PROJECT_DESCRIPTION`
+  corrigé ; `DeleteFileTool` annonce « permanent (no trash), files only » ; `CopyFileTool` /
+  `MoveFileTool` annoncent « target path must not already exist » (cohérent avec les
+  `ToolExecutionException` réelles) ; forme path harmonisée : « workspace-relative path of the
+  file » (`ReadFile`, `WriteFile`, `EditFile`) vs « ... of the file or folder to
+  copy/move/delete » (`CopyFile`, `MoveFile`, `DeleteFile`) vs `PATH_DESCRIPTION` (chemins de
+  recherche) ; majuscule isolée de `FindReferencesTool#project` corrigée, guillemets simples →
+  backticks dans les exemples.
+  **Décision actée : pas de constantes partagées dans `ITool`** — les tentatives de factorisation
+  (`FILE_PATH_DESCRIPTION` / `RESOURCE_PATH_DESCRIPTION` dans l'interface, avec suffixe verbe en
+  concaténation) ont été écartées en cours de route : trop complexes pour le bénéfice. Chaque tool
+  porte ses propres descriptions en constantes locales (pattern `DESCRIPTION` déjà existant).
+  **Leçon** : la duplication assumée du texte de `PATH_DESCRIPTION` (×3 : `GrepFiles`,
+  `SearchFiles`, `ReadProjectProblems`) est acceptable parce que les 3 tools vivent dans le même
+  package (recherche globale triviale) — ne pas sur-factoriser un texte court.
+  **Reste ouvert (ticket séparé)** : `WritePlanTool#CONTENT_DESCRIPTION` mentionne « respecting the
+  plan style guide » sans que le LLM y ait accès via le schéma — à traiter avec le prompt du mode
+  Plan (préciser où le guide vit ou retirer la mention).
 
 - [x] **`CopyFile`** — FAIT : `CopyFileTool` calqué sur `MoveFileTool` (mêmes paramètres
   `sourcePath` / `targetPath` required, Agent-only) : gardes source inexistante / cible déjà

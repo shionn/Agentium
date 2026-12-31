@@ -9,10 +9,6 @@ import agentium.core.model.request.Tool.Function.Parameters.Parameter;
 
 public interface ITool {
 
-//	static final String PATH_DESCRIPTION = "workspace-relative path to search in. `/`=in all workspace, `/Project/`=in the project, `/Project/subfolder/`=in project subfolder";
-//	static final String FILE_PATH_DESCRIPTION = "workspace-relative path of the file (ex: /Project/subfolder/filename.ext)";
-//	static final String RESOURCE_PATH_DESCRIPTION = "workspace-relative path of the file or folder (ex: /Project/subfolder/name)";
-
 	String doTooling(Map<String, Object> parameters) throws Exception;
 
 	default String getName() {

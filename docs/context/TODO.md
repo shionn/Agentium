@@ -143,10 +143,10 @@
 - [ ] **`WritePlanTool` : `content` vide accepté** (crée un `.md` vide) — passer par
   `readRequiredValuedStringParam("content")` si on veut être strict.
 - [ ] **Warnings de build résiduels** : `ToolExecutionException:43` unchecked cast,
-  `ChatView:162/172` paramètres lambda inutilisés, `FakeHttpURLConnection` champs non utilisés,
-  `plugin.xml:31` identifiant `agentium.views.SampleView` introuvable (view sample morte ?).
+  `ChatView:162/172` paramètres lambda inutilisés, `FakeHttpURLConnection` champs non utilisés.
   *Note : le warning `build.properties:1` (`src/test/` absent de `source..`) est volontaire et
   n'est **pas** à corriger — voir ✅ Résolu.*
+  *(Soldé depuis : la view sample `plugin.xml` et `contexts.xml` — voir ✅ Résolu.)*
 
 ---
 
@@ -485,3 +485,14 @@ Détail complet, décisions et validation en conditions réelles : voir `docs/co
   source avec `output="bin/test"`, donc les tests compilent et s'exécutent sans que le contenu
   livré change — c'est exactement la séparation production / test qu'on veut. **Ne pas « corriger »
   ce warning.**
+
+- [x] **Nettoyage `plugin.xml` + `build.properties`** — FAIT : la view sample
+  `agentium.views.SampleView` (référencée mais inexistante → warning permanent `plugin.xml:31`)
+  a été retirée ; il ne reste que `ChatView`, la seule view réellement utilisée. Au passage,
+  `contexts.xml` était listé dans `bin.includes` alors que le fichier n'existe pas dans le
+  workspace (warning `build.properties:7`, apparu **après** le nettoyage du `plugin.xml`) →
+  retiré de la liste. **Leçon** : nettoyer un warning en découvre un autre — `bin.includes`
+  peut référencer des fichiers déjà supprimés ; vérifier que chaque entrée correspond à un
+  fichier présent. Warnings restants après nettoyage : `src/test/` hors `source..` (volontaire),
+  unchecked cast `ToolExecutionException:43`, lambda `ChatView:162/172`, champs
+  `FakeHttpURLConnection`, constructeur déprécié `URL(String)`.

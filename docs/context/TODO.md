@@ -9,7 +9,11 @@
 > - [🟡 Backlog conditionnels](#-backlog-conditionnels) — ne se déclenchent que sur symptôme
 > - [✅ Résolu](#-résolu) — journal (décisions et leçons conservées)
 >
-> Dernière mise à jour : **chantier « sessions » terminé** — `createNewSession` paresseux,
+> Dernière mise à jour : **enum `Tool` trié, « Compléter les outils » soldé** — `CopyFile`
+> implémenté (`CopyFileTool`, calqué sur `MoveFile`), `FindJavaType` / `FindResource` /
+> `ReplaceLines` / `TypeHierarchy` rayés (couverts par les tools existants), `SearchWeb`
+> basculé en backlog conditionnel ; commentaires retirés de l'enum.
+> Précédent : **chantier « sessions » terminé** — `createNewSession` paresseux,
 > menu clic droit Renommer / Supprimer (`HistoryCombo`), `deleteCurrentSession` en soft delete
 > (`.json` → `.backup`). Précédent : **`RefreshProject` implémenté** (1ᵉ tool livré en mode Conductor,
 > l'utilisateur code, l'IA guide) ; tri acté des entrées commentées de l'enum `Tool` ;
@@ -30,16 +34,10 @@
 
 ### 🔜 Outils à implémenter
 
-- [ ] **Compléter les outils** : entrées commentées dans l'enum `Tool` — tri par ordre
-  d'importance acté :
-  1. **`RefreshProject`** — FAIT ✅ (voir ✅ Résolu)
-  2. **`CopyFile`** — à implémenter (complète `MoveFile` / `DeleteFile`, effort faible)
-  3. **`TypeHierarchy`** — backlog conditionnel (couvert en partie par `FindReferences`)
-  4. **`SearchWeb`** — backlog conditionnel (chantier réseau à part, à repousser)
-  5. **`FindJavaType`** — à rayer (couvert par `SearchFiles` + `GrepFiles`)
-  6. **`FindResource`** — à rayer (couvert par `SearchFiles`)
-  7. **`ReplaceLines`** — à rayer (doublon d'`EditFile` ; remplacer par numéros de ligne
-     serait plus fragile pour un LLM)
+- [x] **Compléter les outils** : FAIT — tri acté appliqué à l'enum `Tool` (voir ✅ Résolu) :
+  `RefreshProject` et `CopyFile` faits, `FindJavaType` / `FindResource` / `ReplaceLines` /
+  `TypeHierarchy` rayés (couvert par les tools existants), `SearchWeb` basculé en backlog
+  conditionnel ; commentaires retirés de l'enum.
 - [ ] **`AskUser` : rendre le dialog non-bloquant** (backlog différé) : la version actuelle est
   modale (`InputDialog` + `syncExec`, `blockOnOpen=true`) — empêche l'utilisateur de parcourir le
   code pendant la saisie. Tentatives non-bloquantes abandonnées pour l'instant (voir ✅ Résolu).
@@ -157,6 +155,13 @@
 
 > Ces tickets ne se déclenchent que si un plantage ou un symptôme se reproduit.
 
+### Outils repoussés
+
+- [ ] **`TypeHierarchy`** : couvert en partie par `FindReferences` — à reprendre seulement si
+  la navigation de hiérarchie de types devient un besoin récurrent.
+- [ ] **`SearchWeb`** : chantier réseau à part (proxy/certificats, sandbox, timeouts) — à
+  repousser, à reconsidérer peut-être avec le chantier MCP.
+
 ### Robustesse `PromptReader` (si plantage)
 
 - [ ] **Garde `is == null` dans `PromptReader#readRaw`** : NPE si un fichier de prompt manque
@@ -187,6 +192,17 @@
 > le raisonnement complet vit dans l'historique git et `History.md`.
 
 ### Outils
+
+- [x] **`CopyFile`** — FAIT : `CopyFileTool` calqué sur `MoveFileTool` (mêmes paramètres
+  `sourcePath` / `targetPath` required, Agent-only) : gardes source inexistante / cible déjà
+  existante / copie d'un dossier dans lui-même (`isPrefixOf`), puis `IResource#copy(target,
+  true, monitor)` — `force=true` (écrase sans invite ; sans risque vu la garde « cible existe »).
+  **Leçon API** : `IResource#copy` a une signature à **3** arguments (`IPath, boolean,
+  IProgressMonitor`), pas 4 comme `move` — compiler avant de valider. **Différence avec
+  `MoveFile` assumée** : pas d'appel à
+  `FileWriter#createParentFolder` — `IResource#copy` crée les dossiers parents de la cible
+  nativement ; l'override de `MoveFile` ne servait qu'à `IFile#write` (qui échoue sur un
+  parent inexistant).
 
 - [x] **`ReadConsoleLog`** — REJETÉ : `RunTests` couvre déjà le besoin (verdict + stack
   traces), `ReadProjectProblems` couvre les problèmes de projet, et aucun outil

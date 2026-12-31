@@ -10,23 +10,18 @@ import agentium.core.model.request.Tool.Function.Parameters.Parameter;
 public enum Tool implements ITool {
 	AskUser(new AskUserTool()),
 	BuildProject(new BuildProjectTool()),
-	// CopyFile
+	CopyFile(new CopyFileTool()),
 	DeleteFile(new DeleteFileTool()),
 	EditFile(new EditFileTool()),
-	// FindJavaType //2
 	FindReferences(new FindReferencesTool()),
-	// FindResource //2
 	GrepFiles(new GrepFileTool()),
 	ListProject(new ListProjectTool()),
 	MoveFile(new MoveFileTool()),
 	ReadFile(new ReadFileTool()),
 	ReadProjectProblems(new ReadProjectProblemsTool()),
-	// ReplaceLines()
 	RefreshProject(new RefreshProjectTool()),
 	RunTests(new RunTestsTool()),
 	SearchFiles(new SearchFilesTool()),
-	// TypeHierarchy()
-	// SearchWeb(),
 	WriteFile(new WriteFileTool()),
 	WritePlan(new WritePlanTool())
 	;

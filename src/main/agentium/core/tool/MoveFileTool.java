@@ -9,8 +9,8 @@ import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.IWorkspaceRoot;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.NullProgressMonitor;
-import org.eclipse.core.runtime.Path;
 
 import agentium.core.mode.Mode;
 import agentium.core.model.request.Tool.Function.Parameters.Parameter;
@@ -24,24 +24,16 @@ public class MoveFileTool implements ITool {
 
 	@Override
 	public String doTooling(Map<String, Object> parameters) throws Exception {
-		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
-		Path sourcePath = new Path(
-				new ParameterReader(Tool.MoveFile, parameters).readRequiredValuedStringParam("sourcePath"));
-		Path targetPath = new Path(
-				new ParameterReader(Tool.MoveFile, parameters).readRequiredValuedStringParam("targetPath"));
-		IResource source = root.findMember(sourcePath);
-		IResource target = root.findMember(targetPath);
-		if (source == null) {
-			throw new ToolExecutionException(
-					"Source [" + sourcePath.toString() + "] does not exist.");
-		}
-		if (target != null) {
-			throw new ToolExecutionException("Target [" + targetPath.toString() + "] already exists.");
-		}
+		IResource source = new ParameterReader(Tool.MoveFile, parameters).readSourcePath();
+		IResource target = new ParameterReader(Tool.MoveFile, parameters).readTargetPath();
+		IPath sourcePath = source.getFullPath();
+		IPath targetPath = target.getFullPath();
+
 		if (source.getType() == IResource.FOLDER && sourcePath.isPrefixOf(targetPath)) {
 			throw new ToolExecutionException(
 					"Cannot move folder [" + sourcePath + "] into itself or one of its descendants.");
 		}
+		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
 		new FileWriter().createParentFolder(root.getFile(targetPath));
 		try {
 			source.move(targetPath, true, new NullProgressMonitor());

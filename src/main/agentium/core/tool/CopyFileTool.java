@@ -1,0 +1,64 @@
+package agentium.core.tool;
+
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.eclipse.core.resources.IResource;
+import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.IPath;
+import org.eclipse.core.runtime.NullProgressMonitor;
+
+import agentium.core.mode.Mode;
+import agentium.core.model.request.Tool.Function.Parameters.Parameter;
+import agentium.core.tool.parameter.ParameterReader;
+
+public class CopyFileTool implements ITool {
+	private static final String DESCRIPTION = "Duplicate a file or folder in the workspace.";
+	private static final String SOURCE_DESCRIPTION = "workspace-relative path of the file or folder to copy (ex: /Project/subfolder/old.txt)";
+	private static final String TARGET_DESCRIPTION = "new workspace-relative path for the copy (ex: /Project/subfolder/copy.txt)";
+
+	@Override
+	public String doTooling(Map<String, Object> parameters) throws Exception {
+		IResource source = new ParameterReader(Tool.MoveFile, parameters).readSourcePath();
+		IResource target = new ParameterReader(Tool.MoveFile, parameters).readTargetPath();
+		IPath sourcePath = source.getFullPath();
+		IPath targetPath = target.getFullPath();
+
+		if (source.getType() == IResource.FOLDER && sourcePath.isPrefixOf(targetPath)) {
+			throw new ToolExecutionException(
+					"Cannot copy folder [" + sourcePath + "] into itself or one of its descendants.");
+		}
+		try {
+			source.copy(targetPath, true, new NullProgressMonitor());
+		} catch (CoreException e) {
+			throw new ToolExecutionException("Copy failed: " + e.getMessage());
+		}
+		return "Resource copied to " + targetPath;
+	}
+
+	@Override
+	public String getDescription() {
+		return DESCRIPTION;
+	}
+
+	@Override
+	public Map<String, Parameter> getParameters() {
+		Map<String, Parameter> parameters = new HashMap<String, Parameter>();
+		parameters.put("sourcePath", Parameter.builder().string().description(SOURCE_DESCRIPTION).build());
+		parameters.put("targetPath", Parameter.builder().string().description(TARGET_DESCRIPTION).build());
+		return parameters;
+	}
+
+	@Override
+	public List<String> getRequiredParameters() {
+		return Arrays.asList("sourcePath", "targetPath");
+	}
+
+	@Override
+	public List<Mode> getModes() {
+		return Arrays.asList(Mode.Agent);
+	}
+
+}

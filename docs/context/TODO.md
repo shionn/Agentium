@@ -9,7 +9,16 @@
 > - [🟡 Backlog conditionnels](#-backlog-conditionnels) — ne se déclenchent que sur symptôme
 > - [✅ Résolu](#-résolu) — journal (décisions et leçons conservées)
 >
-> Dernière mise à jour : **enum `Tool` trié, « Compléter les outils » soldé** — `CopyFile`
+> Dernière mise à jour : **section « 🐛 Bugs repérés » soldée** — purge des `.backup` acceptée
+> telle quelle (volume borné, aucun symptôme) et `build.properties` / `src/test/` **volontairement**
+> hors de `source..` (les tests ne doivent pas être livrés dans le jar) ; warning de build
+> conservé assumé. Précédent : **`lgger` soldé par suppression** — le champ `ILog` de
+> `PromptReader` a disparu au profit d'un appel inline `Platform.getLog(...)` au point d'usage.
+> Précédent : **test de la convention de prompt** — `ModeTest` parcourt `Mode.values()`
+> et vérifie `META-INF/<mode>.user.prompt.md` (résolution par `new File(...)`, `META-INF/` étant
+> hors classpath des JUnit) ; garde `is == null` de `readRaw` abandonnée ; `Session` a son
+> `equals`/`hashCode` (reste : purge des `.backup`). Précédent : **enum `Tool` trié,
+> « Compléter les outils » soldé** — `CopyFile`
 > implémenté (`CopyFileTool`, calqué sur `MoveFile`), `FindJavaType` / `FindResource` /
 > `ReplaceLines` / `TypeHierarchy` rayés (couverts par les tools existants), `SearchWeb`
 > basculé en backlog conditionnel ; commentaires retirés de l'enum.
@@ -113,19 +122,21 @@
 
 ### 🐛 Bugs repérés en relisant le code (non symptomatiques)
 
-- [ ] **Purge des `.backup` de `SessionStore`** (reste du ticket « sessions orphelines » —
-  voir ✅ Résolu, chantier sessions) : la suppression existe désormais (soft delete `.json` →
-  `.backup` via `SessionStore#deleteCurrentSession`), mais rien ne nettoie jamais les `.backup`
-  du dossier `sessions/` — ils s'accumulent indéfiniment. À trancher : purge à la suppression
-  (définitive après un délai), ou rotation (N derniers `.backup` conservés).
+- [x] **Purge des `.backup` de `SessionStore`** — ACCEPTÉ TEL QUEL (reste du ticket « sessions
+  orphelines », voir ✅ Résolu) : les `.backup` s'accumulent dans `sessions/`, mais le volume est
+  borné en pratique (une suppression = un fichier, projet perso) et aucun symptôme observé.
+  Pas de purge ni de rotation pour l'instant — à reprendre seulement si le dossier devient
+  encombrant.
   *(La moitié « `equals`/`hashCode` de `Session` » est soldée — voir ✅ Résolu.)*
   (Les tickets `createNewSession`, `rename` et le menu clic droit sont passés en ✅ Résolu —
   voir « Persistance de l'historique ».)
-- [ ] **`PromptReader` : champ `lgger`** (typo) — nommé « log » et `static final` par cohérence
-  avec les autres classes du bundle (déjà noté en ✅ Résolu, toujours pas fait).
-- [ ] **`build.properties` : `src/test/` absent de `source..`** (warning de build permanent) —
-  soit l'ajouter (`source.. = src/main/, src/test/`), soit accepter le warning. À trancher :
-  l'ajouter changerait le runtime du bundle (les tests ne devraient pas être dans le jar).
+
+- [x] **`build.properties` : `src/test/` absent de `source..`** — ACCEPTÉ TEL QUEL : le warning
+  de build est volontaire. `src/test/` ne doit **surtout pas** être ajouté à `source..` — cela
+  ferait partie des ressources du bundle et **les tests seraient livrés dans le jar** (et donc
+  dans le runtime Eclipse). Le dossier `META-INF/` n'est pas non plus à ajouter pour la même
+  raison. `.classpath` declare bien `src/test` en source (output `bin/test`) → les tests
+  compilent et tournent sans toucher au contenu livré.
 
 ### ℹ️ Micro-détails (optionnel)
 
@@ -134,6 +145,8 @@
 - [ ] **Warnings de build résiduels** : `ToolExecutionException:43` unchecked cast,
   `ChatView:162/172` paramètres lambda inutilisés, `FakeHttpURLConnection` champs non utilisés,
   `plugin.xml:31` identifiant `agentium.views.SampleView` introuvable (view sample morte ?).
+  *Note : le warning `build.properties:1` (`src/test/` absent de `source..`) est volontaire et
+  n'est **pas** à corriger — voir ✅ Résolu.*
 
 ---
 
@@ -165,8 +178,10 @@
 
 ### Robustesse `PromptReader` (si plantage)
 
-- [ ] **Garde `is == null` dans `PromptReader#readRaw`** : NPE si un fichier de prompt manque
-  dans `META-INF/` (le `BufferedReader` plante sur un `InputStream` null).
+- [x] **Garde `is == null` dans `PromptReader#readRaw`** — ABANDONNÉ : `META-INF/` fait partie
+  des ressources du bundle, le fichier de prompt existe toujours côté production, et
+  `ModeTest#testUrderPromptExists` protège la convention de nommage (voir ✅ Résolu). Pas de
+  « ceinture et bretelles » — décision actée.
 - [ ] **Garde `Context#getProjectName() == null`** : `line.replace("{PROJECT}", null)` lève une NPE
   et `readFile` construit le chemin `/null/.agentium/AGENTS.md`. Nécessaire si un jour
   `Context#isValued()` est relaxé pour permettre le chat sans projet sélectionné
@@ -431,5 +446,42 @@ Détail complet, décisions et validation en conditions réelles : voir `docs/co
 
 - [x] **Le fallback « No AGENTS.md found » masquait les vraies erreurs** — FAIT :
   `readFile` loggue désormais l'`IOException`/`CoreException` via `ILog` (`Platform.getLog(...)`)
-  avant de retourner le fallback. Note : nommer le champ `lgger` → `log` (typo) et le rendre
-  `static final` par cohérence avec les autres classes du bundle.
+  avant de retourner le fallback.
+
+- [x] **`PromptReader` : champ `lgger`** (typo) — SOLDÉ par **suppression** : le champ a
+  disparu, le logger est appelé en ligne (`Platform.getLog(PromptReader.class).warn(...)` dans
+  `readFile`). Aucune occurrence de `lgger` dans `src/`.
+  **Décision actée : ne pas réintroduire de champ `static final ILog log`.** La cohérence avec
+  les autres classes du bundle est volontairement abandonnée ici : un champ de logger est
+  résolu à l'initialisation de la classe et **empêche d'écrire un test unitaire** sur
+  `PromptReader` — c'est le piège déjà encounteré avec le `<clinit>` de `GrepFileTool` (cf.
+  ticket Tycho). L'appel inline ne s'exécute que dans le `catch`, donc le reste de la classe
+  reste testable. **Leçon générale** : ne pas extraire de champ `ILog static final` dans un
+  bundle E4 si la classe doit rester testable hors OSGi ; appeler `Platform.getLog(...)` au
+  point d'usage.
+
+- [x] **`PromptReader#readUserPrompt` : test de la convention de nommage** — FAIT :
+  `ModeTest#testUrderPromptExists` (`src/test/agentium/core/mode/`) parcourt `Mode.values()` et
+  vérifie la présence de `META-INF/<mode>.user.prompt.md`. La dépendance implicite
+  `mode.name().toLowerCase()` ↔ nom de fichier est désormais protégée : tout nouveau mode mal
+  nommé fait échouer le test au lieu d'une NPE en session réelle.
+  **Chemin de résolution retenu : `new File("META-INF/...")`, pas le classpath.** Le dossier
+  `META-INF/` est à la racine du projet et donc **hors classpath** des JUnit (`src/main` et
+  `src/test` sont les seules sources) ; `getResourceAsStream` comme
+  `PromptReader.class.getResource("/META-INF/...")` renvoient `null`. Le chemin relatif
+  fonctionne parce que le runner JUnit Eclipse a la racine du projet comme working directory.
+  **Décision actée : pas de garde `is == null` dans `readRaw`** — `META-INF/` fait partie des
+  ressources du bundle, le fichier existe toujours côté production ; le test suffit et le
+  ticket « garde `is == null` » du backlog conditionnel est abandonné pour la même raison.
+
+- [x] **`Session` : `equals` / `hashCode`** — FAIT (implémentés avec le soft delete) :
+  `hashCode` sur `createDate`, `equals` par égalité de hash → le `HashSet` de `SessionStore`
+  déduplique réellement. La purge des `.backup` est acceptée telle quelle (voir 🐛 Bugs repérés).
+
+- [x] **`build.properties` : `src/test/` hors de `source..`** — DÉCISION ACTÉE : le warning de
+  build est **volontaire et assumé**. Ajouter `src/test/` à `source..` le ferait entrer dans les
+  ressources du bundle → **les tests seraient livrés dans le jar** et dans le runtime Eclipse.
+  Même raisonnement pour tout autre dossier non livré. `.classpath` déclare déjà `src/test` en
+  source avec `output="bin/test"`, donc les tests compilent et s'exécutent sans que le contenu
+  livré change — c'est exactement la séparation production / test qu'on veut. **Ne pas « corriger »
+  ce warning.**

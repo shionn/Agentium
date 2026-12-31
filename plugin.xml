@@ -26,19 +26,4 @@
 		</view>
 	</extension>
 
-	<extension point="org.eclipse.ui.perspectiveExtensions">
-		<perspectiveExtension targetID="org.eclipse.jdt.ui.JavaPerspective">
-			<view id="agentium.views.SampleView"
-				relative="org.eclipse.ui.views.ProblemView"
-				relationship="right"
-				ratio="0.5">
-			</view>
-		</perspectiveExtension>
-	</extension>
-
-	<extension point="org.eclipse.help.contexts">
-		<contexts file="contexts.xml">
-		</contexts>
-	</extension>
-
 </plugin>

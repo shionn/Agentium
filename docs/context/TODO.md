@@ -41,6 +41,12 @@
 - [ ] **`AskUser` : rendre le dialog non-bloquant** (backlog différé) : la version actuelle est
   modale (`InputDialog` + `syncExec`, `blockOnOpen=true`) — empêche l'utilisateur de parcourir le
   code pendant la saisie. Tentatives non-bloquantes abandonnées pour l'instant (voir ✅ Résolu).
+- [ ] **Passe de relecture sur les descriptions des tools** : relire chaque `DESCRIPTION` /
+  `*_DESCRIPTION` des 16 tools (`Tool.java` les référence tous) et évaluer les améliorations :
+  cohérence de forme (verbe + effet, pas de promesse fausse — cf. le cas `SearchFiles`
+  « max 500 » qui promettait sans appliquer), clarté pour le LLM (quand utiliser / ne pas
+  utiliser, exemples de paths), et recoupement avec l'inventaire à documenter (ticket
+  « Documenter l'inventaire des outils »). Pur du texte, aucun changement de comportement.
 
 ### 🧪 Tests
 
@@ -203,6 +209,15 @@
   `FileWriter#createParentFolder` — `IResource#copy` crée les dossiers parents de la cible
   nativement ; l'override de `MoveFile` ne servait qu'à `IFile#write` (qui échoue sur un
   parent inexistant).
+
+- [x] **`FindJavaType` / `FindResource` / `ReplaceLines`** — RAYÉS : commentaires retirés de
+  l'enum `Tool`, aucune implémentation prévue.
+  - `FindJavaType` (type par nom) : couvert par `SearchFiles` (nom de fichier →
+    `query=Tool*.java`) + `GrepFiles` (référence dans le contenu).
+  - `FindResource` : couvert par `SearchFiles` (seuls `*` / `?` sont supportés, pas de regex).
+  - `ReplaceLines` : doublon d'`EditFile` et surtout **plus fragile pour un LLM** — des
+    numéros de ligne dérivent dès qu'un edit précédent décale le fichier, alors qu'`EditFile`
+    ancre sur du texte exact (et refuse déjà les recouvrements).
 
 - [x] **`ReadConsoleLog`** — REJETÉ : `RunTests` couvre déjà le besoin (verdict + stack
   traces), `ReadProjectProblems` couvre les problèmes de projet, et aucun outil

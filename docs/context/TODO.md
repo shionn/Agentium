@@ -9,7 +9,13 @@
 > - [🟡 Backlog conditionnels](#-backlog-conditionnels) — ne se déclenchent que sur symptôme
 > - [✅ Résolu](#-résolu) — journal (décisions et leçons conservées)
 >
-> Dernière mise à jour : **section « 🐛 Bugs repérés » soldée** — purge des `.backup` acceptée
+> Dernière mise à jour : **warnings de build résiduels soldés** — plus qu'**un seul** warning
+> (`build.properties:1`, volontaire) : `URL(String)` déprécié → `new URI(url).toURL()`
+> (`HttpUrlConnectionBuilder`, non cassant : signature `throws URISyntaxException` déjà en place),
+> `@SuppressWarnings("unchecked")` sur `ToolExecutionException#received`, `@SuppressWarnings("unused")`
+> sur les lambda `ChatView`, champs morts de `FakeHttpURLConnection` retirés. Compilation des tests
+> corrigée au passage (`throws URISyntaxException` manquant dans `LlmClientStreamTest`). 42 tests
+> verts. Précédent : **section « 🐛 Bugs repérés » soldée** — purge des `.backup` acceptée
 > telle quelle (volume borné, aucun symptôme) et `build.properties` / `src/test/` **volontairement**
 > hors de `source..` (les tests ne doivent pas être livrés dans le jar) ; warning de build
 > conservé assumé. Précédent : **`lgger` soldé par suppression** — le champ `ILog` de
@@ -142,11 +148,10 @@
 
 - [ ] **`WritePlanTool` : `content` vide accepté** (crée un `.md` vide) — passer par
   `readRequiredValuedStringParam("content")` si on veut être strict.
-- [ ] **Warnings de build résiduels** : `ToolExecutionException:43` unchecked cast,
-  `ChatView:162/172` paramètres lambda inutilisés, `FakeHttpURLConnection` champs non utilisés.
-  *Note : le warning `build.properties:1` (`src/test/` absent de `source..`) est volontaire et
-  n'est **pas** à corriger — voir ✅ Résolu.*
-  *(Soldé depuis : la view sample `plugin.xml` et `contexts.xml` — voir ✅ Résolu.)*
+- [x] **Warnings de build résiduels** — SOLDÉS : plus qu'**un seul** warning de build dans tout le
+  projet, `build.properties:1` (`src/test/` absent de `source..`), qui est **volontaire** et ne
+  doit pas être corrigé (voir ✅ Résolu). Détail des corrections dans ✅ Résolu — Robustesse &
+  nettoyage.
 
 ---
 
@@ -495,4 +500,31 @@ Détail complet, décisions et validation en conditions réelles : voir `docs/co
   peut référencer des fichiers déjà supprimés ; vérifier que chaque entrée correspond à un
   fichier présent. Warnings restants après nettoyage : `src/test/` hors `source..` (volontaire),
   unchecked cast `ToolExecutionException:43`, lambda `ChatView:162/172`, champs
-  `FakeHttpURLConnection`, constructeur déprécié `URL(String)`.
+  `FakeHttpURLConnection`, constructeur déprécié `URL(String)` — tous soldés ensuite (ticket
+  suivant).
+
+- [x] **Warnings de build résiduels** — SOLDÉS, il ne reste que `build.properties:1` (volontaire).
+  - **`HttpUrlConnectionBuilder` : `URL(String)` déprécié (Java 20+)** → remplacé par
+    `new URI(url).toURL()`. **Vérifié non cassant avant commit** : la signature
+    `open(String) throws IOException, URISyntaxException` était **déjà** en place (l'ancien
+    `new URL(String)` levait `MalformedURLException`, un `IOException`), donc aucun appelant à
+    adapter (`LlmClient#openConnection`, `ChatService#listModels`, `ChatView`). Sémantique
+    légèrement plus stricte (une URL invalide au sens URI lève `URISyntaxException`).
+    **Leçon** : un changement d'API dépréciée peut casser la **compilation des tests** sans
+    casser le code de production — ici `LlmClientStreamTest` n'avait pas `URISyntaxException`
+    dans ses `throws` (le 3ᵉ test passait parce qu'il passait par un lambda `assertThrows`,
+    qui absorbe l'exception). Erreur obtenue : `java.lang.Error: Unresolved compilation
+    problem` au run, pas un échec d'assertion — à ne pas confondre avec un test rouge logique.
+  - **`ToolExecutionException#received`** : `@SuppressWarnings("unchecked")` sur la méthode —
+    le cast `(Map<String, Object>) map` est inoffensif (le `instanceof Map map` garantit la
+    présence d'entrées, et la méthode ne fait que lire les clés/valeurs en `String`/`Object`).
+  - **`ChatView` lambda `ModifyEvent e`** : `@SuppressWarnings("unused")` **au paramètre**. Le
+    paramètre est **impossible** à retirer — `ModifyListener#modify(ModifyEvent)` a cette
+    signature, le lambda ne compilerait plus. Le underscore n'existe pas pour les lambda en
+    Java. Décision : annoter plutôt que changer le comportement (réagir seulement sur
+    `e.detail == SWT.MODIFY` serait un changement fonctionnel, pas une purification).
+  - **`FakeHttpURLConnection`** : champs `lineCount` / `maxLines` (jamais lus ni écrits)
+    retirés — restes d'une intention de simulation de coupure de flux jamais câblée ; `lines`
+    et `responseCode` (utilisés) sont conservés.
+  **Résultat** : build 0 erreur et **1 seul warning** (`build.properties:1`, volontaire) ;
+  `RunTests` 42/42 verts.

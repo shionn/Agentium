@@ -57,28 +57,19 @@ public class SessionStore {
 		if (session == null) {
 			session = new Session();
 			session.setProject(Context.getInstance().getProjectName());
-			sessions.add(session);
 		}
 		return session;
 	}
 
 	public List<Session> listLastSession(int size) {
-		return sessions.stream()
-				.sorted(Comparator.comparing(Session::getUpdateDate).reversed())
-				.limit(size)
-				.toList();
+		return sessions.stream().sorted(Comparator.comparing(Session::getUpdateDate).reversed()).limit(size).toList();
 	}
 
 	public void saveCurrentSession() throws IOException {
 		if (session != null) {
-			String fileName = new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss-SSS").format(session.getCreateDate()) + ".json";
+			sessions.add(session);
+			Path file = retrievePath(new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss-SSS").format(session.getCreateDate()) + ".json");
 			String json = new GsonBuilder().setPrettyPrinting().create().toJson(session);
-			Path file = Platform
-					.getStateLocation(FrameworkUtil.getBundle(getClass()))
-					.append("sessions")
-					.append(fileName)
-					.toFile()
-					.toPath();
 			Files.createDirectories(file.getParent());
 			Files
 					.writeString(file, json, StandardCharsets.UTF_8, StandardOpenOption.CREATE,
@@ -86,8 +77,28 @@ public class SessionStore {
 		}
 	}
 
+	private Path retrievePath(String fileName) {
+		return Platform
+				.getStateLocation(FrameworkUtil.getBundle(getClass()))
+				.append("sessions")
+				.append(fileName)
+				.toFile()
+				.toPath();
+	}
+
 	public void load(Session session) {
 		this.session = session;
+	}
+
+	public void deleteCurrentSession() {
+		if (session != null) {
+			Path original = retrievePath(new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss-SSS").format(session.getCreateDate()) + ".json");
+			Path destination = retrievePath(
+					new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss-SSS").format(session.getCreateDate()) + ".backup");
+			original.toFile().renameTo(destination.toFile());
+			sessions.remove(session);
+			session = null;
+		}
 	}
 
 }

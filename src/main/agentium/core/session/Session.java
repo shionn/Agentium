@@ -100,4 +100,12 @@ public class Session {
 		this.title = title;
 	}
 
+	@Override
+	public int hashCode() {
+		return createDate.hashCode();
+	}
+
+	public boolean equals(Object obj) {
+		return hashCode() == obj.hashCode();
+	}
 }

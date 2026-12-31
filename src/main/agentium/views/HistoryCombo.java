@@ -4,14 +4,16 @@ import java.io.IOException;
 
 import org.eclipse.jface.dialogs.InputDialog;
 import org.eclipse.swt.SWT;
-import org.eclipse.swt.events.MouseAdapter;
-import org.eclipse.swt.events.MouseEvent;
 import org.eclipse.swt.events.SelectionAdapter;
 import org.eclipse.swt.events.SelectionEvent;
+import org.eclipse.swt.graphics.Point;
+import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.Menu;
+import org.eclipse.swt.widgets.MenuItem;
 
 import agentium.core.chat.ChatService;
 import agentium.core.session.Session;
@@ -42,18 +44,40 @@ public class HistoryCombo {
 				}
 			}
 		});
-		this.combo.addMouseListener(new MouseAdapter() {
+
+		Menu menu = new Menu(this.combo);
+		MenuItem renameItem = new MenuItem(menu, SWT.PUSH);
+		renameItem.setText(Icons.PENCIL + " Renommer");
+		renameItem.addSelectionListener(new SelectionAdapter() {
 			@Override
-			public void mouseUp(MouseEvent event) {
-				if (event.button == 3 && sessionStore.isSessionOpen()) {
-					try {
-						rename();
-					} catch (IOException e) {
-						conversation.postError(e);
-					}
+			public void widgetSelected(SelectionEvent e) {
+				try {
+					rename();
+				} catch (IOException ex) {
+					conversation.postError(ex);
 				}
 			}
 		});
+		MenuItem deleteItem = new MenuItem(menu, SWT.PUSH);
+		deleteItem.setText(Icons.WASTEBASKET + " Supprimer");
+		deleteItem.addSelectionListener(new SelectionAdapter() {
+			@Override
+			public void widgetSelected(SelectionEvent e) {
+				sessionStore.deleteCurrentSession();
+				conversation.clear();
+				refreshItems();
+			}
+		});
+
+		this.combo.addMenuDetectListener(event -> {
+			Point displayPoint = this.combo.getParent().toControl(event.x, event.y);
+			Rectangle bounds = this.combo.getBounds();
+			if (bounds.contains(displayPoint)) {
+				menu.setLocation(new Point(event.x, event.y));
+				menu.setVisible(true);
+			}
+		});
+
 		GridData gridData = new GridData(SWT.LEFT, SWT.CENTER, false, false);
 		gridData.widthHint = COMBO_MAX_WIDTH;
 		this.combo.setLayoutData(gridData);
@@ -76,8 +100,9 @@ public class HistoryCombo {
 	}
 
 	private void rename() throws IOException {
+		Session currentSession = sessionStore.getCurrentSession();
 		InputDialog dialog = new InputDialog(this.combo.getShell(), "Renommer la session", "Nouveau titre :",
-				sessionStore.getCurrentSession().getTitle(), value -> {
+				currentSession.getTitle(), value -> {
 					if (value.isBlank()) {
 						return "Vide !";
 					}
@@ -87,7 +112,7 @@ public class HistoryCombo {
 					return null;
 				});
 		if (dialog.open() == InputDialog.OK) {
-			sessionStore.getCurrentSession().setTitle(dialog.getValue());
+			currentSession.setTitle(dialog.getValue());
 			sessionStore.saveCurrentSession();
 			refreshItems();
 		}

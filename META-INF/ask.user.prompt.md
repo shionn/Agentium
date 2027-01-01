@@ -7,6 +7,10 @@ The following instructions come from the AGENTS.md file at the root of the user'
 <attachment filePath="/{PROJECT}/.agentium/AGENTS.md">
 {AGENT_MD_CONTENT}
 </attachment>
+
+<skills>
+{SKILLS_INDEX}
+</skills>
 </instructions>
 
 

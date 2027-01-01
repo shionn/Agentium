@@ -45,7 +45,7 @@
 > T1–T11 (2 sessions, voir `docs/context/GrepFile.md`) ; `AskUser` implémenté (version modale,
 > tous modes) ; `BuildProject` implémenté et validé en conditions réelles ; `MarkerFormatter`
 > extrait de `ReadProjectProblemsTool` ; `SessionStore` : `TRUNCATE_EXISTING`
-> déjà présent (TODO en retard), collision de nom corrigée (`-SSS`).
+> déjà présent (TODO en retard).
 
 ---
 
@@ -62,8 +62,8 @@
   code pendant la saisie. Tentatives non-bloquantes abandonnées pour l'instant (voir ✅ Résolu).
 - [x] **Passe de relecture sur les descriptions des tools** — FAIT : 16 tools relus, harmonisés
   (verbe + effet + quand utiliser, renvois croisés), fausses promesses et défauts corrigés ;
-  décisions et leçons dans ✅ Résolu. Reste ouvert (ticket séparé) : mention « plan style guide »
-  de `WritePlanTool` à traiter avec le prompt du mode Plan.
+  décisions et leçons dans ✅ Résolu (dont la mention « plan style guide » de `WritePlanTool`,
+  soldée sans changement — voir ✅ Résolu).
 
 ### 🧪 Tests
 
@@ -81,11 +81,15 @@
 ### ✨ Fonctionnalités
 
 - [ ] **Gestion des SKILLS** : mécanisme type « skills » (instructions réutilisables
-  chargées à la demande dans le prompt, ex. fichiers `skills/*.md` scopés projet ou
-  utilisateur, sélection par l'agent ou l'utilisateur). À spécifier d'abord :
-  emplacement des skills (`.agentium/skills/` ? store Eclipse ?), format, mode
-  d'activation (auto par correspondance, explicite via commande, ou injection
-  systématique), interaction avec le system prompt unifié `META-INF/system.prompt.md`.
+  chargées à la demande dans le prompt). **Chantier ouvert** : spécification dans
+  `docs/context/Skill.md`. **Décisions actées** : `/{PROJECT}/.agentium/skills/<SKILL_NAME>.md`
+  (fichier plat, projet uniquement — pas de store utilisateur pour l'instant), format
+  markdown + front-matter (`name` / `description` / `when`), activation **agent-driven
+  uniquement** (index `<skills>` injecté en permanence, le LLM matche la demande et lit
+  le fichier avec `ReadFile` — pas de tool `UseSkill`, pas d'UI), injection dans
+  l'enveloppe comme l'`AGENTS.md`. Option différée : forçage manuel `/<SKILL_NAME>`.
+  Reste à trancher avant de coder : point d'injection de l'index, gestion du
+  front-matter manquant, test de convention, scope du scan.
 - [ ] **Bouton « Compresser » de `ChatView`** (créé mais non câblé) : compression de
   l'historique pour réduire le nombre de tokens — résumer les vieux tours (ou les
   tool messages verbeux) et remplacer par un résumé, en conservant les instructions
@@ -116,10 +120,15 @@
 
 ### 🧹 Divers — outils & sessions
 
-- [x] **`TRUNCATE_EXISTING` dans `SessionStore#saveCurrentSession`** (+ nom de fichier unique) —
-  DÉJÀ FAIT dans le code (ticket en retard, **à basculer en ✅ Résolu** à la prochaine
-  passe de nettoyage) ; collision de nom corrigée en ajoutant les millisecondes au
-  `SimpleDateFormat` (`yyyy-MM-dd-HH-mm-ss-SSS`).
+- [x] **`TRUNCATE_EXISTING` dans `SessionStore#saveCurrentSession`** — DÉJÀ FAIT dans le code
+  (ticket en retard, **à basculer en ✅ Résolu** à la prochaine passe de nettoyage).
+  **La partie « nom de fichier unique » (`-SSS`) a été REVERTÉE** — ACCEPTÉ TEL QUEL :
+  `DATE_FORMAT` reste `yyyy-MM-dd-HH-mm-ss`. Gson sérialise le `Date` **avec les secondes**,
+  donc le nom reformaté après rechargement est identique au fichier existant → `TRUNCATE_EXISTING`
+  écrase le bon fichier, pas de duplication. Le `-SSS` cassait justement ce round-trip (fichier
+  créé en `-453`, `createDate` rechargé sans millisecondes → re-sauvegarde en `-000` → doublon).
+  Risque restant, théorique : deux sessions **créées** dans la même seconde marcheraient sur le
+  même fichier — probabilité nulle en usage réel (projet perso), aucune action.
 - [ ] **Documenter l'inventaire des outils** : `docs/context/Prompt.md` ne contient aucun
   inventaire de tools (il traite de l'architecture des prompts) — ticket reformulé.
   Soit créer une section « Tools disponibles » (par mode, avec `DeleteFile` / `MoveFile` /
@@ -148,8 +157,10 @@
 
 ### ℹ️ Micro-détails (optionnel)
 
-- [ ] **`WritePlanTool` : `content` vide accepté** (crée un `.md` vide) — passer par
-  `readRequiredValuedStringParam("content")` si on veut être strict.
+- [x] **`WritePlanTool` : `content` vide** — DÉJÀ SOLDÉ (ticket en retard) : le code utilise
+  déjà `readRequiredValuedStringParam("content")`, qui lève
+  `MissingValueArgumentToolExecutionException` sur une chaîne vide — le `.md` vide n'est donc
+  jamais créé. Aucune action.
 - [x] **Warnings de build résiduels** — SOLDÉS : plus qu'**un seul** warning de build dans tout le
   projet, `build.properties:1` (`src/test/` absent de `source..`), qui est **volontaire** et ne
   doit pas être corrigé (voir ✅ Résolu). Détail des corrections dans ✅ Résolu — Robustesse &
@@ -242,9 +253,13 @@
   **Leçon** : la duplication assumée du texte de `PATH_DESCRIPTION` (×3 : `GrepFiles`,
   `SearchFiles`, `ReadProjectProblems`) est acceptable parce que les 3 tools vivent dans le même
   package (recherche globale triviale) — ne pas sur-factoriser un texte court.
-  **Reste ouvert (ticket séparé)** : `WritePlanTool#CONTENT_DESCRIPTION` mentionne « respecting the
-  plan style guide » sans que le LLM y ait accès via le schéma — à traiter avec le prompt du mode
-  Plan (préciser où le guide vit ou retirer la mention).
+  **Mention « plan style guide » de `WritePlanTool` — SOLDÉE SANS CHANGEMENT (option A)** :
+  vérification faite que `META-INF/plan.user.prompt.md` définit bien `<plan_style_guide>` (template
+  + règles) et le renvoie depuis `<workflow>` (étape 3) et `<writePlanInstructions>` — le LLM a le
+  guide dans ses instructions de mode, la description du tool n'est donc pas orphan, c'est un rappel
+  au point d'usage (même logique que les `AGENTS.md` rappelés dans les prompts). **Décision actée :**
+  ne pas rendre la référence explicite (`<plan_style_guide>` taggé dans la description) — gain
+  marginal et risque de divergence silencieuse si le tag du prompt est renommé un jour.
 
 - [x] **`CopyFile`** — FAIT : `CopyFileTool` calqué sur `MoveFileTool` (mêmes paramètres
   `sourcePath` / `targetPath` required, Agent-only) : gardes source inexistante / cible déjà
@@ -447,6 +462,11 @@ Détail complet, décisions et validation en conditions réelles : voir `docs/co
 - [x] **Sauvegarde / rechargement des sessions** — FAIT : un fichier JSON par session dans
   `Platform.getStateLocation(bundle)/sessions/`, sauvegarde en fin de génération (`DONE`),
   `SessionStore` (init, create, load, save), `RequestBuilder` construit depuis `session.messages()`.
+  **Leçon (fix `-SSS` reverté)** : le nom de fichier doit être **stable entre deux sauvegardes**
+  d'une même session — or le round-trip Gson ne conserve le `Date` qu'au format sérialisé
+  (secondes, pas de millisecondes). Ajouter `-SSS` au `SimpleDateFormat` **cassait** ce round-trip
+  (fichier créé avec `-SSS`, nom reformaté après rechargement sans → doublon). Reverté : format
+  aux secondes, round-trip cohérent, `TRUNCATE_EXISTING` écrase le bon fichier. Voir « 🧹 Divers ».
 - [x] **Combo « Historique » dans `ChatView`** — FAIT : `HistoryCombo` (largeur fixe via
   `GridData#widthHint`, liste des 20 dernières sessions, sélection → `loadSession` + replay).
 - [x] **Renommage de session** — FAIT : clic droit sur le Combo → `InputDialog` JFace avec

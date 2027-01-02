@@ -2,6 +2,7 @@ package agentium.core.tool.jdt;
 
 import java.util.Arrays;
 
+import org.eclipse.core.resources.IFolder;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.jdt.core.IJavaProject;
@@ -70,6 +71,11 @@ public class JdtFinder {
 			throw new IllegalStateException("method " + methodeRef + " not found");
 		}
 		return method;
+	}
+
+	public IFolder retreiveFolder(String projectName, String folder) {
+		IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject(projectName);
+		return project.getFolder(folder);
 	}
 
 }

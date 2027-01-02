@@ -19,10 +19,12 @@ import jakarta.inject.Inject;
 @Creatable
 public class PromptReader {
 
+	private SkillIndexReader skillIndexReader;
 	private Settings settings;
 
 	@Inject
-	public PromptReader(Settings settings) {
+	public PromptReader(SkillIndexReader skillIndexReader, Settings settings) {
+		this.skillIndexReader = skillIndexReader;
 		this.settings = settings;
 	}
 
@@ -47,8 +49,11 @@ public class PromptReader {
 			String line;
 			while ((line = reader.readLine()) != null) {
 				line = line.replace("{PROJECT}", Context.getInstance().getProjectName());
-				if ("{AGENT_MD_CONTENT}".equals(line)) {
+				if ("{AGENT_MD_CONTENT}".equals(line.trim())) {
 					List<String> lines = readFile("AGENTS.md");
+					lines.forEach(l -> builder.append(l).append('\n'));
+				} else if ("{SKILLS_INDEX}".equals(line.trim())) {
+					List<String> lines = readSkills();
 					lines.forEach(l -> builder.append(l).append('\n'));
 				} else {
 					builder.append(line).append('\n');
@@ -68,6 +73,10 @@ public class PromptReader {
 			Platform.getLog(PromptReader.class).warn("Error while reading " + filename, e);
 			return Arrays.asList("No AGENTS.md found in the project");
 		}
+	}
+
+	private List<String> readSkills() {
+		return skillIndexReader.readIndex();
 	}
 
 }

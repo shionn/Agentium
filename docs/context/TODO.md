@@ -88,8 +88,11 @@
   uniquement** (index `<skills>` injecté en permanence, le LLM matche la demande et lit
   le fichier avec `ReadFile` — pas de tool `UseSkill`, pas d'UI), injection dans
   l'enveloppe comme l'`AGENTS.md`. Option différée : forçage manuel `/<SKILL_NAME>`.
-  Reste à trancher avant de coder : point d'injection de l'index, gestion du
-  front-matter manquant, test de convention, scope du scan.
+  Reste à trancher avant de coder : test de convention, commande `/<SKILL_NAME>` (différée).
+  **L'implémentation est codée par l'utilisateur lui-même** (projet perso fait pour le
+  plaisir) — l'IA ne fait que spécifier / relire / documenter ; voir le « contrat » dans
+  `docs/context/Skill.md` (scan plat, front-matter, garde projet null, jamais de corps
+  injecté par le code, `Platform.getLog` inline).
 - [ ] **Bouton « Compresser » de `ChatView`** (créé mais non câblé) : compression de
   l'historique pour réduire le nombre de tokens — résumer les vieux tours (ou les
   tool messages verbeux) et remplacer par un résumé, en conservant les instructions
